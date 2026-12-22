@@ -1,0 +1,229 @@
+{
+ "sets": {
+  "hero": ["idle", "walk", "run", "combat", "slash", "backslash", "halfslash", "thrust", "spellcast", "jump", "sit", "emote", "hurt"],
+  "npc": ["idle", "walk", "sit", "emote"],
+  "trainer": ["idle", "walk", "combat", "slash", "sit", "emote"],
+  "guard": ["idle", "walk", "combat", "thrust", "emote"],
+  "farmer": ["idle", "walk", "thrust", "sit", "emote"],
+  "user": ["idle", "walk", "run", "combat", "slash", "sit", "emote", "hurt"],
+  "caster": ["idle", "walk", "spellcast", "slash", "hurt"]
+ },
+ "characters": [
+  {"id": "hero_a", "name": "주인공 1", "set": "hero", "body": "male", "skin": "light",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
+    ["hair/short/hair_messy1", "black"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "white"],
+    ["torso/vest/torso_clothes_vest_open", "leather"],
+    ["legs/pants/legs_pants", "walnut"],
+    ["feet/boots/feet_boots_basic", "brown"]
+   ]},
+  {"id": "hero_b", "name": "주인공 2", "set": "hero", "body": "male", "skin": "amber",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
+    ["hair/short/hair_parted", "dark_brown"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve2", "slate"],
+    ["torso/waist/belt_leather", "leather"],
+    ["legs/pants/legs_pants", "charcoal"],
+    ["feet/boots/feet_boots_basic", "leather"]
+   ]},
+  {"id": "hero_c", "name": "주인공 3", "set": "hero", "body": "female", "skin": "light",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "brown"}],
+    ["hair/braids/hair_ponytail", "black"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "tan"],
+    ["torso/waist/belt_leather", "brown"],
+    ["legs/pants/legs_pants", "brown"],
+    ["feet/boots/feet_boots_basic", "walnut"]
+   ]},
+  {"id": "hero_d", "name": "주인공 4", "set": "hero", "body": "female", "skin": "amber",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "brown"}],
+    ["hair/bob/hair_bob", "chestnut"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve2", "forest"],
+    ["torso/waist/belt_leather", "tan"],
+    ["legs/pants/legs_pants", "slate"],
+    ["feet/boots/feet_boots_basic", "brown"]
+   ]},
+  {"id": "bram", "name": "브람", "set": "trainer", "body": "male", "skin": "light", "note": "경비대 훈련장의 늙은 교관",
+   "layers": [
+    ["head/heads/human/heads_human_male_elderly", {"eyes": "gray"}],
+    ["head/head_wrinkles", ""],
+    ["hair/bald/hair_balding", "gray"],
+    ["hair/beards/beards_medium", "gray"],
+    ["head/eyebrows/eyebrows_thick", "gray"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "maroon"],
+    ["torso/armour/torso_armour_leather", "leather"],
+    ["legs/pants/legs_pants", "charcoal"],
+    ["feet/boots/feet_boots_fold", "black"]
+   ]},
+  {"id": "hagen", "name": "하겐", "set": "npc", "body": "male", "skin": "amber", "note": "다리 저는 퇴역 용병. 지팡이를 짚는다",
+   "layers": [
+    ["head/heads/human/heads_human_male_gaunt", {"eyes": "brown"}],
+    ["hair/long/hair_long_messy", "gray"],
+    ["hair/beards/beards_medium", "gray"],
+    ["headwear/accessories/eyepatch/facial_eyepatch_left", "black"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "gray"],
+    ["torso/vest/torso_clothes_vest_open", "brown"],
+    ["legs/pants/legs_cuffed", "brown"],
+    ["feet/boots/feet_boots_basic", "charcoal"]
+   ]},
+  {"id": "tobi", "name": "토비", "set": "npc", "body": "male", "skin": "olive", "note": "뒷골목 고물상",
+   "layers": [
+    ["head/heads/human/heads_human_male_plump", {"eyes": "green"}],
+    ["hair/mustaches/beards_bigstache", "chestnut"],
+    ["hair/short/hair_unkempt", "chestnut"],
+    ["headwear/coverings/bandana/hat_bandana", "red"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve2", "orange"],
+    ["torso/aprons/torso_aprons_overalls", "charcoal"],
+    ["feet/shoes/feet_shoes_basic", "brown"]
+   ]},
+  {"id": "shopkeeper", "name": "잡화점 주인", "set": "npc", "body": "female", "skin": "light", "note": "백지 지도책을 판다",
+   "layers": [
+    ["head/heads/human/heads_human_female_elderly", {"eyes": "blue"}],
+    ["hair/braids/hair_bangs_bun", "gray"],
+    ["headwear/accessories/glasses/facial_glasses_halfmoon", "brass"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "teal"],
+    ["legs/skirts/legs_skirts_plain", "navy"],
+    ["torso/aprons/torso_aprons_apron", "tan"],
+    ["feet/shoes/feet_shoes_basic", "black"]
+   ]},
+  {"id": "innkeeper", "name": "여관 주인", "set": "npc", "body": "male", "skin": "light", "note": "「졸린 거위」 주인",
+   "layers": [
+    ["head/heads/human/heads_human_male_plump", {"eyes": "brown"}],
+    ["hair/bald/hair_high_and_tight", "redhead"],
+    ["hair/beards/beards_beard", "redhead"],
+    ["torso/shirts/shortsleeve/torso_clothes_shortsleeve", "green"],
+    ["torso/aprons/torso_aprons_apron", "white"],
+    ["legs/pants/legs_pants", "brown"],
+    ["feet/shoes/feet_shoes_basic", "black"]
+   ]},
+  {"id": "marcel", "name": "마르셀", "set": "npc", "body": "male", "skin": "light", "note": "헌책방에 드나드는 학자",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "gray"}],
+    ["hair/long/hair_curtains_long", "light_brown"],
+    ["headwear/accessories/glasses/facial_glasses_round", "gold"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve2_buttoned", "white"],
+    ["torso/vest/torso_clothes_vest", "navy"],
+    ["legs/pants/legs_pants2", "charcoal"],
+    ["feet/shoes/feet_shoes_revised", "brown"]
+   ]},
+  {"id": "clerk", "name": "길드 접수원", "set": "npc", "body": "female", "skin": "light", "note": "직업 길드",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "green"}],
+    ["hair/long/hair_long_center_part", "redhead"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "white"],
+    ["headwear/neck/neck_cravat", "maroon"],
+    ["legs/skirts/legs_skirts_plain", "maroon"],
+    ["feet/shoes/feet_shoes_basic", "black"]
+   ]},
+  {"id": "guard", "name": "경비병", "set": "guard", "body": "male", "skin": "light", "note": "오스윈 남작령 경비대",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
+    ["hair/beards/beards_5oclock_shadow", "dark_brown"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "navy"],
+    ["torso/jacket/torso_jacket_tabard", "blue"],
+    ["torso/waist/belt_leather", "leather"],
+    ["headwear/helmets/helmets/hat_helmet_nasal", "steel"],
+    ["legs/pants/legs_pants", "charcoal"],
+    ["feet/boots/feet_boots_basic", "black"]
+   ]},
+  {"id": "farmer", "name": "농가 주인", "set": "farmer", "body": "male", "skin": "bronze", "note": "밭 갈기를 맡기는 NPC",
+   "layers": [
+    ["head/heads/human/heads_human_male_elderly", {"eyes": "brown"}],
+    ["hair/short/hair_plain", "white"],
+    ["hair/mustaches/beards_walrus", "white"],
+    ["headwear/hats/caps/hat_cap_bonnie", "tan"],
+    ["torso/shirts/shortsleeve/torso_clothes_shortsleeve", "white"],
+    ["torso/aprons/torso_aprons_overalls", "brown"],
+    ["feet/boots/feet_boots_basic", "brown"]
+   ]},
+  {"id": "corn_uncle", "name": "옥수수아재", "set": "farmer", "body": "male", "skin": "amber", "note": "아버지. 유저",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
+    ["hair/short/hair_plain", "dark_gray"],
+    ["headwear/hats/caps/hat_cap_bonnie", "yellow"],
+    ["torso/shirts/shortsleeve/torso_clothes_tshirt_buttoned", "green"],
+    ["torso/aprons/torso_aprons_suspenders", "navy"],
+    ["legs/pants/legs_cuffed", "navy"],
+    ["feet/boots/feet_boots_basic", "charcoal"]
+   ]},
+  {"id": "sesame_lady", "name": "참깨여사", "set": "farmer", "body": "female", "skin": "amber", "note": "어머니. 유저",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "brown"}],
+    ["hair/bob/hair_bob", "black"],
+    ["headwear/coverings/bandana/hat_bandana2", "rose"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve_scoop", "lavender"],
+    ["legs/pants/legs_pantaloons", "purple"],
+    ["feet/shoes/feet_shoes_basic", "brown"]
+   ]},
+  {"id": "gukbap", "name": "국밥에소주", "set": "user", "body": "male", "skin": "light", "note": "친구. 방패 든 검사",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
+    ["hair/short/hair_bedhead", "black"],
+    ["torso/armour/torso_armour_plate", "steel"],
+    ["arms/arms_armour", "steel"],
+    ["legs/legs_armour", "steel"],
+    ["feet/feet_armour", "steel"],
+    ["weapons/shields/shield_kite", "kite gray blue", {"fit": ["walk"], "skip": ["sit", "emote", "hurt"]}]
+   ]},
+  {"id": "user_1", "name": "유저 1", "set": "user", "body": "male", "skin": "light",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "blue"}],
+    ["hair/spiky/hair_spiked", "blonde"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "red"],
+    ["torso/armour/torso_armour_leather", "brown"],
+    ["legs/pants/legs_pants", "black"],
+    ["feet/boots/feet_boots_fold", "brown"]
+   ]},
+  {"id": "user_2", "name": "유저 2", "set": "user", "body": "female", "skin": "light",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "purple"}],
+    ["hair/pigtails/hair_pigtails", "pink"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "purple"],
+    ["legs/skirts/legs_skirts_plain", "black"],
+    ["feet/boots/feet_boots_basic", "black"]
+   ]},
+  {"id": "user_3", "name": "유저 3", "set": "user", "body": "male", "skin": "brown",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
+    ["hair/afro/hair_flat_top_fade", "black"],
+    ["torso/shirts/shortsleeve/torso_clothes_tshirt_vneck", "orange"],
+    ["legs/pants/legs_cuffed", "tan"],
+    ["feet/feet_sandals", "leather"]
+   ]},
+  {"id": "user_4", "name": "유저 4", "set": "user", "body": "female", "skin": "olive",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "green"}],
+    ["hair/braids/hair_braid", "dark_brown"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve2", "sky"],
+    ["torso/armour/torso_armour_leather", "walnut"],
+    ["legs/pants/legs_pants", "gray"],
+    ["feet/boots/feet_boots_fold", "leather"]
+   ]},
+  {"id": "user_5", "name": "유저 5", "set": "user", "body": "male", "skin": "light",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "red"}],
+    ["hair/short/hair_swoop", "platinum"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "black"],
+    ["legs/pants/legs_pants", "black"],
+    ["feet/boots/feet_boots_revised", "maroon"]
+   ]},
+  {"id": "user_6", "name": "유저 6", "set": "user", "body": "female", "skin": "light",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "blue"}],
+    ["hair/long/hair_long_straight", "violet"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve_scoop", "white"],
+    ["legs/leggings/legs_hose", "teal"],
+    ["feet/boots/feet_boots_basic", "navy"]
+   ]},
+  {"id": "scarecrow", "name": "허수아비 도깨비", "set": "caster", "body": "male", "skin": "fur_tan", "note": "보리목 밤에 나온다. 호박 머리에 짚 몸",
+   "layers": [
+    ["head/heads/undead/heads_jack", "jack"],
+    ["headwear/hats/caps/hat_cap_bonnie", "brown"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "walnut"],
+    ["legs/pants/legs_cuffed", "leather"],
+    ["headwear/neck/neck_scarf", "maroon"]
+   ]}
+ ]
+}

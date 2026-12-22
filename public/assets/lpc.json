@@ -1,0 +1,1199 @@
+{
+ "frame": 64,
+ "characters": {
+  "hero_a": {
+   "name": "주인공 1",
+   "set": "hero",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "backslash": {
+     "row": 20,
+     "frames": 13,
+     "dirs": 4
+    },
+    "halfslash": {
+     "row": 24,
+     "frames": 6,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 28,
+     "frames": 8,
+     "dirs": 4
+    },
+    "spellcast": {
+     "row": 32,
+     "frames": 7,
+     "dirs": 4
+    },
+    "jump": {
+     "row": 36,
+     "frames": 5,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 40,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 44,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 48,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "hero_b": {
+   "name": "주인공 2",
+   "set": "hero",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "backslash": {
+     "row": 20,
+     "frames": 13,
+     "dirs": 4
+    },
+    "halfslash": {
+     "row": 24,
+     "frames": 6,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 28,
+     "frames": 8,
+     "dirs": 4
+    },
+    "spellcast": {
+     "row": 32,
+     "frames": 7,
+     "dirs": 4
+    },
+    "jump": {
+     "row": 36,
+     "frames": 5,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 40,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 44,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 48,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "hero_c": {
+   "name": "주인공 3",
+   "set": "hero",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "backslash": {
+     "row": 20,
+     "frames": 13,
+     "dirs": 4
+    },
+    "halfslash": {
+     "row": 24,
+     "frames": 6,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 28,
+     "frames": 8,
+     "dirs": 4
+    },
+    "spellcast": {
+     "row": 32,
+     "frames": 7,
+     "dirs": 4
+    },
+    "jump": {
+     "row": 36,
+     "frames": 5,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 40,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 44,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 48,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "hero_d": {
+   "name": "주인공 4",
+   "set": "hero",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "backslash": {
+     "row": 20,
+     "frames": 13,
+     "dirs": 4
+    },
+    "halfslash": {
+     "row": 24,
+     "frames": 6,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 28,
+     "frames": 8,
+     "dirs": 4
+    },
+    "spellcast": {
+     "row": 32,
+     "frames": 7,
+     "dirs": 4
+    },
+    "jump": {
+     "row": 36,
+     "frames": 5,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 40,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 44,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 48,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "bram": {
+   "name": "브람",
+   "set": "trainer",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 8,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 12,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 16,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "hagen": {
+   "name": "하겐",
+   "set": "npc",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 8,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "tobi": {
+   "name": "토비",
+   "set": "npc",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 8,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "shopkeeper": {
+   "name": "잡화점 주인",
+   "set": "npc",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 8,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "innkeeper": {
+   "name": "여관 주인",
+   "set": "npc",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 8,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "marcel": {
+   "name": "마르셀",
+   "set": "npc",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 8,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "clerk": {
+   "name": "길드 접수원",
+   "set": "npc",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 8,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "guard": {
+   "name": "경비병",
+   "set": "guard",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 8,
+     "frames": 2,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 12,
+     "frames": 8,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 16,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "farmer": {
+   "name": "농가 주인",
+   "set": "farmer",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 16,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "corn_uncle": {
+   "name": "옥수수아재",
+   "set": "farmer",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 16,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "sesame_lady": {
+   "name": "참깨여사",
+   "set": "farmer",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 12,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 16,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
+  "gukbap": {
+   "name": "국밥에소주",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "user_1": {
+   "name": "유저 1",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "user_2": {
+   "name": "유저 2",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "user_3": {
+   "name": "유저 3",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "user_4": {
+   "name": "유저 4",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "user_5": {
+   "name": "유저 5",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "user_6": {
+   "name": "유저 6",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "scarecrow": {
+   "name": "허수아비 도깨비",
+   "set": "caster",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "spellcast": {
+     "row": 8,
+     "frames": 7,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 12,
+     "frames": 6,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  }
+ },
+ "weapons": {
+  "sword_wood": {
+   "name": "목검",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "combat": {
+     "y": 512,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "y": 768,
+     "size": 128,
+     "frames": 6,
+     "dirs": 4
+    },
+    "backslash": {
+     "y": 1280,
+     "size": 128,
+     "frames": 13,
+     "dirs": 4
+    },
+    "halfslash": {
+     "y": 1792,
+     "size": 128,
+     "frames": 6,
+     "dirs": 4
+    },
+    "hurt": {
+     "y": 2304,
+     "size": 64,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "sword_iron": {
+   "name": "철검",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "combat": {
+     "y": 512,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "y": 768,
+     "size": 128,
+     "frames": 6,
+     "dirs": 4
+    },
+    "backslash": {
+     "y": 1280,
+     "size": 128,
+     "frames": 13,
+     "dirs": 4
+    },
+    "halfslash": {
+     "y": 1792,
+     "size": 128,
+     "frames": 6,
+     "dirs": 4
+    },
+    "hurt": {
+     "y": 2304,
+     "size": 64,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "sword_steel": {
+   "name": "강철검",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "combat": {
+     "y": 512,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "y": 768,
+     "size": 128,
+     "frames": 6,
+     "dirs": 4
+    },
+    "backslash": {
+     "y": 1280,
+     "size": 128,
+     "frames": 13,
+     "dirs": 4
+    },
+    "halfslash": {
+     "y": 1792,
+     "size": 128,
+     "frames": 6,
+     "dirs": 4
+    },
+    "hurt": {
+     "y": 2304,
+     "size": 64,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "hoe": {
+   "name": "괭이",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "thrust": {
+     "y": 512,
+     "size": 64,
+     "frames": 8,
+     "dirs": 4
+    }
+   }
+  },
+  "watering_can": {
+   "name": "물뿌리개",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "thrust": {
+     "y": 512,
+     "size": 64,
+     "frames": 8,
+     "dirs": 4
+    }
+   }
+  },
+  "cane": {
+   "name": "지팡이",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "thrust": {
+     "y": 512,
+     "size": 64,
+     "frames": 8,
+     "dirs": 4
+    }
+   }
+  },
+  "spear": {
+   "name": "창",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "thrust": {
+     "y": 512,
+     "size": 64,
+     "frames": 8,
+     "dirs": 4
+    },
+    "hurt": {
+     "y": 768,
+     "size": 64,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  }
+ }
+}

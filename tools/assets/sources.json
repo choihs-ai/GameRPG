@@ -1,0 +1,357 @@
+[
+ {
+  "id": "terrains",
+  "title": "[LPC] Terrains",
+  "url": "https://opengameart.org/content/lpc-terrains",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "땅, 길, 물, 밭",
+  "files": {
+   "lpc-terrains.zip": "d2d48771a1af9c02c7f12e3a8412ba4b746a2858d42a5f639da064f934eef80f"
+  }
+ },
+ {
+  "id": "cottage",
+  "title": "[LPC] Thatched-roof Cottage",
+  "url": "https://opengameart.org/content/lpc-thatched-roof-cottage",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "보리목 농가",
+  "files": {
+   "cottage.png": "b0c076d67a13608c4542654131c97435aaef24375ef437876da5b6cff380731b",
+   "thatched-roof.png": "ce93207a11ffc5f22aff46f878631347884c48053474d5733901b1c6b03ee9ee"
+  }
+ },
+ {
+  "id": "roofs",
+  "title": "[LPC] Roofs",
+  "url": "https://opengameart.org/content/lpc-roofs",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "린데 기와지붕",
+  "files": {
+   "lpc-roofs-v2_0.zip": "e9cbe54785113570c5f8498b87ce7079192f0650d6b0acd64a11169fddd264f0"
+  }
+ },
+ {
+  "id": "village",
+  "title": "[LPC] Medieval Village Decorations",
+  "url": "https://opengameart.org/content/lpc-medieval-village-decorations",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "우물, 분수, 간판, 좌판, 석상, 과녁, 허수아비",
+  "files": {
+   "decoration_medieval.zip": "c061a00c301aec1119e1e066d2c1625175a29d1fbf5a73dbff08d3a4b023c7c3"
+  }
+ },
+ {
+  "id": "doors",
+  "title": "[LPC] Windows & Doors",
+  "url": "https://opengameart.org/content/lpc-windows-doors",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "문과 창",
+  "files": {
+   "lpc-windows-doors-v2.zip": "5a1c01aacc54fae857451fcd01871e2a8919ff9d84ca0eaccba9210148eef2be"
+  }
+ },
+ {
+  "id": "castle",
+  "title": "[LPC] Castle Mega-Pack",
+  "url": "https://opengameart.org/content/lpc-castle-mega-pack",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "린데 성벽, 남작 저택",
+  "files": {
+   "castle8_0.png": "c86e8ef5afcdf5eca8b54b7445e789d6ea584d961123687cae6aea583bacca4e",
+   "castle-extras_0.png": "16140ac8e6e5fec50d4ea54f3b23f46065be680ca5e7d66e7dbdde7650878123"
+  }
+ },
+ {
+  "id": "walls",
+  "title": "[LPC] Walls",
+  "url": "https://opengameart.org/content/lpc-walls",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "건물 안 벽, 하수도 벽",
+  "files": {
+   "lpc-walls.zip": "604871bda6e4ece50270f0db9d8674351dab861e2d2624430346d1c4eda2aa8e"
+  }
+ },
+ {
+  "id": "floors",
+  "title": "[LPC] Floors",
+  "url": "https://opengameart.org/content/lpc-floors",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 4.0",
+  "use": "건물 안 바닥",
+  "files": {
+   "lpc-floors.zip": "68403971cdc51c58e5f6e9a00bfa6008715b3e0694aac59969d03b8328879e23"
+  }
+ },
+ {
+  "id": "trees",
+  "title": "[LPC] Trees",
+  "url": "https://opengameart.org/content/lpc-trees",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "나무",
+  "files": {
+   "lpc-trees.zip": "47803bf90669759f3c6ca8a74ac1d1a05895dfba1b990851a56bcf164aec42a5"
+  }
+ },
+ {
+  "id": "plants",
+  "title": "[LPC] Flowers / Plants / Fungi / Wood",
+  "url": "https://opengameart.org/content/lpc-flowers-plants-fungi-wood",
+  "authors": "bluecarrot16 외",
+  "license": "CC-BY-SA 3.0",
+  "use": "꽃, 풀, 덤불, 통나무",
+  "files": {
+   "lpc-flowers-plants-fungi-wood.zip": "ec3e039bd872757b8424a0d11c1818eca0286fd1dc0322d276462a46b0f0948f"
+  }
+ },
+ {
+  "id": "crops",
+  "title": "[LPC] Crops",
+  "url": "https://opengameart.org/content/lpc-crops",
+  "authors": "bluecarrot16, Daniel Eddeland (daneeklu), Joshua Taylor, Richard Kettering (Jetrel)",
+  "license": "CC-BY-SA 3.0",
+  "use": "작물 자라는 단계",
+  "files": {
+   "crops-v2.1.zip": "7213ca189733a4922aa93bc0e6d43e8ad38d0eea744ecfcc0593974c9db9cc11"
+  }
+ },
+ {
+  "id": "farm",
+  "title": "[LPC] Farm",
+  "url": "https://opengameart.org/content/lpc-farm",
+  "authors": "bluecarrot16, Wolthera van Hövell tot Westerflier (TheraHedwig), Ivan Voirol",
+  "license": "CC-BY 4.0",
+  "use": "헛간, 풍차, 울타리, 볏단",
+  "files": {
+   "lpc-farm.zip": "b6f0d53aaa645582c919dac15ce8887b489ffe38958aa7e20f7cc0939d59919a"
+  }
+ },
+ {
+  "id": "animals",
+  "title": "[LPC] bears, deer, lions and more",
+  "url": "https://opengameart.org/content/lpc-bears-deer-lions-and-more",
+  "authors": "Sevarihk, FiveBrosStopMosYT",
+  "license": "CC-BY 4.0",
+  "use": "하수도 쥐, 밭쥐, 살찐 쥐왕",
+  "files": {
+   "lpc_animals_2022_v1.1.zip": "a4ea2c5b33061858e02a60dda34adb30bc8c4a334030bdcc7fafef32c810c002"
+  },
+  "note": "쥐 원본은 Sevarihk 그림이고 공격과 죽는 동작은 묶음을 올린 사람이 더했다"
+ },
+ {
+  "id": "rabbit",
+  "title": "Reorganised LPC rabbit",
+  "url": "https://opengameart.org/content/reorganised-lpc-rabbit",
+  "authors": "Stephen Challener (Redshrike), Evert",
+  "license": "CC-BY 3.0",
+  "use": "뿔토끼",
+  "files": {
+   "rabbit_3.png": "89da7327cb5662ac1f8ef14ec7c00d38218827582bc0f273e1cea873ce570ae1"
+  }
+ },
+ {
+  "id": "wolf",
+  "title": "[LPC] Wolf Animation",
+  "url": "https://opengameart.org/content/lpc-wolf-animation",
+  "authors": "Stephen Challener (Redshrike), William.Thompsonj",
+  "license": "CC-BY 3.0",
+  "use": "들개",
+  "files": {
+   "wolfsheet4_0.png": "f962957e8fcca8eda21940a5d674b222939d743a6e919dd27f90d82a3b1d35ed"
+  }
+ },
+ {
+  "id": "boar",
+  "title": "LPC Wild Boar",
+  "url": "https://opengameart.org/content/lpc-wild-boar",
+  "authors": "BenCreating",
+  "license": "CC-BY-SA 3.0",
+  "use": "검은 갈기 멧돼지",
+  "files": {
+   "wild_boar_0.zip": "7686c6925ea6ca004f2a86589f00cfc8fbe78d64a01eaffb99e0d38566b8c35d"
+  }
+ },
+ {
+  "id": "sfx_rpg",
+  "title": "RPG Sound Pack",
+  "url": "https://opengameart.org/content/rpg-sound-pack",
+  "authors": "artisticdude",
+  "license": "CC0",
+  "use": "가방, 동전, 문, 몬스터 소리",
+  "files": {
+   "rpg_sound_pack.zip": "f80754a9c04854e30c9da89d0186540ad097309d98b41387b6e83029e2601421"
+  }
+ },
+ {
+  "id": "sfx_punch",
+  "title": "37 hits/punches",
+  "url": "https://opengameart.org/content/37-hitspunches",
+  "authors": "Independent.nu, qubodup",
+  "license": "CC0",
+  "use": "타격음",
+  "files": {
+   "independent_nu_ljudbank-hits_and_punches.7z": "641c65d2e1a00002171c23e2c6fa14e925ae4c12db09d3f79d130a4538916032"
+  }
+ },
+ {
+  "id": "sfx_swish",
+  "title": "Swishes Sound Pack",
+  "url": "https://opengameart.org/content/swishes-sound-pack",
+  "authors": "artisticdude",
+  "license": "CC0",
+  "use": "휘두르는 소리",
+  "files": {
+   "swishes.zip": "7980215241b739a787dcf26f660ce510bb237900968789395a86911619795693"
+  }
+ },
+ {
+  "id": "sfx_steps",
+  "title": "Fantozzi's Footsteps",
+  "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+  "authors": "Fantozzi, qubodup",
+  "license": "CC0",
+  "use": "발소리",
+  "files": {
+   "Fantozzi-footsteps.7z": "415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd"
+  }
+ },
+ {
+  "id": "sfx_rat",
+  "title": "Squeaky Rat",
+  "url": "https://opengameart.org/content/squeaky-rat",
+  "authors": "Iwan 'qubodup' Gabovitch",
+  "license": "CC0",
+  "use": "쥐 소리",
+  "files": {
+   "qubodupSqueakyRat.7z": "966649ba0e136ec2d473623e15d11710b7fcc8f73a30897758453e8d43bb75a7"
+  }
+ },
+ {
+  "id": "sfx_shovel",
+  "title": "Shovel Sound",
+  "url": "https://opengameart.org/content/shovel-sound",
+  "authors": "themightyglider",
+  "license": "CC0",
+  "use": "괭이질",
+  "files": {
+   "shovel_0.ogg": "1ad178afa5d959ecd4454c3d8388abb23451a1f43a028f476aa37aa3a944d195"
+  }
+ },
+ {
+  "id": "sfx_wood",
+  "title": "100 CC0 metal and wood SFX",
+  "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+  "authors": "rubberduck",
+  "license": "CC0",
+  "use": "허수아비 맞는 소리, 나무와 쇠",
+  "files": {
+   "100-CC0-wood-metal-SFX.zip": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878"
+  }
+ },
+ {
+  "id": "sfx_door",
+  "title": "Door Open, Door Close Set",
+  "url": "https://opengameart.org/content/door-open-door-close-set",
+  "authors": "qubodup",
+  "license": "CC0",
+  "use": "문",
+  "files": {
+   "qubodup-DoorSet.7z": "88502c82451a646fa4bc1b9021a26bbd3441b2850a613784a05336067b11a25d"
+  }
+ },
+ {
+  "id": "sfx_page",
+  "title": "10 Book Page Flips",
+  "url": "https://opengameart.org/content/10-book-page-flips",
+  "authors": "StarNinjas",
+  "license": "CC0",
+  "use": "책장, 상태창",
+  "files": {
+   "book_flips_-_starninjas.zip": "0ff49c3677ea0e64544aeda3a0aa2ce71ee5d42b266da9e54421252a5ca5f20f"
+  }
+ },
+ {
+  "id": "sfx_misc",
+  "title": "100 CC0 SFX",
+  "url": "https://opengameart.org/content/100-cc0-sfx",
+  "authors": "rubberduck",
+  "license": "CC0",
+  "use": "자잘한 물건 소리",
+  "files": {
+   "100-CC0-SFX_0.zip": "a5c135878c132f1c59cca54e60061c296cd0ac27ad031ca2c41b8cd5cab3c706"
+  }
+ },
+ {
+  "id": "sfx_rpg80",
+  "title": "80 CC0 RPG SFX",
+  "url": "https://opengameart.org/content/80-cc0-rpg-sfx",
+  "authors": "rubberduck",
+  "license": "CC0",
+  "use": "동전, 가방, 무기, 마법",
+  "files": {
+   "80-CC0-RPG-SFX_0.zip": "1c2f06ff4e8563b5b8b745b23cf213c1474142a69bb82bd8f5e10d9b3f7a7bbd"
+  }
+ },
+ {
+  "id": "sfx_creature",
+  "title": "80 CC0 creature SFX",
+  "url": "https://opengameart.org/content/80-cc0-creature-sfx",
+  "authors": "rubberduck",
+  "license": "CC0",
+  "use": "몬스터 울음과 아파하는 소리",
+  "files": {
+   "80-CC0-creature-SFX_0.zip": "5d4002eea42f278e76543bb36e8ddd2cb978588a13271984191d8228f5d26768"
+  }
+ },
+ {
+  "id": "sfx_dog",
+  "title": "Dog sounds",
+  "url": "https://opengameart.org/content/dog-sounds",
+  "authors": "pauliuw",
+  "license": "CC0",
+  "use": "들개",
+  "files": {
+   "dog.7z": "ecee65b849048790e963952dd15c74889c89d7c948a629e041caa631886d7662"
+  }
+ },
+ {
+  "id": "amb_crickets",
+  "title": "Crickets Ambient Noise",
+  "url": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+  "authors": "Wolfgang_",
+  "license": "CC0",
+  "use": "밤 귀뚜라미",
+  "files": {
+   "crickets_1.mp3": "5b5bd1f744087888c5623543c3ff80be9c2ce106093993e7c8a8492b0280b2c0"
+  }
+ },
+ {
+  "id": "amb_birds",
+  "title": "Ambient Bird Sounds",
+  "url": "https://opengameart.org/content/ambient-bird-sounds",
+  "authors": "",
+  "license": "CC0",
+  "use": "낮 새소리",
+  "files": {
+   "birds-isaiah658_0.ogg": "359e4e3f9da9d75aac64cede511c7e3ef8b461f9d9f8c230f8f80e44c4b3e35f"
+  }
+ },
+ {
+  "id": "amb_wind",
+  "title": "wind whoosh loop",
+  "url": "https://opengameart.org/content/wind-whoosh-loop",
+  "authors": "",
+  "license": "CC0",
+  "use": "들녘 바람",
+  "files": {
+   "wind woosh loop.ogg": "0cfdbd3f21ed449689a9024264edf267d0037a6495813a7010827672ec191dac"
+  }
+ }
+]

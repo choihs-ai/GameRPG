@@ -1,0 +1,174 @@
+{
+ "sewer_rat": {
+  "name": "하수도 쥐",
+  "w": 80,
+  "h": 80,
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 2,
+    "dirs": 4
+   },
+   "walk": {
+    "row": 4,
+    "frames": 4,
+    "dirs": 4
+   },
+   "attack": {
+    "row": 8,
+    "frames": 4,
+    "dirs": 4
+   },
+   "die": {
+    "row": 12,
+    "frames": 4,
+    "dirs": 4
+   }
+  }
+ },
+ "field_rat": {
+  "name": "밭쥐",
+  "w": 80,
+  "h": 80,
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 2,
+    "dirs": 4
+   },
+   "walk": {
+    "row": 4,
+    "frames": 4,
+    "dirs": 4
+   },
+   "attack": {
+    "row": 8,
+    "frames": 4,
+    "dirs": 4
+   },
+   "die": {
+    "row": 12,
+    "frames": 4,
+    "dirs": 4
+   }
+  }
+ },
+ "rat_king": {
+  "name": "살찐 쥐왕",
+  "w": 160,
+  "h": 144,
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 2,
+    "dirs": 4
+   },
+   "walk": {
+    "row": 4,
+    "frames": 4,
+    "dirs": 4
+   },
+   "attack": {
+    "row": 8,
+    "frames": 4,
+    "dirs": 4
+   },
+   "die": {
+    "row": 12,
+    "frames": 4,
+    "dirs": 4
+   }
+  }
+ },
+ "horned_rabbit": {
+  "name": "뿔토끼",
+  "w": 64,
+  "h": 64,
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 2,
+    "dirs": 4
+   },
+   "eat": {
+    "row": 4,
+    "frames": 4,
+    "dirs": 4
+   },
+   "walk": {
+    "row": 8,
+    "frames": 4,
+    "dirs": 4
+   },
+   "attack": {
+    "row": 12,
+    "frames": 4,
+    "dirs": 4
+   },
+   "die": {
+    "row": 16,
+    "frames": 3,
+    "dirs": 4
+   }
+  }
+ },
+ "stray_dog": {
+  "name": "들개",
+  "w": 64,
+  "h": 64,
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "dirs": 4
+   },
+   "walk": {
+    "row": 4,
+    "frames": 5,
+    "dirs": 4
+   },
+   "run": {
+    "row": 8,
+    "frames": 4,
+    "dirs": 4
+   },
+   "attack": {
+    "row": 12,
+    "frames": 5,
+    "dirs": 4
+   },
+   "die": {
+    "row": 16,
+    "frames": 4,
+    "dirs": 4
+   }
+  }
+ },
+ "black_boar": {
+  "name": "검은 갈기 멧돼지",
+  "w": 128,
+  "h": 128,
+  "anims": {
+   "idle": {
+    "row": 0,
+    "frames": 1,
+    "dirs": 4
+   },
+   "walk": {
+    "row": 4,
+    "frames": 4,
+    "dirs": 4
+   },
+   "attack": {
+    "row": 8,
+    "frames": 6,
+    "dirs": 4
+   },
+   "die": {
+    "row": 12,
+    "frames": 4,
+    "dirs": 4
+   }
+  }
+ }
+}
