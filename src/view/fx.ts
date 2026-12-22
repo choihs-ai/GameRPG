@@ -46,12 +46,16 @@ export class Fx {
   readonly low = new Container();
   readonly high = new Container();
   private bits: Bit[] = [];
-  private floats: { s: Sprite; x: number; y: number; t: number; vx: number; big: number }[] = [];
+  private floats: { s: Sprite; x: number; y: number; t: number; vx: number; big: number; word?: boolean }[] = [];
   private dot = Texture.WHITE;
   private puff = [4, 4.5, 3.5, 2].map((r) => canvas(10, 10, (g) => { g.fillStyle = '#fff'; disc(g, 5, 5, r); if (r < 4) { g.clearRect(3, 3, 3, 3); } }));
   private sparks = [0, 0.35, 0.7].map((turn) => [burst(28, 6, turn, 0, 9, 4), burst(28, 6, turn, 4, 12, 0), burst(28, 6, turn, 8, 13, 0)]);
   private bigSparks = [0, 0.35].map((turn) => [burst(48, 10, turn, 0, 16, 7), burst(48, 10, turn, 6, 22, 0), burst(48, 10, turn, 14, 23, 0)]);
   private arc = crescent(58, 13, 1.35);
+  private halo = crescent(66, 11, Math.PI * 1.02);
+  /** 앞으로 뻗어 나가는 검기 */
+  readonly blade = crescent(26, 9, 1.25);
+  private clash = [0, 0.3].map((turn) => [burst(72, 8, turn, 0, 26, 9), burst(72, 8, turn, 8, 35, 0), burst(72, 8, turn, 22, 35, 0)]);
   readonly shadow = canvas(26, 11, (g) => { g.fillStyle = '#14101e'; disc(g, 13, 5, 12, 4.4); });
   readonly glow = canvas(128, 128, (g) => {
     // 고리가 보이지 않게 칸마다 조금씩 흩뜨린다
@@ -64,16 +68,17 @@ export class Fx {
   /** 숫자 한 도트가 차지하는 게임 픽셀. 화면 배율이 정해지면 바뀐다 */
   textScale = 0.75;
 
-  private add(tex: Texture, x: number, y: number, o: Partial<Bit> & { tint?: number; size?: number; high?: boolean; rotation?: number; add?: boolean }) {
+  private add(tex: Texture, x: number, y: number, o: Partial<Bit> & { tint?: number; size?: number; scale?: number; high?: boolean; rotation?: number; add?: boolean }) {
     if (this.bits.length >= MAX) return;
     const s = new Sprite(tex);
     s.anchor.set(0.5);
     if (tex === this.dot) s.scale.set((o.size ?? 1) / tex.width);
+    if (o.scale) s.scale.set(o.scale);
     s.tint = o.tint ?? 0xffffff;
     s.rotation = o.rotation ?? 0;
     if (o.add) s.blendMode = 'add';
     (o.high ? this.high : this.low).addChild(s);
-    if (o.frames) s.texture = o.frames[0];
+    if (o.frames) { s.texture = o.frames[0]; s.scale.set(1); }
     s.position.set(Math.round(x), Math.round(y - (o.z ?? 0)));
     this.bits.push({ s, x, y, z: 0, vx: 0, vy: 0, vz: 0, g: 0, t: 0, life: 0.3, fade: false, drag: 0, floor: false, ...o });
   }
@@ -100,8 +105,25 @@ export class Fx {
     }
   }
 
-  sweep(x: number, y: number, angle: number) {
-    this.add(this.arc, x, y, { life: 0.15, rotation: angle, fade: true, high: true });
+  sweep(x: number, y: number, angle: number, scale = 1) { this.add(this.arc, x, y, { life: 0.15, rotation: angle, fade: true, high: true, scale }); }
+  /** 한 바퀴 도는 칼 */
+  round(x: number, y: number) { this.add(this.halo, x, y, { life: 0.2, rotation: Math.random() * 6, fade: true, high: true }); this.dust(x, y + 22, 0, 4); }
+  /** 칼과 이빨이 부딪쳐 튕긴 자리 */
+  parry(x: number, y: number, angle: number) {
+    this.add(this.dot, x, y, { frames: this.clash[Math.floor(Math.random() * 2)], life: 0.22, high: true, tint: 0xe8f9ff });
+    for (let i = 0; i < 22; i++) {
+      const a = angle + Math.PI / 2 * (i % 2 ? 1 : -1) + (Math.random() - 0.5) * 1.3, v = 90 + Math.random() * 190;
+      this.add(this.dot, x, y + 16, { z: 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, vz: 20 + Math.random() * 90, g: 320, drag: 3, floor: true, life: 0.3 + Math.random() * 0.3, tint: [0xffffff, 0x9fe3ff, 0xffe27a][i % 3], size: i % 4 ? 2 : 3, fade: true, high: true });
+    }
+  }
+  /** 맞은 자리에서 떠오르는 글 */
+  word(x: number, y: number, text: string, color = '#ffffff') {
+    const s = new Sprite(textTexture(text, color, '#1a1420', true));
+    s.anchor.set(0.5, 1); s.scale.set(this.textScale * 1.5); s.position.set(x, y);
+    this.high.addChild(s);
+    // 같은 자리에 겹치지 않게 앞에 뜬 글을 밀어 올린다
+    for (const f of this.floats) if (f.word && f.t < 0.5) f.y -= 11;
+    this.floats.push({ s, x, y, t: 0, vx: 0, big: 1, word: true });
   }
   ring(x: number, y: number, tint: number, count = 14, speed = 90) {
     for (let i = 0; i < count; i++) {

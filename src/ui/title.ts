@@ -1,5 +1,6 @@
 import { loadImage } from '../core/assets';
 import { fromCode, type Save } from '../core/save';
+import { prologue } from './prologue';
 import { canAddHome } from './settle';
 import type { LpcFile } from '../view/types';
 
@@ -18,7 +19,7 @@ export function titleScreen(lpc: LpcFile, saved: Save | undefined, tap: () => vo
       $('resume').textContent = `이어하기 (${saved.day}일째 Lv.${saved.level})`;
       $('resume').addEventListener('click', () => leave({ save: saved, name: saved.name, look: saved.look }));
     }
-    $('fresh').addEventListener('click', () => { tap(); $('menu').hidden = true; $('make').hidden = false; });
+    $('fresh').addEventListener('click', () => { tap(); $('menu').hidden = true; void prologue(tap).then(() => { $('make').hidden = false; }); });
     $('restore').addEventListener('click', () => { tap(); $('menu').hidden = true; $('paste').hidden = false; });
     $('unpaste').addEventListener('click', () => { tap(); $('menu').hidden = false; $('paste').hidden = true; });
     $('load-code').addEventListener('click', () => {

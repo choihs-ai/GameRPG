@@ -7,8 +7,9 @@ import { loadSheet, type Sheet } from '../core/assets';
 import type { SimEvent } from '../sim/events';
 import type { Enemy, Shot } from '../sim/enemy';
 import type { Npc } from '../sim/npc';
-import { CHARGED, CHARGE_TIME, COMBO, ROLL } from '../sim/player';
-import type { World } from '../sim/world';
+import type { Warn } from '../sim/story';
+import { CHARGE_TIME, ROLL } from '../sim/player';
+import type { Wave, World } from '../sim/world';
 import { Actor, type WeaponSheets } from './actor';
 import { Fx } from './fx';
 import { Ground } from './ground';
@@ -18,7 +19,7 @@ import type { LpcFile, MonsterFile } from './types';
 
 const T = 32;
 /** 공격 그림에서 칼이 앞을 지나는 장. 이 장이 판정 순간에 오게 맞춘다 */
-const IMPACT = { attack1: 3, attack2: 2, attack3: 2, release: 2 };
+const IMPACT = { attack1: 3, attack2: 2, attack3: 2, release: 2, spin: 2 };
 
 /** SPEC 10-1. 세로 360 을 기준으로 정수배. 세로로 긴 화면에서는 가로 480 도 지킨다 */
 export const scaleFor = (w: number, h: number) => Math.max(1, Math.min(Math.floor(h / 360), Math.floor(w / 480)));
@@ -68,16 +69,19 @@ export class View {
   private tufts = new Map<string, Texture>();
   private tuftOf = new Map<unknown, Sprite>();
   private bolts = new Map<Shot, Container>();
+  private blades = new Map<Wave, Sprite>();
+  /** 소개하는 동안 카메라가 가는 길. 0~1 로 나아간다 */
+  tour?: { see: [number, number]; to: [number, number]; k: number };
   private gauge = new Graphics();
   private post!: Texture;
-  private props: { s: Sprite; x0: number; x1: number; y0: number; y1: number }[] = [];
+  private props: { s: Sprite; x0: number; x1: number; y0: number; y1: number; /** 뒤에 사람이 서면 비쳐 보이는지 */ tall?: boolean }[] = [];
   private fountain?: { s: Sprite; frames: Texture[] };
   private hero!: Actor;
   private heroShadow!: Sprite;
   private npcs = new Map<Npc, { a: Actor; shadow: Sprite; tag: Sprite }>();
   private foes = new Map<Enemy, EnemyArt>();
   private dummies: Sprite[] = [];
-  private dummyArt!: { old: Texture; new: Texture; oldWhite: Texture; newWhite: Texture };
+  private dummyArt!: Record<string, Texture>;
   private ghosts: { c: Container; t: number }[] = [];
   private cam = { x: 0, y: 0, lx: 0, ly: 0 };
   private shake = 0; private shakeT = 0;
@@ -121,7 +125,7 @@ export class View {
       s.position.set(Math.round(p.x * T - w / 2), Math.round(p.y * T - h));
       s.zIndex = (p.sort ?? p.y) * T;
       this.actors.addChild(s);
-      this.props.push({ s, x0: s.x, x1: s.x + w, y0: s.y, y1: s.y + h });
+      this.props.push({ s, x0: s.x, x1: s.x + w, y0: s.y, y1: s.y + h, tall: h >= 80 });
       if (p.name === 'fountain_1') this.fountain = { s, frames: [1, 2, 3].map((n) => { const f = tiles.props[`fountain_${n}`]; return sheets.town.get(f.x, f.y, f.w, f.h); }) };
       if (p.name === 'windmill') {
         const b = tiles.props.mill_blade, frames = Array.from({ length: b.frames! }, (_, i) => sheets.field.get(b.x + i * b.w, b.y, b.w, b.h)), blade = new Sprite(frames[0]);
@@ -143,7 +147,7 @@ export class View {
       this.lamps.addChild(l);
     }
     const dummy = (n: string, white: boolean) => { const d = tiles.props[n]; return sheets.town.get(d.x, d.y, d.w, d.h, white); };
-    this.dummyArt = { old: dummy('dummy_old', false), new: dummy('dummy_new', false), oldWhite: dummy('dummy_old', true), newWhite: dummy('dummy_new', true) };
+    this.dummyArt = { old: dummy('dummy_old', false), new: dummy('dummy_new', false), oldWhite: dummy('dummy_old', true), newWhite: dummy('dummy_new', true), broken: dummy('dummy_broken', false), brokenWhite: dummy('dummy_broken', true) };
     for (const d of this.sim.dummies) {
       const s = new Sprite(this.dummyArt.old);
       s.anchor.set(0.5, 1); s.position.set(d.x * T, d.y * T); s.zIndex = d.y * T - 12; // 나란히 서면 치는 사람이 앞에 온다
@@ -161,6 +165,7 @@ export class View {
     }));
     await Promise.all(Object.values(ENEMIES).map(async ({ sheet, lpc }) => { this.monsterSheets.set(sheet, await loadSheet(`${lpc ? 'chars' : 'monsters'}/${sheet}.png`)); }));
     this.hoe = await this.weapon('hoe');
+    await Promise.all(['sword_iron', 'sword_wood'].map((id) => this.weapon(id)));
     this.heroShadow = this.addShadow();
     await this.dress();
     this.resize();
@@ -216,6 +221,9 @@ export class View {
       case 'dust': fx.dust(e.x * T, e.y * T, e.angle, e.count, this.sim.map.isStone(e.x, e.y) ? 0xb9b3ab : 0xcdb58a); break;
       case 'justDodge': fx.ring(e.x * T, e.y * T - 20, 0x9fe3ff, 18, 130); break;
       case 'charged': fx.ring(e.x * T, e.y * T - 24, 0xfff0b8, 12, 80); break;
+      case 'parry': fx.parry(e.x * T, e.y * T - 22, e.angle); break;
+      case 'sweep': if (e.round) fx.round(e.x * T, e.y * T - 22); else fx.sweep(e.x * T, e.y * T - 24, e.angle, 1.15); break;
+      case 'word': fx.word(e.x * T, e.y * T - 18, e.text, e.color); break;
       case 'levelUp': fx.rise(e.x * T, e.y * T); break;
       case 'respawn': this.snap(); break;
     }
@@ -230,12 +238,13 @@ export class View {
     this.drawHero(ix, iy, still);
     this.drawNpcs(alpha);
     this.drawEnemies(alpha, still, dt);
-    this.drawShots(alpha);
+    if (sim.story.warn) { const v = sim.story.warn; this.telegraph(v, v.x * T, v.y * T); }
+    this.drawShots(alpha); this.drawWaves(alpha);
     this.drawField();
     for (const [k, s] of this.tuftOf) if (k instanceof Object && 'type' in k && !this.foes.has(k as Enemy)) { s.destroy(); this.tuftOf.delete(k); }
     sim.dummies.forEach((d, i) => {
       const s = this.dummies[i], fresh = sim.newDummy, flash = d.sinceHit < 0.02;
-      s.texture = this.dummyArt[`${fresh ? 'new' : 'old'}${flash ? 'White' : ''}`];
+      s.texture = this.dummyArt[`${d.broken ? 'broken' : fresh ? 'new' : 'old'}${flash ? 'White' : ''}`];
       const swing = Math.exp(-d.sinceHit * 7) * Math.cos(d.sinceHit * 34);
       s.rotation = clamp(Math.cos(d.angle) * swing * 0.22, -0.3, 0.3);
       s.skew.x = Math.sin(d.angle) * swing * 0.06;
@@ -256,7 +265,7 @@ export class View {
     const p = this.sim.player, a = this.hero;
     a.view.visible = this.heroShadow.visible = !this.attract;
     if (this.attract) return;
-    let anim = 'idle', frame = Math.floor(this.time / 1.1) % 2, armed = p.armed, white = false, alpha = 1;
+    let anim = 'idle', frame = Math.floor(this.time / 1.1) % 2, armed = p.armed, white = false, alpha = 1, face = p.face;
     /** 준비 동작은 판정 순간까지, 나머지는 끝까지 나눠 튼다 */
     const swing = (seq: [string, number][], impact: number, hitAt: number, time: number) => {
       const i = p.t < hitAt ? (p.t / hitAt) * impact : impact + ((p.t - hitAt) / (time - hitAt)) * (seq.length - impact);
@@ -271,11 +280,16 @@ export class View {
           frame = fast ? Math.floor(p.gait * 8) % 8 : 1 + (Math.floor(p.gait * 8) % 8);
         } else if (armed) { anim = 'combat'; frame = Math.floor(this.time / 0.4) % 2; }
         break;
-      case 'attack': { const k = `attack${p.combo + 1}` as 'attack1' | 'attack2' | 'attack3'; swing(this.lpc.sequences[k], IMPACT[k], COMBO[p.combo].hitAt, COMBO[p.combo].time); break; }
-      case 'release': swing(Array.from({ length: 6 }, (_, i) => ['halfslash', i]), IMPACT.release, CHARGED.hitAt, CHARGED.time); break;
+      case 'attack': case 'release': {
+        const { look, hitAt, time } = p.swing, half: [string, number][] = Array.from({ length: 6 }, (_, i) => ['halfslash', i]);
+        swing(look === 'release' || look === 'spin' ? half : this.lpc.sequences[look], IMPACT[look], hitAt, time);
+        // 온몸으로 도는 칼은 판정 앞뒤로 네 방향을 한 바퀴 돈다
+        if (look === 'spin') { const k = clamp((p.t - hitAt * 0.5) / (time * 0.55), 0, 1); face = ([p.face, 3, 0, 1] as number[])[k >= 1 ? 0 : Math.floor(k * 4)] as typeof p.face; if (k > 0 && k < 1) frame = 3; }
+        break;
+      }
       case 'charge': anim = 'halfslash'; frame = 0; white = p.t >= CHARGE_TIME && p.t < CHARGE_TIME + 0.07; if (p.t > CHARGE_TIME * 0.5) x += (Math.floor(this.time * 40) % 2) / T; break;
       case 'roll': anim = 'roll'; frame = Math.min(5, Math.floor((p.t / ROLL.time) * 6)); armed = false; break;
-      case 'dead': anim = 'hurt'; frame = Math.min(5, Math.floor(p.t / 0.13)); break;
+      case 'dead': case 'down': anim = 'hurt'; frame = Math.min(5, Math.floor(p.t / 0.13)); break;
       case 'talk': break;
       case 'hoe': case 'till': {
         // 내리친 순간부터 다시 들어 올릴 때까지. 0 이 다 든 자세고 5 가 땅에 박힌 자세다
@@ -287,17 +301,18 @@ export class View {
     }
     const digging = p.state === 'hoe' || p.state === 'till';
     if (digging !== (a.weapon === 'hoe')) { if (digging) a.setWeapon('hoe', this.hoe); else a.setWeapon(p.weapon.sheet, this.weapons.get(p.weapon.sheet)); }
-    if (p.safe > 0 && p.state !== 'dead') { white = white || this.sim.sinceHurt < 0.08; if (Math.floor(this.time * 18) % 2) alpha = 0.55; }
-    a.pose(anim, frame, p.state === 'dead' ? DOWN : p.face, Math.round(x * T * this.scale) / this.scale, Math.round(y * T * this.scale) / this.scale, { white, alpha, armed });
+    if (p.safe > 0 && p.state !== 'dead' && p.state !== 'down' && !p.counter) { white = white || this.sim.sinceHurt < 0.08; if (Math.floor(this.time * 18) % 2) alpha = 0.55; }
+    a.pose(anim, frame, p.state === 'dead' || p.state === 'down' ? DOWN : face, Math.round(x * T * this.scale) / this.scale, Math.round(y * T * this.scale) / this.scale, { white, alpha, armed });
     this.heroShadow.position.set(x * T, y * T - 2);
     this.wade('hero', x, y, p.state !== 'dead', this.heroShadow);
     this.beatGauge(x * T, y * T - 66);
-    const trail = p.state === 'roll' && this.sim.slow > 0;
+    const trail = (p.state === 'roll' && this.sim.slow > 0) || (p.state === 'release' && p.counter);
     if (trail && !still && (!this.ghosts.length || this.ghosts[this.ghosts.length - 1].t > 0.035)) {
       const c = a.ghost(); c.tint = 0x7fd0ff; this.actors.addChild(c); this.ghosts.push({ c, t: 0 });
     }
-    if (p.state === 'release' && p.struck && !this.swept) this.fx.sweep(x * T, y * T - 24, p.aim);
-    this.swept = p.state === 'release' && p.struck;
+    const swept = p.state === 'release' && !p.counter && p.struck;
+    if (swept && !this.swept) this.fx.sweep(x * T, y * T - 24, p.aim);
+    this.swept = swept;
   }
   private swept = false;
 
@@ -331,6 +346,7 @@ export class View {
   private drawField() {
     const near = this.attract ? undefined : this.sim.near;
     if (!near || near.what === 'talk') return;
+    if (near.what === 'look') { const { x, y } = near.sight, a = 0.5 + Math.sin(this.time * 5) * 0.25; this.warn.ellipse(x * T, y * T, 11, 5).stroke({ color: 0xffffff, alpha: a, width: 1 }); return; }
     const i = near.what === 'hoe' ? near.spot.i : near.i, s = this.sim.farm.strips[i], a = 0.55 + Math.sin(this.time * 5) * 0.2, color = near.what === 'reap' ? 0xffe27a : near.what === 'sow' ? 0x9fe38a : 0xffffff;
     this.warn.rect(s.x * T + 1, s.y * T + 1, STRIP_LEN * T - 2, T - 2).stroke({ color, alpha: a, width: 1 });
     if (near.what !== 'hoe') return;
@@ -357,6 +373,15 @@ export class View {
     }
   }
 
+  private drawWaves(alpha: number) {
+    for (const [v, s] of this.blades) if (!this.sim.waves.includes(v)) { s.destroy(); this.blades.delete(v); }
+    for (const v of this.sim.waves) {
+      let s = this.blades.get(v);
+      if (!s) { s = new Sprite(this.fx.blade); s.anchor.set(0.5); s.tint = 0xcdf1ff; s.rotation = v.aim; this.above.addChildAt(s, 0); this.blades.set(v, s); }
+      s.position.set(Math.round(lerp(v.px, v.x, alpha) * T), Math.round(lerp(v.py, v.y, alpha) * T - 20)); s.alpha = clamp((0.42 - v.t) / 0.12, 0, 1);
+    }
+  }
+
   private tagAt(s: Sprite, x: number, y: number, on: boolean) {
     s.visible = on;
     if (!on) return;
@@ -376,6 +401,10 @@ export class View {
         else if (n.def.weapon === 'watering_can') { anim = 'thrust'; frame = n.swing < 0.3 ? Math.floor(n.swing * 13) : n.swing < 0.85 ? 4 + (Math.floor(n.swing * 12) % 2) : 2; }
         else { anim = 'slash'; frame = Math.min(5, Math.floor(n.swing * 7)); }
       }
+      if (n.blade) {
+        if (a.weapon !== n.blade) a.setWeapon(n.blade, this.weapons.get(n.blade));
+        if (!n.moving && n.swing < 0) { anim = 'combat'; frame = Math.floor(this.time / 0.4) % 2; }
+      } else if (a.weapon !== n.def.weapon) a.setWeapon(n.def.weapon, n.def.weapon ? this.weapons.get(n.def.weapon) : undefined);
       a.view.visible = shadow.visible = !n.gone;
       this.wade(n, n.x, n.y, !n.gone, shadow);
       a.pose(anim, frame, n.face, Math.round(x * this.scale) / this.scale, Math.round(y * this.scale) / this.scale);
@@ -398,6 +427,8 @@ export class View {
         view.addChild(body, bar); this.actors.addChild(view); this.tags.addChild(label);
         this.foes.set(e, (art = { view, body, bar, label, shadow: this.addShadow(), age: 0 }));
         art.shadow.scale.set(e.kind.radius / 0.36);
+        if (e.kind.size) { body.scale.set(e.kind.size); body.position.set((-m.w / 2) * e.kind.size, -m.foot * e.kind.size); }
+        if (e.kind.tint) body.tint = e.kind.tint;
         if (e.kind.lpc) { art.doll = new Actor(this.lpc, e.kind.sheet, sheet); view.addChildAt(art.doll.view, 0); }
       }
       art.age += dt;
@@ -428,17 +459,18 @@ export class View {
       art.view.visible = e.state !== 'hidden';
       art.shadow.position.set(x, y - 2); art.shadow.visible = e.solid;
       this.wade(e, x / T, y / T, e.solid && !e.kind.boss, art.shadow);
-      const hurt = e.alive && e.hp < e.maxHp && !e.kind.boss, top = art.doll ? -58 : -e.kind.radius * 32 - 26;
+      const crowned = e.kind.boss || e.kind.chief, hurt = e.alive && e.hp < e.maxHp && !crowned, top = art.doll ? -58 : (-e.kind.radius * 32 - 26) * (e.kind.size ?? 1);
       art.bar.clear();
       if (hurt) art.bar.rect(-14, top, 28, 4).fill(0x1a1420).rect(-13, top + 1, Math.max(1, Math.round((26 * e.hp) / e.maxHp)), 2).fill(0xe2503c);
-      this.tagAt(art.label, x, y + top - 1, e === near && !e.kind.boss && !this.attract);
-      if (e.state === 'windup') this.telegraph(e, x, y);
+      this.tagAt(art.label, x, y + top - 1, e === near && !crowned && !this.attract);
+      // 튕겨내기를 겨누기 쉽게 무초검에게는 덤비기 직전에 자리가 한 번 밝아진다
+      if (e.state === 'windup') this.telegraph(e, x, y, p.rank > 0);
     }
   }
 
   /** 덤빌 자리를 바닥에 붉게 깐다. 다 차면 덤빈다 */
-  private telegraph(e: Enemy, x: number, y: number) {
-    const { act } = e, k = clamp(e.t / act.windup, 0, 1), g = this.warn, red = 0xff3b2f, line = { color: 0xff7a5c, alpha: 0.7, width: 1 };
+  private telegraph(e: Enemy | Warn, x: number, y: number, cue = true) {
+    const { act } = e, k = clamp(e.t / act.windup, 0, 1), g = this.warn, soon = cue && act.windup - e.t < 0.2, red = soon ? 0xffb03a : 0xff3b2f, line = { color: soon ? 0xfff0b8 : 0xff7a5c, alpha: soon ? 1 : 0.7, width: soon ? 2 : 1 };
     if (act.shape === 'ring') { const r = (act.reach + 0.2) * T; g.circle(x, y, r).fill({ color: red, alpha: 0.18 }).circle(x, y, r * k).fill({ color: red, alpha: 0.28 }).circle(x, y, r).stroke(line); return; }
     if (act.shape === 'fan') {
       const r = (act.reach + 0.2) * T, wedge = (l: number) => [x, y, ...Array.from({ length: 13 }, (_, i) => { const a = e.aim - 1 + i / 6; return [x + Math.cos(a) * l, y + Math.sin(a) * l]; }).flat()];
@@ -456,10 +488,16 @@ export class View {
     if (this.attract) {
       const a = this.time * 0.05;
       cam.x = 30.5 + Math.sin(a) * 7; cam.y = 16.5;
+    } else if (this.tour) {
+      const { see, to, k } = this.tour;
+      cam.x = lerp(see[0], to[0], k); cam.y = lerp(see[1], to[1], k); cam.lx = cam.ly = 0;
+    } else if (this.sim.story.focus) {
+      const [fx, fy] = this.sim.story.focus, follow = 1 - Math.exp(-dt * 5);
+      cam.x += (fx - cam.x) * follow; cam.y += (fy - cam.y) * follow;
     } else {
       const go = p.speed > 1 && p.state === 'move' ? 2 : 0, ease = 1 - Math.exp(-dt * 2.2);
       cam.lx += (DIR_X[p.face] * go - cam.lx) * ease; cam.ly += (DIR_Y[p.face] * go * 0.8 - cam.ly) * ease;
-      const follow = 1 - Math.exp(-dt * 12);
+      const follow = 1 - Math.exp(-dt * (Math.hypot(x - cam.x, y - cam.y) > 4 ? 5 : 12));
       cam.x += (x + cam.lx - cam.x) * follow; cam.y += (y - 0.7 + cam.ly - cam.y) * follow;
     }
     const fit = (v: number, view: number, all: number) => (view >= all ? all / 2 : clamp(v, view / 2, all - view / 2));
@@ -471,7 +509,14 @@ export class View {
     for (const c of [this.world, this.lamps, this.above]) c.position.set(ox, oy);
     const x0 = -ox / this.scale, y0 = -oy / this.scale, x1 = x0 + vw, y1 = y0 + vh;
     this.ground.show(x0, y0, x1, y1); this.soil.show(x0, y0, x1, y1);
-    for (const q of this.props) q.s.visible = q.x1 > x0 && q.x0 < x1 && q.y1 > y0 && q.y0 < y1;
+    // 탑이나 나무 뒤로 들어가면 가린 것이 비쳐 보인다
+    const hx = x * T, hy = y * T;
+    for (const q of this.props) {
+      q.s.visible = q.x1 > x0 && q.x0 < x1 && q.y1 > y0 && q.y0 < y1;
+      if (!q.tall || !q.s.visible) continue;
+      const hides = !this.attract && !this.tour && q.s.zIndex > hy && hx > q.x0 + 4 && hx < q.x1 - 4 && hy - 40 < q.y1 && hy - 20 > q.y0 + 6;
+      q.s.alpha += ((hides ? 0.42 : 1) - q.s.alpha) * Math.min(1, dt * 10);
+    }
     const h = this.sim.clock.asteria, tint = lightAt(this.attract ? 17.4 : h);
     this.dark.tint = tint; this.dark.visible = tint !== 0xffffff;
     const night = 1 - ((tint >> 16) & 255) / 255;

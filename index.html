@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>아스테리아</title>
-<meta name="claude:search" content="아스테리아. 브라우저에서 하는 탑다운 도트 액션 RPG. 가상현실 게임 속 도시 린데를 걸어 다니며 허수아비를 치고 하수도 쥐와 싸우고 마을 사람들과 이야기한다. 보리목 들녘에서 토끼와 들개를 사냥하고 밭을 갈고, 접속을 마치면 휴대폰과 장부로 하루를 정산한다. 터치 스틱과 버튼, 키보드로 조작한다.">
+<meta name="claude:search" content="아스테리아. 브라우저에서 하는 탑다운 도트 액션 RPG. 밀린 월세를 갚으려고 접속한 가상현실에서 들개에게 지고, 허수아비를 삼백 번 치고, 아무도 모르던 직업을 얻는다. 적의 공격을 튕겨내며 싸우고 마을 사람들과 이야기한다. 보리목 들녘에서 토끼와 들개를 사냥하고 밭을 갈고, 접속을 마치면 휴대폰과 장부로 하루를 정산한다. 터치 스틱과 버튼, 키보드로 조작한다.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,18 +17,22 @@
 
 <section id="hud" hidden>
   <div id="vital" class="glass">
-    <div class="who"><b id="lv"></b><span id="nick"></span><span id="gold"></span></div>
+    <div class="who"><b id="lv"></b><span id="nick"></span></div>
     <div class="bar hp"><i></i><em></em></div>
     <div class="bar mp"><i></i><em></em></div>
     <div class="bar xp"><i></i></div>
+    <div class="purse"><span id="gold"></span><span id="worth"></span></div>
   </div>
-  <ul id="state"></ul>
+  <div id="side"><div id="todo" class="glass" hidden><b></b><small></small><div class="bar"><i></i></div></div><ul id="state"></ul></div>
+  <ol id="chat"></ol>
+  <div id="mark" hidden><i></i><span></span></div>
   <canvas id="map" class="glass" aria-hidden="true"></canvas>
   <div id="boss" hidden><b></b><div class="bar hp"><i></i></div></div>
   <div id="clock" class="glass"><b id="real"></b><span id="phase"></span></div>
   <button id="open" class="glass" type="button">상태창</button>
   <ol id="log" aria-live="polite"></ol>
   <p id="region"></p>
+  <div id="card"><small></small><b></b><span></span></div>
   <div id="stickzone"></div>
   <div id="stick"><i></i></div>
   <div id="pads">
@@ -39,17 +43,21 @@
   </div>
 </section>
 <div id="notice" hidden><span></span></div>
-<div id="bark" hidden></div>
+<div id="barks"></div>
+<p id="now" hidden>지금</p>
+<section id="tour" hidden><p></p><button type="button">건너뛰기</button></section>
 
 <section id="dialog" hidden><div class="box"><b id="who"></b><p id="line"></p><div class="choices"></div><i></i></div></section>
 
 <section id="settle" hidden></section>
 
+<section id="item" hidden><div class="win" role="dialog" aria-label="얻은 물건"><div class="got"></div><button type="button">확인</button></div></section>
+
 <section id="status" hidden>
   <div class="win" role="dialog" aria-label="상태창">
     <header><h2>[ 상태창 ]</h2><button id="close" type="button" aria-label="닫기">닫기</button></header>
     <nav>
-      <button type="button" data-tab="stat" aria-pressed="true">상태</button><button type="button" data-tab="skill">스킬</button><button type="button" data-tab="title">칭호</button><button type="button" data-tab="bag">가방</button><button type="button" data-tab="gear">장비</button><button type="button" data-tab="opt">설정</button>
+      <button type="button" data-tab="stat" aria-pressed="true">상태</button><button type="button" data-tab="skill">스킬</button><button type="button" data-tab="title">칭호</button><button type="button" data-tab="bag">가방</button><button type="button" data-tab="gear">장비</button><button type="button" data-tab="lore">기록</button><button type="button" data-tab="opt">설정</button>
     </nav>
     <div id="page"></div>
   </div>

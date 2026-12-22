@@ -1,3 +1,4 @@
+import { WEAPONS } from '../content/items';
 import { board, notes } from '../content/phone';
 import { fromCode, pack, toCode } from '../core/save';
 import { hhmm } from '../sim/clock';
@@ -57,6 +58,7 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
       ${r.lost ? `<dt>오늘 잃은 아이템</dt><dd class="lost">약 ${won(Math.max(1, lost))}어치</dd>` : ''}
       <dt>오늘 시세</dt><dd class="rate">1,000G에 ${won(rate)}${up ? ` <i class="${up > 0 ? 'up' : 'down'}">${up > 0 ? '▲' : '▼'}${Math.abs(up)}</i>` : ''}</dd></dl>
     <fieldset${p.gold ? '' : ' hidden'}><legend>골드 팔기</legend><div>${button('exchange', 0, '안 판다')}${button('exchange', 0.5, '절반')}${button('exchange', 1, '전부')}</div><output id="sold"></output></fieldset>
+    ${w.story.goods.map((id) => `<fieldset><legend>무기 팔기</legend><div>${`<button type="button" data-sell="" aria-pressed="true">안 판다</button><button type="button" data-sell="${esc(id)}" aria-pressed="false">「${esc(id)}」 내놓기</button>`}</div><output>시세 ${num(WEAPONS[id].market!)}G. 팔리면 ${won(life.worth(WEAPONS[id].market!, r.day))}. 다시는 못 구할 수도 있다</output></fieldset>`).join('')}
     <fieldset${most > 0 && life.owed > 0 ? '' : ' hidden'}><legend>월세 보내기</legend><div>${pays.map((n) => button('pay', n, n === 0 ? '안 보낸다' : n === most ? `${n === life.owed ? '전부' : '있는 만큼'}` : `${n / 10_000}만 원`)).join('')}</div></fieldset>
     ${offer ? `<fieldset><legend>내일 알바</legend><div>${button('job', 0, '안 간다')}${button('job', 1, '간다')}</div><output>가면 6만 원. 접속은 저녁 6시부터 세 시간</output></fieldset>` : ''}
     <p class="next">내일 아침 잔액 <b id="after"></b></p>
@@ -70,8 +72,9 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
 
   const show = () => {
     for (const key of ['exchange', 'pay', 'job'] as const) for (const b of root.querySelectorAll<HTMLElement>(`[data-${key}]`)) b.setAttribute('aria-pressed', String(Number(b.dataset[key]) === Number(picks[key])));
-    const sold = Math.floor(p.gold * picks.exchange), get = life.worth(sold, r.day);
-    if ($('sold')) $('sold')!.textContent = sold ? `${num(sold)}G를 팔면 수수료 12%를 떼고 내일 오전에 ${won(get)}` : '';
+    const sold = Math.floor(p.gold * picks.exchange), get = life.worth(sold + (picks.sell ? WEAPONS[picks.sell].market! : 0), r.day);
+    for (const b of root.querySelectorAll<HTMLElement>('[data-sell]')) b.setAttribute('aria-pressed', String(b.dataset.sell === (picks.sell ?? '')));
+    if ($('sold')) $('sold')!.textContent = sold ? `${num(sold)}G를 팔면 수수료 12%를 떼고 내일 오전에 ${won(life.worth(sold, r.day))}` : '';
     if ($('owed')) $('owed')!.textContent = won(life.owed - picks.pay);
     $('after')!.textContent = won(life.won - picks.pay + get);
   };
@@ -87,6 +90,7 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
       tap();
       if (b.dataset.exchange) picks.exchange = Number(b.dataset.exchange);
       if (b.dataset.pay) picks.pay = Number(b.dataset.pay);
+      if (b.dataset.sell !== undefined) picks.sell = b.dataset.sell || undefined;
       if (b.dataset.job) picks.job = b.dataset.job === '1';
       if (b.id === 'code') {
         const said = $('codesaid')!, go = () => copy(code, $<HTMLTextAreaElement>('codetext')!).then((ok) => { said.textContent = ok ? '복사했다. 메모장 같은 데 붙여 두면 된다.' : '복사가 막혀 있다. 위의 글자를 길게 눌러 복사하면 된다.'; });

@@ -3,8 +3,10 @@ import { loadJson, pixels } from '../core/assets';
 import { hhmm } from '../sim/clock';
 import type { SimEvent } from '../sim/events';
 import { ITEMS, WEAPONS } from '../content/items';
-import { A_DAY, GRADES } from '../sim/farm';
+import { LORE } from '../content/lore';
+import { GRADES } from '../sim/farm';
 import { dateOf } from '../sim/life';
+import { MASTERY } from '../sim/player';
 import type { Choice, Speech } from '../sim/speech';
 import { attackPower, critRate, defense, needExp, STATS } from '../sim/stats';
 import type { World } from '../sim/world';
@@ -16,6 +18,8 @@ const show = (el: HTMLElement, on: boolean) => { if (el.hidden === on) el.hidden
 const SWORD = ['..............WW', '.............WLW', '............WLW.', '...........WLW..', '..........WLW...', '.........WLW....', '........WLW.....', '.......WLW......', '..G...WLW.......', '..GG.WLW........', '...GGLW.........', '....GG..........', '...BGGG.........', '..BB..GG........', '.BB.............', 'BB..............'];
 const TUMBLE = ['....WWWWW...', '..WWW...WWW.', '.WW.......WW', '.W.........W', 'WW..........', 'W.......W...', 'W......WWW..', 'WW....WWWWW.', '.W.....WWW..', '.WW...WWW...', '..WWWWWW....', '....WW......'];
 
+/** 들개가 물고 다니던 칼. 날에 이빨 자국이 있다 */
+const BITTEN = ['..............WW', '.............WLW', '............WLW.', '...........W.W..', '..........WLW...', '.........WL.....', '........WLW.....', '.......W.W......', '..G...WLW.......', '..GG.WLW........', '...GGLW.........', '....GG..........', '...B.GG.........', '..BB..GG........', '.B..............', 'BB..............'];
 const HOE = ['.........BB.', '........BB..', '.WWW...BB...', 'WLLWW.BB....', 'WL.WLBB.....', 'W...BLW.....', '...BB.LW....', '..BB...W....', '.BB.........', 'BB..........'];
 const FURROW = ['............', '..W...W...W.', '.WGW.WGW.WGW', '..G...G...G.', 'BBBBBBBBBBBB', '.b.b.b.b.b.b', 'BBBBBBBBBBBB', 'b.b.b.b.b.b.', 'BBBBBBBBBBBB'];
 /** 작은 지도의 바닥 색 */
@@ -33,13 +37,20 @@ export interface UiHooks {
   logout: () => void;
 }
 
+type Box = { left: number; right: number; top: number; bottom: number; width: number };
+
 export class Ui {
   private queue: { text: string; kind: string }[] = [];
   private lines: { el: HTMLElement; left: number }[] = [];
   private said?: Said;
   private tab = 'stat';
   private cache = new Map<string, string>();
-  private barkFor?: { npc: string; left: number };
+  private barks = new Map<string, { el: HTMLElement; left: number }>();
+  private chats: { el: HTMLElement; left: number }[] = [];
+  private cardT = 9;
+  /** 아직 안 읽은 기록 */
+  private unread = new Set<string>();
+  private closed?: () => void;
   private band?: { t: number; time: number; after?: string };
   private bands: { text: string; after?: string }[] = [];
   private regionT = 9;
@@ -59,6 +70,7 @@ export class Ui {
     $('close').addEventListener('click', () => this.toggleStatus(false));
     $('status').addEventListener('pointerdown', (e) => { if (e.target === $('status')) this.toggleStatus(false); });
     for (const b of document.querySelectorAll<HTMLElement>('#status nav button')) b.addEventListener('click', () => { this.tab = b.dataset.tab!; this.credits = this.leaving = false; hooks.sound('tap'); this.page(); });
+    $('item').addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button')) this.shutItem(); });
     $('page').addEventListener('click', (e) => this.act((e.target as HTMLElement).closest('button')?.dataset ?? {}));
   }
 
@@ -67,10 +79,14 @@ export class Ui {
 
   get talking() { return !!this.said; }
   get statusOpen() { return !$('status').hidden; }
+  get itemOpen() { return !$('item').hidden; }
 
   handle(e: SimEvent) {
     if (e.t === 'message') this.message(e.text, e.kind);
-    else if (e.t === 'bark') this.barkFor = { npc: e.npc, left: 4 }, this.set('bark', e.text);
+    else if (e.t === 'bark') this.bark(e.npc, e.text);
+    else if (e.t === 'chat') this.chat(e.who, e.text);
+    else if (e.t === 'card') this.card(e.small, e.big, e.note);
+    else if (e.t === 'lore') this.unread.add(e.id);
     else if (e.t === 'dead') $('fade').classList.add('dead');
     else if (e.t === 'respawn') $('fade').classList.remove('dead');
     else if (e.t === 'notice') this.bands.push(e);
@@ -79,6 +95,39 @@ export class Ui {
 
   // ---- 시스템 메시지 (4-3): 한 번에 셋까지 쌓인다 ----
   message(text: string, kind = 'normal') { this.queue.push({ text, kind }); }
+
+  private bark(npc: string, text: string) {
+    let b = this.barks.get(npc);
+    if (!b) { b = { el: document.createElement('div'), left: 0 }; $('barks').append(b.el); this.barks.set(npc, b); }
+    b.el.textContent = text; b.left = 3.2 + text.length * 0.06;
+  }
+  private chat(who: string, text: string) {
+    const li = document.createElement('li');
+    li.innerHTML = `<b>${esc(who)}</b> ${esc(text)}`;
+    $('chat').append(li); this.chats.push({ el: li, left: 13 });
+    while (this.chats.length > (innerHeight < 460 ? 3 : 6)) this.chats.shift()!.el.remove();
+  }
+  private card(small: string, big: string, note = '') {
+    const c = $('card').children;
+    c[0].textContent = small; c[1].textContent = big; c[2].textContent = note;
+    this.cardT = 0;
+  }
+  /** 귀한 것을 얻으면 창으로 보여 준다. 값이 얼마인지도 */
+  item(id: string, done: () => void) {
+    const { w } = this, it = WEAPONS[id], had = Math.max(0, ...w.player.weapons.filter((k) => k !== id).map((k) => WEAPONS[k].power));
+    $('item').querySelector('.got')!.innerHTML = `<canvas></canvas><div><em>${it.grade}</em><h2>${esc(id)}</h2></div>
+      <dl><dt>공격력</dt><dd>${it.power} <i>+${it.power - had}</i></dd>${it.perk ? `<dt>효과</dt><dd>${esc(it.perk)}</dd>` : ''}${it.market ? `<dt>거래소 시세</dt><dd>${it.market.toLocaleString()}G <small>팔면 ${w.life.worth(it.market, w.clock.day).toLocaleString()}원</small></dd>` : ''}</dl>
+      <p>${esc(it.note)}</p>${it.market ? '<small>들고 다녀도 되고, 접속을 마친 뒤 거래소에 팔아도 된다.</small>' : ''}`;
+    const c = $('item').querySelector('canvas')!, art = pixels(BITTEN, { W: '#ffffff', L: '#a9c4da', G: '#8a6a2f', B: '#5a3b26' });
+    c.width = art.width; c.height = art.height; c.getContext('2d')!.drawImage(art, 0, 0);
+    $('item').hidden = false; this.closed = done;
+    this.hooks.sound('window_open'); this.hooks.opened(true);
+  }
+  shutItem() {
+    if (!this.itemOpen) return;
+    $('item').hidden = true; this.hooks.sound('window_close'); this.hooks.opened(false);
+    this.closed?.(); this.closed = undefined;
+  }
 
   region(name: string) { this.set('region', name); this.regionT = 0; }
 
@@ -105,7 +154,9 @@ export class Ui {
     g.drawImage(this.mapBase, 0, 0);
     const dot = (x: number, y: number, color: string, r = 1) => { g.fillStyle = '#1a1420'; g.fillRect(Math.floor(x) - r - 1, Math.floor(y) - r - 1, r * 2 + 3, r * 2 + 3); g.fillStyle = color; g.fillRect(Math.floor(x) - r, Math.floor(y) - r, r * 2 + 1, r * 2 + 1); };
     const f = w.npcs.find((n) => n.def.id === 'farmer');
-    if (f && !w.farm.mine) dot(f.x, f.y, w.farm.quest ? '#ffe27a' : '#ffffff');
+    if (f && !w.farm.mine && w.region !== '린데') dot(f.x, f.y, '#ffffff');
+    const at = w.story.goal?.at;
+    if (at) dot(at[0], at[1], '#ffe27a');
     dot(p.x, p.y, '#ff5a4a');
   }
 
@@ -128,13 +179,15 @@ export class Ui {
     this.bar('.bar.hp', p.hp, w.maxHp); this.bar('.bar.mp', p.mp, w.maxMp); this.bar('.bar.xp', p.exp, needExp(p.level), false);
     this.set('lv', `Lv.${p.level}`); this.set('nick', p.name);
     this.set('real', hhmm(w.clock.real)); this.set('phase', w.clock.phase);
-    $('open').classList.toggle('new', p.points > 0);
+    $('open').classList.toggle('new', p.points > 0 || this.unread.size > 0);
     $('roll').classList.toggle('wait', p.rollCd > 0 && p.state !== 'roll');
     document.body.classList.toggle('fight', w.inCombat);
-    document.body.classList.toggle('busy', this.talking || this.statusOpen);
+    document.body.classList.toggle('busy', this.talking || this.statusOpen || this.itemOpen);
+    document.body.classList.toggle('held', !!w.story.focus);
+    document.body.classList.toggle('talking', this.talking);
     const near = this.said ? undefined : w.near, digging = p.state === 'hoe';
     show($('talk'), !!near || digging);
-    if (near || digging) this.set('talk', digging ? '그만' : { talk: '대화', hoe: '밭 갈기', sow: '심기', reap: '거두기' }[near!.what]);
+    if (near || digging) this.set('talk', digging ? '그만' : { talk: '대화', hoe: '밭 갈기', sow: '심기', reap: '거두기', look: '살펴보기' }[near!.what]);
     this.set('attack-label', digging ? '괭이질' : '공격');
     if (this.cache.get('hand') !== String(digging)) { this.cache.set('hand', String(digging)); this.icon('attack', digging ? HOE : SWORD); }
     show($('till'), p.job === '만묘농');
@@ -142,16 +195,26 @@ export class Ui {
     this.set('till-label', p.tillCd > 0 ? `${Math.ceil(p.tillCd)}` : '밭갈이');
 
     const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
-    const state = [...(w.farm.quest ? [`밭 갈기 ${w.farm.today} / ${A_DAY}`] : []), ...(w.isTilled(p.x, p.y) ? ['경작지'] : []), ...p.fed.map((f) => `${f.name} ${mmss(f.left)}`)].join('\n');
+    const state = [...(w.isTilled(p.x, p.y) ? ['경작지'] : []), ...p.fed.map((f) => `${f.name} ${mmss(f.left)}`)].join('\n');
     if (this.cache.get('state') !== state) { this.cache.set('state', state); $('state').innerHTML = state.split('\n').filter(Boolean).map((t) => `<li class="glass">${esc(t)}</li>`).join(''); }
     this.set('gold', `${p.gold.toLocaleString()}G`);
+    this.set('worth', p.gold ? `팔면 ${w.life.worth(p.gold, w.clock.day).toLocaleString()}원` : '');
+    this.goal(toScreen);
+    const now = w.story.now || w.story.frozen;
+    show($('now'), now); $('attack').classList.toggle('now', now);
+    if (now) { const [x, y] = toScreen(p.x, p.y - 2.3); $('now').style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }
+    this.set('now', w.story.frozen ? '지금 공격' : '지금');
     this.plot(dt);
 
-    const boss = w.enemies.find((e) => e.kind.boss && e.alive && e.angry && Math.hypot(e.x - p.x, e.y - p.y) < 16);
+    const boss = w.enemies.find((e) => (e.kind.boss || e.kind.chief) && e.alive && e.angry && Math.hypot(e.x - p.x, e.y - p.y) < 16);
     show($('boss'), !!boss);
     if (boss) { const b = $('boss'); b.firstElementChild!.textContent = `Lv.${boss.level} ${boss.kind.name}`; this.bar('#boss .bar', boss.hp, boss.maxHp, false); }
 
-    this.regionT += dt;
+    this.regionT += dt; this.cardT += dt;
+    // 제목이 떠 있는 동안 알림과 말풍선은 기다린다
+    const carded = this.cardT < 3;
+    document.body.classList.toggle('carded', carded);
+    $('card').className = this.cardT < 0.05 ? 'pre' : carded ? 'on' : '';
     $('region').className = this.regionT < 0.1 ? 'pre' : this.regionT < 2.4 ? 'on' : '';
     if (!this.band && this.bands.length) {
       const { text, after } = this.bands.shift()!, span = $('notice').firstElementChild as HTMLElement;
@@ -168,26 +231,47 @@ export class Ui {
       document.body.classList.toggle('banded', !!this.band);
     }
 
-    while (this.lines.length < 3 && this.queue.length) {
+    while (!carded && this.lines.length < 3 && this.queue.length) {
       const { text, kind } = this.queue.shift()!, li = document.createElement('li');
       li.className = kind; li.textContent = text;
       $('log').append(li);
       this.lines.push({ el: li, left: 2.5 + text.length * 0.02 });
       this.hooks.sound('system');
     }
-    for (let i = this.lines.length - 1; i >= 0; i--) {
+    for (let i = this.lines.length - 1; !carded && i >= 0; i--) {
       const l = this.lines[i];
       l.left -= dt;
       if (l.left < 0.3) l.el.classList.add('out');
       if (l.left < 0) { l.el.remove(); this.lines.splice(i, 1); }
     }
 
-    if (this.barkFor) {
-      const n = w.npcs.find((o) => o.def.id === this.barkFor!.npc)!, [x, y] = toScreen(n.x, n.y - 2.1);
-      $('bark').style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`;
-      if ((this.barkFor.left -= dt) <= 0) this.barkFor = undefined;
+    // 말풍선은 왼쪽 위 정보, 알림, 다른 말풍선과 겹치지 않게 비켜 선다
+    const taken: { r: Box; up: boolean }[] = [];
+    if (this.barks.size) {
+      for (const id of ['vital', 'side', 'map', 'clock', 'open', ...(boss ? ['boss'] : []), ...(this.lines.length && !carded ? ['log'] : [])]) taken.push({ r: $(id).getBoundingClientRect(), up: false });
+      if (now) taken.push({ r: $('now').getBoundingClientRect(), up: true });
     }
-    show($('bark'), !!this.barkFor);
+    for (const [id, b] of this.barks) {
+      const n = w.npcs.find((o) => o.def.id === id);
+      if (!n || n.gone || n.talking || (b.left -= dt) <= 0) { b.el.remove(); this.barks.delete(id); continue; }
+      // 화면 밖에서 하는 말은 가장자리에 걸고 누가 하는지 밝힌다
+      const [x, y] = toScreen(n.x, n.y - 2.1), half = b.el.offsetWidth / 2 + 6, high = b.el.offsetHeight, tx = clamp(x, half, Math.max(half, innerWidth - half));
+      let ty = clamp(y, high + 6, innerHeight - 24);
+      const away = Math.abs(tx - x) > half || Math.abs(ty - y) > 30;
+      b.el.dataset.who = away ? n.def.name : '';
+      for (let i = 0; i < 8; i++) {
+        const hit = taken.find(({ r }) => r.width && tx + half > r.left && tx - half < r.right && ty > r.top && ty - high < r.bottom);
+        if (!hit) break;
+        if (hit.up && !away && hit.r.top - 4 - high > 60) ty = hit.r.top - 4; else ty = hit.r.bottom + 4 + high;
+      }
+      taken.push({ r: { left: tx - half, right: tx + half, top: ty - high, bottom: ty, width: half * 2 }, up: true });
+      b.el.style.transform = `translate(${Math.round(tx)}px,${Math.round(ty)}px) translate(-50%,-100%)`;
+    }
+    for (let i = this.chats.length - 1; i >= 0; i--) {
+      const c = this.chats[i];
+      if ((c.left -= dt) < 1) c.el.classList.add('out');
+      if (c.left < 0) { c.el.remove(); this.chats.splice(i, 1); }
+    }
 
     if (this.said) {
       const s = this.said, [who, line] = this.lineOf(s), all = s.n >= line.length;
@@ -200,6 +284,39 @@ export class Ui {
       box.classList.toggle('typing', !all || ask);
     }
   }
+
+  /** 지금 할 일과 그쪽을 가리키는 표시 */
+  private goal(toScreen: (x: number, y: number) => [number, number]) {
+    const { w } = this, p = w.player, g = this.said || w.story.focus ? undefined : w.story.goal, box = $('todo'), mark = $('mark');
+    show(box, !!g);
+    if (g) {
+      const key = `${g.text}|${g.note ?? ''}|${g.done?.toFixed(3) ?? ''}`;
+      if (this.cache.get('todo') !== key) {
+        this.cache.set('todo', key);
+        const [t, n, bar] = [...box.children] as HTMLElement[];
+        t.textContent = g.text; n.textContent = g.note ?? ''; show(n, !!g.note); show(bar, g.done !== undefined);
+        (bar.firstElementChild as HTMLElement).style.transform = `scaleX(${clamp(g.done ?? 0, 0, 1)})`;
+      }
+    }
+    const at = g?.at, far = at ? Math.hypot(at[0] - p.x, at[1] - p.y) : 0;
+    show(mark, !!at && far > 2.4);
+    if (!at || far <= 2.4) return;
+    const [x, y] = toScreen(at[0], at[1] - 2.3), pad = 34, top = 64, inside = x > pad && x < innerWidth - pad && y > top && y < innerHeight - pad;
+    const mx = innerWidth / 2, my = innerHeight / 2, k = inside ? 1 : Math.min((x > mx ? innerWidth - pad - mx : mx - pad) / Math.max(1, Math.abs(x - mx)), (y > my ? innerHeight - pad - my : my - top) / Math.max(1, Math.abs(y - my)));
+    let sx = mx + (x - mx) * k, sy = my + (y - my) * k;
+    // 구석의 창과 버튼을 가리지 않게 비켜 준다
+    if (!inside) {
+      const left = $('side').getBoundingClientRect(), map = $('map').getBoundingClientRect();
+      if (sx < left.right + 20) sy = Math.max(sy, left.bottom + 26);
+      if (sx > innerWidth - 150) sy = Math.max(sy, map.bottom + 26);
+      if (!document.body.classList.contains('keys')) { if (sx < 230) sy = Math.min(sy, innerHeight - 220); if (sx > innerWidth - 240) sy = Math.min(sy, innerHeight - 250); }
+    }
+    mark.style.transform = `translate(${Math.round(sx)}px,${Math.round(sy)}px)`;
+    (mark.firstElementChild as HTMLElement).style.transform = inside ? '' : `rotate(${Math.atan2(y - my, x - mx) - Math.PI / 2}rad)`;
+    mark.classList.toggle('edge', !inside);
+    this.set2(mark.lastElementChild as HTMLElement, inside ? '' : `${Math.round(far)}m`);
+  }
+  private set2(el: HTMLElement, text: string) { if (el.textContent !== text) el.textContent = text; }
 
   // ---- 대화 ----
   private lineOf(s: Said): [string, string] { const l = s.speech.lines[s.i]; return typeof l === 'string' ? [s.who, l] : l; }
@@ -234,17 +351,22 @@ export class Ui {
     if (this.said) this.shut(this.said);
     if (this.statusOpen) { $('status').hidden = true; this.hooks.opened(false); }
     for (const l of this.lines) l.el.remove();
-    this.lines = []; this.queue = []; this.bands = []; this.band = this.barkFor = undefined; this.regionT = 9;
-    show($('notice'), false); show($('bark'), false); document.body.classList.remove('banded');
+    for (const b of this.barks.values()) b.el.remove();
+    for (const c of this.chats) c.el.remove();
+    show($('now'), false);
+    this.barks.clear(); this.chats = []; this.shutItem();
+    this.lines = []; this.queue = []; this.bands = []; this.band = undefined; this.regionT = this.cardT = 9; $('card').className = ''; document.body.classList.remove('carded');
+    show($('notice'), false); document.body.classList.remove('banded');
   }
 
   // ---- 상태창 (5장) ----
   toggleStatus(on = !this.statusOpen) {
-    if (on === this.statusOpen || this.said) return;
+    if (on === this.statusOpen || this.said || this.itemOpen || this.w.story.focus) return;
     $('status').hidden = !on;
     this.hooks.sound(on ? 'window_open' : 'window_close');
     this.hooks.opened(on);
     this.credits = this.leaving = false;
+    if (on && this.unread.size) this.tab = 'lore';
     if (on) this.page();
   }
   private act(d: DOMStringMap) {
@@ -276,12 +398,19 @@ export class Ui {
       stat: () => `<dl><dt>닉네임</dt><dd>${esc(p.name)}</dd><dt>칭호</dt><dd>${esc(p.shownTitle || '없음')}</dd><dt>레벨</dt><dd>${p.level}</dd><dt>경험치</dt><dd>${p.exp} / ${needExp(p.level)}</dd>
         <dt>직업</dt><dd>${p.job === '무직' ? '무직' : `${p.job} (${GRADES[p.grade]})`}</dd><dt>HP</dt><dd>${Math.ceil(p.hp)} / ${w.maxHp}</dd></dl><hr>
         <div class="stats">${STATS.map((s) => `<div><dfn>${s}</dfn><span>${p.stats[s]}</span>${p.points ? `<button type="button" data-stat="${s}" aria-label="${s} 올리기">+</button>` : ''}</div>`).join('')}${p.hidden.인내 === undefined ? '' : `<div><dfn>인내</dfn><span>${p.hidden.인내}</span></div>`}<div><dfn style="width:auto">남은 포인트</dfn><span>${p.points}</span></div></div>`,
-      skill: () => (p.job === '만묘농' ? `<ul><li>[기본 공격]</li><li>[밭갈이] 발밑 3×3 땅을 단숨에 간다. 쿨타임 20초<br><small>내가 간 땅 위에서 공격력 +${Math.round((w.work.power[0] - 1) * 100)}%, 받는 피해 −${Math.round((1 - w.work.power[1]) * 100)}%. 간 이랑 ${w.farm.total.toLocaleString()}</small></li></ul>` : '<ul><li>[기본 공격]</li></ul><hr><small>배운 스킬이 없습니다.</small>'),
+      skill: () => (p.job === '무초검' ? this.sword() : p.job === '만묘농' ? `<ul><li>[기본 공격]</li><li>[밭갈이] 발밑 3×3 땅을 단숨에 간다. 쿨타임 20초<br><small>내가 간 땅 위에서 공격력 +${Math.round((w.work.power[0] - 1) * 100)}%, 받는 피해 −${Math.round((1 - w.work.power[1]) * 100)}%. 간 이랑 ${w.farm.total.toLocaleString()}</small></li></ul>` : '<ul><li>[기본 공격]</li></ul><hr><small>배운 스킬이 없습니다.</small>'),
       title: () => (p.titles.length ? `<ul>${p.titles.map((t) => `<li>${esc(t)} <button type="button" data-wear="${esc(t)}">${p.shownTitle === t ? '내리기' : '내걸기'}</button></li>`).join('')}</ul><hr><small>얻은 칭호의 효과는 내걸지 않아도 전부 적용됩니다.</small>` : '<small>획득한 칭호가 없습니다.</small>'),
       bag: () => { const all = Object.entries(p.bag); return `<dl><dt>골드</dt><dd>${p.gold.toLocaleString()}G</dd><dt>재료 값</dt><dd>${w.bagWorth(false).toLocaleString()}G</dd></dl><hr>${all.length ? `<ul class="bag">${all.map(([k, n]) => `<li><b>${esc(k)}</b> ×${n}${ITEMS[k].food ? `<button type="button" data-eat="${esc(k)}">먹기</button>` : ''}<small>${esc(ITEMS[k].note)}</small></li>`).join('')}</ul>` : '<small>가방이 비었습니다.</small>'}<hr><small>쓰러지면 가방에 든 것의 10~20%가 사라집니다. 재료는 잡화점에서 팔 수 있습니다.</small>`; },
-      gear: () => `<ul>${p.weapons.map((id) => `<li>${esc(WEAPONS[id].name)} 공격력 ${WEAPONS[id].power} ${p.weapon.name === id ? '<small>들고 있음</small>' : `<button type="button" data-wield="${esc(id)}">들기</button>`}</li>`).join('')}</ul><hr><dl><dt>물리 공격력</dt><dd>${attackPower(p.stats, p.weapon.power).toFixed(1)}</dd><dt>방어력</dt><dd>${defense(p.stats) + w.fed('defense')}</dd><dt>치명타</dt><dd>${pct(critRate(p.stats))}</dd></dl>`,
+      gear: () => `<ul class="bag">${p.weapons.map((id) => { const it = WEAPONS[id]; return `<li><b class="${it.grade === '희귀' ? 'rare' : ''}">${esc(id)}</b> 공격력 ${it.power} ${p.weapon.name === id ? '<small class="on">들고 있음</small>' : `<button type="button" data-wield="${esc(id)}">들기</button>`}<small>${esc(it.note)}${it.perk ? `<br>${esc(it.perk)}` : ''}${it.market ? `<br>거래소 시세 ${it.market.toLocaleString()}G. 팔면 ${w.life.worth(it.market, w.clock.day).toLocaleString()}원` : ''}</small></li>`; }).join('')}</ul><hr><dl><dt>물리 공격력</dt><dd>${attackPower(p.stats, p.weapon.power).toFixed(1)}</dd><dt>방어력</dt><dd>${defense(p.stats) + w.fed('defense')}</dd><dt>치명타</dt><dd>${pct(critRate(p.stats))}</dd></dl>`,
+      lore: () => { const all = [...w.life.lore].reverse().filter((k) => LORE[k]); const html = all.length ? `<div class="lore">${all.map((k) => `<h3>${esc(LORE[k].title)}${this.unread.has(k) ? ' <em>새로 적힘</em>' : ''}</h3><p>${esc(LORE[k].text)}</p>`).join('')}</div><hr><small>${all.length} / ${Object.keys(LORE).length}. 보고 들은 것이 여기에 적힙니다.</small>` : '<small>아직 적힌 것이 없습니다.</small>'; this.unread.clear(); return html; },
       opt: () => { const v = this.hooks.volume(); return `<div class="opt"><button type="button" data-opt="sound">소리: ${v > 0.6 ? '크게' : v > 0 ? '작게' : '끔'}</button><button type="button" data-opt="full">전체 화면</button><button type="button" data-opt="out">${this.leaving ? '한 번 더 누르면 오늘 접속을 마칩니다' : '로그아웃'}</button><button type="button" data-opt="who">만든 사람들</button></div><hr><small>${w.clock.day}일째 접속 (${dateOf(w.clock.day).m}월 ${dateOf(w.clock.day).d}일). 5초마다 저절로 저장합니다.</small>`; },
     }[this.tab]!();
+  }
+  /** 무초검의 기본 공격이 어디까지 자랐는지. 다음 것 하나만 미리 보인다 */
+  private sword() {
+    const p = this.w.player, next = MASTERY[p.rank];
+    return `<ul><li>[기본 공격] 숙련 ${p.rank}<br><small>공격력 +${Math.round((this.w.edge - 1) * 100)}%. 벤 횟수 ${p.mastery.toLocaleString()}. 튕겨낸 횟수 ${p.parries.toLocaleString()}</small></li></ul><hr>
+      <ul class="bag">${MASTERY.slice(0, p.rank).map((m) => `<li><b>${m.name}</b><small>${m.note}</small></li>`).join('')}${next ? `<li class="next"><b>${next.name}</b><small>${next.note}. ${(next.at - p.mastery).toLocaleString()}번 더 베면 열린다</small></li>` : ''}</ul><hr><small>스킬은 배울 수 없습니다.</small>`;
   }
   private async people() {
     const c = await loadJson<Credits>('credits.json');

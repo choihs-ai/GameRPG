@@ -6,24 +6,23 @@ import { World } from '../src/sim/world';
 import { DT, press, put, quiet, run, tiles } from './helper';
 
 describe('무초검 (8-1)', () => {
-  it('허수아비 앞에서 누르고만 있으면 만 번이 차고 단계마다 일이 생긴다', () => {
-    const w = quiet(); put(w, DUMMIES[1][0] - 1.1, DUMMIES[1][1]); w.player.face = 3;
-    const seen: Record<string, number> = {};
-    let t = 0;
-    w.step(DT, press({ attackHit: true, attack: true }));
-    while (w.player.dummyHits < 10000 && t < 6000) {
-      w.step(DT, press({ attack: true })); t += DT;
-      for (const e of w.events) {
-        if (e.t === 'message' && e.text.includes('단짝')) seen.title = w.player.dummyHits;
-        if (e.t === 'bark') seen.bark = w.player.dummyHits;
+  it('허수아비 앞에서 누르고만 있어도 삼백 번이 2분 안에 차고 쪼개진다. 박자를 맞추면 더 빠르다', () => {
+    const go = (rhythm: boolean) => {
+      const w = quiet(), p = w.player; put(w, DUMMIES[1][0] - 1.1, DUMMIES[1][1]); p.face = 3;
+      let t = 0, fresh = 0;
+      w.step(DT, press({ attackHit: true, attack: true }));
+      while (!w.dummies[1].broken && t < 600) {
+        // 앞 칼이 끝날 무렵에 누른다
+        const beat = rhythm && p.state === 'attack' && p.t / p.swing.time > 0.8 && p.sincePress > 0.15;
+        w.step(DT, rhythm ? press({ attackHit: beat || (p.state === 'move' && p.sinceSwing > 0.2) }) : press({ attack: true })); t += DT; w.events = [];
+        if (w.newDummy && !fresh) fresh = p.dummyHits;
       }
-      w.events = [];
-      if (w.over) { w.nextDay({ exchange: 0, pay: 0, job: false }); w.step(DT, press({ attackHit: true, attack: true })); }
-      if (w.newDummy && !seen.dummy) seen.dummy = w.player.dummyHits;
-    }
-    console.log(`허수아비 만 번: ${(t / 60).toFixed(1)}분`);
-    expect(seen).toEqual({ title: 1000, bark: 3000, dummy: 6000 });
-    expect(t / 60).toBeGreaterThan(50); expect(t / 60).toBeLessThan(62);
+      expect(fresh).toBeLessThan(184); expect(w.story.stage).toBe('offer');
+      return t;
+    };
+    const hold = go(false), beat = go(true);
+    console.log(`허수아비 삼백 번: 누르고 있으면 ${hold.toFixed(0)}초, 박자를 맞추면 ${beat.toFixed(0)}초`);
+    expect(hold).toBeLessThan(120); expect(beat).toBeLessThan(hold * 0.6);
   });
   it('차지 공격은 세지 않는다', () => {
     const w = quiet(); put(w, DUMMIES[1][0] - 1.6, DUMMIES[1][1]); w.player.face = 3;

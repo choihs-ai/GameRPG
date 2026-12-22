@@ -3,6 +3,7 @@ import { A_DAY } from '../sim/farm';
 import type { Speech } from '../sim/speech';
 import type { World } from '../sim/world';
 import { ITEMS, WEAPONS } from './items';
+import { NEED } from './opening';
 
 /** 대사를 고를 때 볼 수 있는 것 */
 export interface TalkContext {
@@ -34,13 +35,15 @@ const again = (n: number, ...lines: string[][]) => (n < lines.length ? lines[n] 
 /** 잡화점: 재료를 팔고 철검을 산다 */
 function shop({ w, times }: TalkContext): Speech {
   const p = w.player, sum = w.bagWorth(false), { 철검 } = WEAPONS;
-  const hello = times === 0 ? ['어서 와요. 이제야 마차가 왔네요.', '지도책은 있는데 속이 비었어요. 그래도 사 가는 사람이 있더라고요.'] : ['또 왔네요. 뭐 가져왔어요?'];
+  const known = w.story.stage === 'after' && p.job === '무초검' && !w.story.sold;
+  const hello = known ? ['남문 그 사람 맞죠? 들개 가죽 들고 있는 거 보니까 맞네.', '사람은 놀라워도 값은 똑같이 쳐 줄게요.'] : times === 0 ? ['어서 와요. 이제야 마차가 왔네요.', '지도책은 있는데 속이 비었어요. 그래도 사 가는 사람이 있더라고요.'] : ['또 왔네요. 뭐 가져왔어요?'];
   return {
     lines: hello,
     choices: [
       ...(sum ? [{ label: `재료를 판다 ${sum.toLocaleString()}G`, pick: (): Speech => {
         for (const [k, n] of Object.entries(p.bag)) if (!ITEMS[k].food) w.takeItem(k, n);
-        w.gainGold(sum, p.x, p.y, 'coins_many');
+        w.gainGold(sum, p.x, p.y, 'coins_many'); w.story.sold = true;
+        w.message(`[오늘 시세로 ${w.life.worth(sum, w.clock.day).toLocaleString()}원어치입니다.]`);
         return { lines: ['세어 볼게요. 맞네요. 여기 있어요.'] };
       } }] : []),
       ...(p.weapons.includes('철검') ? [] : [{ label: `철검을 산다 ${철검.price.toLocaleString()}G`, pick: (): Speech => (w.buyWeapon('철검') ? { lines: ['그 값이면 싸게 가져가는 거예요. 물 닿으면 닦아 줘요.'] } : { lines: ['골드가 모자라네요. 칼은 안 도망가니까 천천히 와요.'] }) }]),
@@ -49,27 +52,26 @@ function shop({ w, times }: TalkContext): Speech {
   };
 }
 
-/** 농가 주인. 하루 열 이랑씩 밭 갈기를 맡긴다 (8-4) */
+/** 농가 주인. 열 이랑씩 밭 갈기를 맡긴다. 더 하겠다면 그날 또 맡긴다 (8-4) */
 function farmOwner({ w, times }: TalkContext): Speech | string[] {
-  const { farm } = w;
-  if (w.work.waiting) return { ...w.work.offer(), system: false, lines: ['백 이랑일세. 괭이를 아예 주기로 했지.', '…땅이 자네 손을 알아보는구먼.'] };
+  const { farm } = w, { job } = w.player;
+  if (w.work.waiting) return { ...w.work.offer(), system: false, lines: ['서른 이랑일세. 괭이를 아예 주기로 했지.', '…땅이 자네 손을 알아보는구먼.'] };
   if (farm.mine) return again(farm.strips.some((s) => s.crop) ? times + 1 : times,
-    ['괭이도 밭도 자네가 가지게. 나는 늙어서 백 이랑은 못 해.', '씨앗은 하루 열 자루까지 내주지. 값은 받네.'],
+    ['괭이도 밭도 자네가 가지게. 나는 늙어서 이걸 다 못 해.', '씨앗은 하루 열 자루까지 내주지. 값은 받네.'],
     ['보리는 하루, 콩하고 고추는 이틀, 호박은 사흘일세.', '거둔 줄은 다시 갈아야 하네. 땅도 숨을 쉬어야지.'],
     ['이방인이 거둔 건 맛이 다르다더군. 읍내에서도 찾네.']);
-  if (farm.today >= A_DAY) return ['오늘은 됐네. 내일 또 오게.'];
-  if (farm.quest) return [`풀이 난 줄이 안 간 줄이야. 오늘은 ${A_DAY - farm.today}줄 남았네.`];
+  if (farm.quest) return [`풀이 난 줄이 안 간 줄이야. ${A_DAY - farm.today}줄 남았네.`];
   const n = farm.total;
-  const ask = n === 0 ? ['밭 갈 사람을 찾네. 한 이랑에 동전 세 닢일세.', '괭이는 여기 있는 걸 쓰게. 좀 녹슬었어.']
-    : n < 10 ? ['또 왔나. 한 줄 갈고 안 올 줄 알았네.', '오늘도 동전 세 닢씩이야.']
-    : n < 40 ? ['손이 좀 붙었구먼.', '하루에 열 이랑까지만 하게. 땅도 사람도 지쳐.']
-    : n < 80 ? ['백 이랑만 갈아 주면 이 괭이를 아예 주지.', '농담 같은가? 나는 농담을 못 하네.']
-    : ['자네가 간 데는 싹이 고르게 올라와.', '얼마 안 남았구먼. 오늘도 하겠나?'];
+  const ask = job !== '무직' && n > 0 ? ['칼 쥔 손으로 괭이도 잡는구먼.', '값은 똑같네. 한 이랑에 동전 세 닢.']
+    : n === 0 ? ['밭 갈 사람을 찾네. 한 이랑에 동전 세 닢일세.', '괭이는 여기 있는 걸 쓰게. 좀 녹슬었어.']
+    : n < 10 ? ['또 왔나. 한 줄 갈고 안 올 줄 알았네.', '하던 데부터 하면 되네.']
+    : n < 20 ? ['열 이랑을 다 간 이방인은 자네가 처음일세.', '서른 이랑만 갈아 주면 이 괭이를 아예 주지.']
+    : ['농담 같은가? 나는 농담을 못 하네.', '열 줄 남았구먼. 하겠나?'];
   return {
     lines: ask,
     choices: [
       { label: '밭을 간다', pick: (): Speech => {
-        farm.quest = true;
+        farm.take();
         w.message(`[퀘스트 「밭 갈기」를 받았습니다. ${farm.today} / ${A_DAY}]`, 'gain');
         return { lines: [n === 0 ? '저기 풀이 난 줄 끝에 서게. 거기서부터 쭉 갈면 되네.' : '풀이 난 줄부터 하게.'] };
       } },
@@ -107,13 +109,11 @@ export const NPCS: NpcDef[] = [
   {
     id: 'bram', name: '브람', char: 'bram', at: [46.4, 34.9], face: DOWN,
     talk: (c) => {
+      const { job, rank } = c.w.player;
+      if (job === '무초검') return rank >= 10 ? ['…이제 그건 기본 공격이 아니군. 그냥 검이다.'] : rank >= 5 ? ['…그건 나도 못 하는 거다.', '어디서 배웠냐고 물으면 나한테 배웠다고 하지 마라. 나는 그런 거 안 가르쳤다.'] : rank >= 3 ? ['칼끝이 길어졌군. 팔이 길어진 게 아니야.', '발은 아직 멀었다.'] : ['허수아비 말고 산 것을 베라. 벤 만큼 는다.', '튕길 때는 기다려. 급한 놈이 먼저 진다.'];
+      if (job === '만묘농') return ['손에 흙이 묻었군. 나쁘지 않다.', '땅이나 칼이나 같은 짓을 오래 하는 일이지.'];
       if (c.times === 0) return ['처음 보는 얼굴이군. 칼은 쥘 줄 아나.', '허수아비는 비어 있다. 부러뜨려도 뭐라 안 해.'];
-      if (c.dummyHits >= 6000) return ['허수아비를 바꿔 놨다. 먼젓것은 속이 다 터졌더군.', '…밥은 먹고 하나.'];
-      if (c.dummyHits >= 3000) return [`${c.name}. 이름은 들었다.`, '손목은 이제 됐고 발을 봐라. 뒤꿈치가 뜬다.'];
-      if (c.dummyHits >= 1000) return ['아직 안 갔군.', '요새 것들은 열 대 치고 가더군.'];
-      if (c.dummyHits >= 100) return ['세 번째 칼이 크다. 크면 늦어.', '치고 나서 굴러. 가만히 서 있으면 맞는다.'];
-      if (c.dummyHits > 0) return ['어깨에 힘이 들어갔어. 천천히 쳐.'];
-      return ['구경만 할 거면 비켜라. 거긴 치는 자리다.'];
+      return cycle(c.dummyHits ? c.times - 1 : 9, ['어깨에 힘이 들어갔어. 천천히 쳐.'], ['세 번째 칼이 크다. 크면 늦어.', '치고 나서 굴러. 가만히 서 있으면 맞는다.'], [`${NEED - Math.min(NEED - 1, c.dummyHits)}번 남았다.`]);
     },
   },
   {
@@ -129,18 +129,18 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'innkeeper', name: '여관 주인', char: 'innkeeper', at: [18.4, 23.7], face: DOWN,
-    talk: (c) => cycle(c.times,
+    talk: (c) => (c.w.story.stage === 'after' && c.w.player.job === '무초검' && !c.remembers('남문 얘기') ? (c.remember('남문 얘기'), ['남문에서 이방인 하나가 들개를 다 잡았다지. 아침에는 누워 있던 사람이.', '허수아비를 하루 종일 쳤다던데. 백 번이면 된다던 놈들은 뭐가 되나.']) : cycle(c.times,
       ['「졸린 거위」에 잘 왔네. 방은 다 찼고 맥주는 남았어.', '이방인들은 밤만 되면 허수아비 얘기뿐이야. 백 번을 치면 뭐가 나온다나.'],
       ['백 번이라던 놈은 백 번 치고 욕하면서 나갔지.'],
       ['어제는 보리목 다녀온 이방인들이 한참 떠들더군.', '밭 갈기는 시간 낭비래. 동전 세 닢 주더라고.'],
-      ['검은 갈기 멧돼지 얘기는 들었나. 농가들이 그놈 때문에 남쪽 밭을 버렸다네.']),
+      ['검은 갈기 멧돼지 얘기는 들었나. 농가들이 그놈 때문에 남쪽 밭을 버렸다네.'])),
   },
   {
     id: 'marcel', name: '마르셀', char: 'marcel', at: [21, 34.9], face: DOWN,
     talk: (c) => cycle(c.times,
       ['책을 찾나? 아니면 비를 피하러 왔나. 비는 안 오는데.', '경비대 교범이 한 권 있네. 아무도 끝까지 안 읽어. 뒤로 갈수록 같은 말만 나오거든.'],
-      ['같은 말이 만 번 적혀 있으면 그건 농담이거나 진심이겠지.'],
-      ['『로엔 농사력』이라는 책일세. 농부가 쓴 거라 글씨가 엉망이야.', '백 이랑을 간 손에 땅이 답한다. 여기만 밑줄이 그어져 있어.']),
+      ['같은 말이 삼백 번 적혀 있으면 그건 농담이거나 진심이겠지.'],
+      ['『로엔 농사력』이라는 책일세. 농부가 쓴 거라 글씨가 엉망이야.', '서른 이랑을 간 손에 땅이 답한다. 여기만 밑줄이 그어져 있어.']),
   },
   {
     id: 'tobi', name: '토비', char: 'tobi', at: [10.8, 38.7], face: DOWN,
@@ -150,7 +150,7 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: 'clerk', name: '길드 접수원', char: 'clerk', at: [47.2, 23.7], face: DOWN,
-    talk: (c) => [c.level >= 10 ? '전직 상담이시죠? 접수는 다음 주에 엽니다.' : `레벨 ${c.level}이시네요. 10이 되면 다시 오세요.`, '무직으로 오래 계시는 분은 없어요. 다들 바쁘시니까요.'],
+    talk: (c) => (c.w.player.job !== '무직' ? ['직업이 이미 있으신 걸로 나오는데요. 이름 칸이 비어 있어요.', '…제가 잘못 본 걸로 할게요. 서류가 귀찮아서요.'] : [c.level >= 10 ? '전직 상담이시죠? 접수는 다음 주에 엽니다.' : `레벨 ${c.level}이시네요. 10이 되면 다시 오세요.`, '무직으로 오래 계시는 분은 없어요. 다들 바쁘시니까요.']),
   },
   {
     id: 'guard_w', name: '경비병', char: 'guard', at: [28.6, 41], face: DOWN, weapon: 'spear',

@@ -10,21 +10,22 @@ export function pack(w: World) {
   const p = w.player, f = w.farm, l = w.life;
   return {
     v: 2, name: p.name, look: p.look, level: p.level, exp: p.exp, points: p.points, stats: { ...p.stats }, hp: p.hp,
-    x: p.x, y: p.y, dummyHits: p.dummyHits, kills: p.kills, dodges: p.dodges, hurtSum: p.hurtSum, grown: { ...p.grown }, titles: [...p.titles], shownTitle: p.shownTitle,
+    x: p.x, y: p.y, dummyHits: p.dummyHits, mastery: p.mastery, parries: p.parries, kills: p.kills, dodges: p.dodges, hurtSum: p.hurtSum, grown: { ...p.grown }, titles: [...p.titles], shownTitle: p.shownTitle,
     day: w.clock.day, t: w.clock.t, people: Object.fromEntries(w.npcs.filter((n) => n.times || n.tags.size).map((n) => [n.def.id, { times: n.times, tags: [...n.tags] }])),
     gold: p.gold, bag: { ...p.bag }, weapon: p.weapon.name, weapons: [...p.weapons], job: p.job, grade: p.grade, hidden: { ...p.hidden }, fed: p.fed.map((x) => ({ ...x })), tillCd: p.tillCd,
     farm: {
       total: f.total, today: f.today, quest: f.quest, taught: f.taught, strokes: f.strokes, good: f.good, seeds: f.seeds, mine: f.mine, patch: [...f.patch],
       strips: Object.fromEntries(f.strips.flatMap((s, i) => (s.done || s.crop ? [[i, [s.done * s.dir, s.day, s.crop, s.planted] as [number, number, string, number]]] : []))),
     },
-    life: { seed: l.seed, won: l.won, owed: l.owed, arrived: l.arrived, jobToday: l.jobToday, jobsDone: l.jobsDone, hiddenDay: l.hiddenDay, paid: l.paid, lastPay: l.lastPay, today: { ...l.today }, report: l.report && { ...l.report } },
+    story: { stage: w.story.stage, told: w.story.told, sold: w.story.sold, lost: w.story.lost },
+    life: { lore: [...l.lore], seed: l.seed, won: l.won, owed: l.owed, arrived: l.arrived, jobToday: l.jobToday, jobsDone: l.jobsDone, hiddenDay: l.hiddenDay, paid: l.paid, lastPay: l.lastPay, today: { ...l.today }, report: l.report && { ...l.report } },
   };
 }
 
 export function unpack(w: World, save: Save | Old) {
   const p = w.player, s = save as Partial<Save> & Old;
   Object.assign(p, {
-    name: s.name, look: s.look, level: s.level, exp: s.exp, points: s.points, stats: { ...p.stats, ...s.stats }, dummyHits: s.dummyHits, kills: s.kills, dodges: s.dodges,
+    name: s.name, look: s.look, level: s.level, exp: s.exp, points: s.points, stats: { ...p.stats, ...s.stats }, dummyHits: s.dummyHits, mastery: s.mastery ?? 0, parries: s.parries ?? 0, kills: s.kills, dodges: s.dodges,
     hurtSum: s.hurtSum, grown: { ...s.grown }, titles: [...s.titles], shownTitle: s.shownTitle,
     gold: s.gold ?? 0, bag: { ...s.bag }, weapons: s.weapons ?? ['목검'], weapon: WEAPONS[s.weapon ?? '목검'] ?? WEAPONS.목검, job: s.job ?? '무직', grade: s.grade ?? 0, hidden: { ...s.hidden }, fed: s.fed ?? [], tillCd: s.tillCd ?? 0,
   });
@@ -35,7 +36,8 @@ export function unpack(w: World, save: Save | Old) {
     f.patch = new Set(patch);
     for (const [i, [done, day, crop, planted]] of Object.entries(strips)) Object.assign(f.strips[Number(i)], { done: Math.abs(done), dir: done < 0 ? -1 : 1, day, crop, planted });
   }
-  if (s.life) Object.assign(l, s.life, { today: { ...s.life.today } });
+  if (s.life) Object.assign(l, s.life, { today: { ...s.life.today }, lore: [...(s.life.lore ?? [])] });
+  Object.assign(w.story, s.story);
   // 지도가 바뀌어 벽 속이 됐을 수도 있으니 밀어낸 자리에서 시작한다
   [p.x, p.y] = w.map.push(s.x, s.y, 0.3); p.px = p.x; p.py = p.y;
   w.region = w.map.regionAt(p.x, p.y);

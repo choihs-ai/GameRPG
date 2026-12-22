@@ -31,7 +31,7 @@ export class Enemy {
   gx = 0; gy = 0;
 
   /** id 는 도는 방향을 정하는 데 쓴다. 같은 씨앗이면 같은 싸움이 되게 세계가 번호를 준다 */
-  constructor(readonly id: number, readonly type: string, readonly level: number, readonly homeX: number, readonly homeY: number, readonly nest = -1) {
+  constructor(readonly id: number, readonly type: string, readonly level: number, public homeX: number, public homeY: number, readonly nest = -1) {
     this.kind = ENEMIES[type];
     this.act = this.kind.act;
     this.x = this.px = homeX; this.y = this.py = homeY;
@@ -50,7 +50,7 @@ const ANGRY = new Set<EnemyState>(['chase', 'windup', 'strike', 'rest', 'flinch'
 /** 날아가는 것 */
 export interface Shot { x: number; y: number; px: number; py: number; aim: number; speed: number; t: number; life: number; damage: number; level: number }
 /** 때리는 쪽에 대해 주인공이 알아야 하는 것 */
-export interface Blow { damage: number; level: number; aim: number }
+export interface Blow { damage: number; level: number; aim: number; /** 몸으로 덤빈 놈. 날아온 것이면 없다 */ from?: Enemy }
 
 export interface EnemyWorld {
   map: GameMap; rng: Rng; enemies: Enemy[]; shots: Shot[]; events: SimEvent[];
@@ -79,7 +79,7 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
   e.px = e.x; e.py = e.y;
   e.t += dt; e.sinceHit += dt; e.cool = Math.max(0, e.cool - dt); e.bored = Math.max(0, e.bored - dt);
   let vx = 0, vy = 0, chasing = false;
-  const far = dist(e.x, e.y, p.x, p.y), toP = Math.atan2(p.y - e.y, p.x - e.x), prey = p.state !== 'dead' && p.state !== 'talk';
+  const far = dist(e.x, e.y, p.x, p.y), toP = Math.atan2(p.y - e.y, p.x - e.x), prey = p.state !== 'dead' && p.state !== 'talk' && p.state !== 'down';
   if (far > ASLEEP && !e.angry && e.state !== 'dead') return;
   const head = (x: number, y: number, speed: number) => {
     const d = dist(e.x, e.y, x, y) || 1;
@@ -151,7 +151,7 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
     case 'strike': {
       const s = e.act.lunge / e.act.strike;
       vx = Math.cos(e.aim) * s; vy = Math.sin(e.aim) * s;
-      if (!e.spent && e.act.shape !== 'shot') e.spent = w.strikePlayer({ damage: e.damage * e.act.mult, level: e.level, aim: e.act.shape === 'ring' ? toP : e.aim }, (x, y) => bites(e, x, y));
+      if (!e.spent && e.act.shape !== 'shot') e.spent = w.strikePlayer({ damage: e.damage * e.act.mult, level: e.level, aim: e.act.shape === 'ring' ? toP : e.aim, from: e }, (x, y) => bites(e, x, y));
       if (e.act.lunge > 5 && Math.floor(e.t * 20) !== Math.floor((e.t - dt) * 20)) w.events.push({ t: 'dust', x: e.x, y: e.y, angle: e.aim + Math.PI, count: 2 });
       if (e.t >= e.act.strike) endStrike(e, w, toP);
       break;

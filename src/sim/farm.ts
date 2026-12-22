@@ -4,7 +4,8 @@ import { CROPS } from '../content/items';
 
 /** 한 이랑 = 괭이질 12번. 한 번에 반 칸씩 나아간다 (8-4) */
 export const STROKES = STRIP_LEN * 2;
-export const A_DAY = 10, FOR_HIDDEN = 100, COINS = 3;
+/** 한 번에 맡는 이랑, 만묘농이 열리는 이랑, 한 이랑 값 */
+export const A_DAY = 10, FOR_HIDDEN = 30, COINS = 3;
 export const GRADES = ['희귀', '영웅', '전설'] as const;
 /** 등급마다 경작지 위에서 [주는 피해, 받는 피해] 배율 */
 export const SOIL_POWER: [number, number][] = [[1.15, 0.9], [1.2, 0.85], [1.28, 0.8]];
@@ -15,9 +16,9 @@ export interface HoeSpot { i: number; dir: 1 | -1 }
 
 export class Farm {
   strips: Strip[] = STRIPS.map((s) => ({ ...s, done: 0, dir: 1, day: 0, crop: '', planted: 0 }));
-  /** 평생 간 이랑과 오늘 간 이랑 */
+  /** 평생 간 이랑과 지금 맡은 것 가운데 간 이랑 */
   total = 0; today = 0;
-  /** 오늘 일을 맡았는지. 하룻밤이 지나면 다시 물어봐야 한다 */
+  /** 일을 맡았는지. 하룻밤이 지나면 다시 물어봐야 한다 */
   quest = false;
   /** 어머니에게 괭이 잡는 법을 배웠는지. 배운 뒤부터 박자가 보인다 */
   taught = false;
@@ -37,8 +38,13 @@ export class Farm {
     this.strips.forEach((s, i) => { for (let k = 0; k < STRIP_LEN; k++) this.cell.set(s.y * w + s.x + k, i); });
   }
 
-  /** 오늘 맡은 뙈기의 첫 이랑 번호 */
-  get plot() { return Math.min(90, Math.floor(this.total / A_DAY) * A_DAY); }
+  /** 지금 맡은 뙈기의 첫 이랑 번호 */
+  get plot() { return Math.floor((this.total % this.strips.length) / A_DAY) * A_DAY; }
+  /** 일을 새로 맡는다. 예전에 갈았던 뙈기면 그새 풀이 다시 났다 */
+  take() {
+    this.quest = true; this.today = this.total % A_DAY;
+    if (!this.today) for (let i = this.plot; i < this.plot + A_DAY; i++) Object.assign(this.strips[i], { done: 0, day: 0 });
+  }
   get left() { return this.mine ? Infinity : this.quest ? A_DAY - this.today : 0; }
 
   stripAt(x: number, y: number) { const i = this.cell.get(Math.floor(y) * this.w + Math.floor(x)); return i === undefined ? undefined : this.strips[i]; }
@@ -111,7 +117,7 @@ export class Farm {
 
   /** 밤사이 일어나는 일 */
   newDay() {
-    this.today = 0; this.quest = false; this.seeds = 0; this.patch.clear(); this.stop();
+    this.quest = false; this.seeds = 0; this.patch.clear(); this.stop();
     if (this.mine) for (const s of this.strips) if (!s.crop) { s.done = 0; s.day = 0; }
   }
 }

@@ -27,7 +27,7 @@ function patch(x: number, y: number, w: number, h: number, seed: number): Cells 
 
 /**
  * 농가 주인의 밭. 여섯 칸짜리 이랑이 열 줄씩 열 뙈기, 모두 백 이랑이다.
- * 하루에 한 뙈기를 맡긴다. 백 이랑을 다 갈면 이 밭이 통째로 갈린 땅이 된다.
+ * 한 번에 한 뙈기를 맡긴다. 다 갈고 나면 처음 뙈기로 돌아간다.
  */
 export const STRIP_LEN = 6;
 export const STRIPS: { x: number; y: number }[] = Array.from({ length: 100 }, (_, i) => {

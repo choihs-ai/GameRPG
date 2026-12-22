@@ -175,6 +175,31 @@ export class GameMap {
     return this.near(x, y).some((s) => Math.hypot(x - clamp(x, s.x, s.x + s.w), y - clamp(y, s.y, s.y + s.h)) < r);
   }
 
+  /** 사람이 걸어갈 길. 한 칸 눈금으로 찾고 꺾이는 데만 남긴다. 길이 없으면 곧장 간다 */
+  path(x0: number, y0: number, x1: number, y1: number, r = 0.28): [number, number][] {
+    const { w, h } = this.area, at = (x: number, y: number) => Math.floor(y) * w + Math.floor(x), open = (c: number) => !this.blocked((c % w) + 0.5, Math.floor(c / w) + 0.5, r);
+    const from = at(x0, y0), to = at(x1, y1), prev = new Map<number, number>([[to, to]]);
+    let edge = [to];
+    // 도착한 데서 거꾸로 퍼뜨리면 따라 걷기만 하면 된다
+    for (let n = 0; edge.length && !prev.has(from) && n < 160; n++) {
+      const next: number[] = [];
+      for (const c of edge) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const x = (c % w) + dx, y = Math.floor(c / w) + dy, k = y * w + x;
+        if (x < 0 || y < 0 || x >= w || y >= h || prev.has(k) || (k !== from && !open(k))) continue;
+        if (dx && dy && (!open(c + dx) || !open(c + dy * w))) continue;
+        prev.set(k, c); next.push(k);
+      }
+      edge = next;
+    }
+    const out: [number, number][] = [];
+    if (prev.has(from)) {
+      let c = from, dir = 0;
+      while (c !== to) { const n = prev.get(c)!; if (n - c !== dir && c !== from) out.push([(c % w) + 0.5, Math.floor(c / w) + 0.5]); dir = n - c; c = n; }
+    }
+    out.push([x1, y1]);
+    return out;
+  }
+
   /** (x,y) 에서 걸어서 갈 수 있는 칸을 반 타일 눈금으로 모두 찾는다 */
   reach(x: number, y: number, r: number) {
     const W = this.area.w * 2, H = this.area.h * 2, seen = new Uint8Array(W * H);

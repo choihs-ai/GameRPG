@@ -16,7 +16,7 @@ export class Work {
   private flow = 0;
   private endureDay = { day: 0, n: 0 };
   private first = false;
-  /** 백 이랑을 채우고 시스템 창이 뜨기까지 */
+  /** 이랑을 다 채우고 시스템 창이 뜨기까지 */
   private answer = 0;
 
   constructor(private w: World) { this.farm = new Farm(w.map.area.w); }
@@ -107,10 +107,10 @@ export class Work {
     if (!farm.mine) {
       w.gainGold(COINS, p.x, p.y, 'coins');
       w.message(`[밭 갈기 ${farm.today} / ${A_DAY}]`);
-      if (farm.today >= A_DAY) { farm.quest = false; this.flow = 0; farm.beat = 9; w.emit({ t: 'bark', npc: 'farmer', text: '오늘은 됐네. 내일 또 오게.' }); }
+      if (farm.today >= A_DAY) { farm.quest = false; this.flow = 0; farm.beat = 9; w.emit({ t: 'bark', npc: 'farmer', text: '한 뙈기 다 됐구먼. 더 하려면 또 오게.' }); }
     }
     if (farm.total === 10) { w.gainTitle(TITLE_HOE); p.hidden.인내 = (p.hidden.인내 ?? 0) + 1; }
-    if (farm.total === FOR_HIDDEN && p.job === '무직') { w.message('[밭을 100이랑 갈았습니다.]'); this.answer = 2.2; }
+    if (farm.total === FOR_HIDDEN && p.job === '무직') { w.message(`[밭을 ${FOR_HIDDEN}이랑 갈았습니다.]`); this.answer = 2.2; }
     if (p.job === '만묘농') this.awaken();
   }
 
@@ -135,12 +135,12 @@ export class Work {
     n.tags.add('가르치러 옴');
     w.emit({ t: 'bark', npc: 'sesame', text: '학생, 괭이질 그래 하면 허리 나간다' });
     const p = w.player;
-    n.errand = { x: p.x + (p.x > 65 ? 1.3 : -1.3), y: p.y + 0.5, then: () => { if (w.player.state !== 'dead' && !w.over && dist(w.player.x, w.player.y, n.x, n.y) < 7) w.emit({ t: 'speech', npc: 'sesame' }); else { n.tags.delete('가르치러 옴'); farm.strokes = 0; } } };
+    n.errand = { trail: [[p.x + (p.x > 65 ? 1.3 : -1.3), p.y + 0.5]], then: () => { if (w.player.state !== 'dead' && !w.over && dist(w.player.x, w.player.y, n.x, n.y) < 7) w.emit({ t: 'speech', npc: 'sesame' }); else { n.tags.delete('가르치러 옴'); farm.strokes = 0; } } };
   }
 
   // ---- 만묘농 ----
 
-  /** 백 이랑을 간 손에 땅이 답한다 */
+  /** 서른 이랑을 간 손에 땅이 답한다 */
   offer(): Speech {
     return {
       system: true,
@@ -152,13 +152,12 @@ export class Work {
   private become() {
     const { w, farm } = this, p = w.player;
     if (p.job !== '무직') return;
-    p.job = '만묘농'; p.grade = 0; farm.mine = true; w.life.hiddenDay = w.clock.day;
+    p.job = '만묘농'; p.grade = 0; farm.mine = true; farm.quest = false;
     w.message('[히든 클래스 「만묘농」으로 전직했습니다.]', 'gain');
     w.message('[내가 간 땅은 경작지가 됩니다.]');
     w.message('[스킬 「밭갈이」를 얻었습니다.]', 'gain');
-    w.emit({ t: 'levelUp', x: p.x, y: p.y }); w.sound('level_up', p.x, p.y);
     w.emit({ t: 'soil' });
-    w.emit({ t: 'notice', text: '[월드 공지] 최초의 히든 클래스 플레이어가 탄생했습니다.', after: '[드디어.]' });
+    w.story.farmer();
   }
 
   /** 스킬 「밭갈이」. 발밑 3×3 을 단숨에 간다 */

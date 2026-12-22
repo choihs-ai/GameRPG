@@ -14,6 +14,20 @@ export type SimEvent =
   /** 땅 모양이 바뀐 칸. 없으면 전부 */
   | { t: 'soil'; x?: number; y?: number }
   | { t: 'justDodge'; x: number; y: number }
+  /** 튕겨냈다 */
+  | { t: 'parry'; x: number; y: number; angle: number }
+  /** 크게 휘두른 자리에 남는 칼 자국. round 면 한 바퀴 */
+  | { t: 'sweep'; x: number; y: number; angle: number; round?: boolean }
+  /** 맞은 자리에서 떠오르는 글 */
+  | { t: 'word'; x: number; y: number; text: string; color?: string }
+  /** 화면 가운데에 크게 뜨는 이름 */
+  | { t: 'card'; small: string; big: string; note?: string }
+  /** 모든 이방인이 보는 채팅 한 줄 */
+  | { t: 'chat'; who: string; text: string }
+  /** 귀한 것을 얻었을 때 뜨는 창 */
+  | { t: 'item'; id: string }
+  /** 기록에 새로 적힌 것 */
+  | { t: 'lore'; id: string }
   | { t: 'charged'; x: number; y: number }
   | { t: 'levelUp'; x: number; y: number }
   | { t: 'message'; text: string; kind: 'normal' | 'gain' | 'warn' }

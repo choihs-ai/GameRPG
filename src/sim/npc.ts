@@ -15,7 +15,11 @@ export class Npc {
   /** 로그아웃했는지. 유저만 그런다 */
   gone = false;
   /** 하던 일을 놓고 갈 데 */
-  errand?: { x: number; y: number; then: () => void };
+  errand?: { trail: [number, number][]; then: () => void; pace?: number };
+  /** 제 일을 놓고 서서 지켜보는지. 이야기가 붙들어 둔 동안 */
+  hold = false;
+  /** 이야기 도중에 뽑아 든 칼 */
+  blade?: string;
   /** 다음 혼잣말까지 남은 시간 */
   mutter = 6;
   private phase = '';
@@ -29,7 +33,7 @@ export class Npc {
   /** 새 날이 되면 자리로 돌아온다 */
   reset() {
     [this.x, this.y] = this.def.at; this.px = this.x; this.py = this.y; this.face = this.def.face;
-    this.step = this.t = this.swings = 0; this.swing = -1; this.talking = this.gone = this.moving = false; this.errand = undefined; this.phase = '';
+    this.step = this.t = this.swings = 0; this.swing = -1; this.talking = this.gone = this.moving = this.hold = false; this.errand = this.blade = undefined; this.phase = '';
   }
 
   /** 돌려주는 값이 true 면 이 순간 휘두른 것이 닿았다 */
@@ -40,9 +44,11 @@ export class Npc {
     if (this.talking) { this.swing = -1; return false; }
     if (this.errand) {
       this.swing = -1;
-      if (this.walk(this.errand.x, this.errand.y, 3.4 * dt, player)) { const { then } = this.errand; this.errand = undefined; this.step = this.t = 0; then(); }
+      const { trail, then, pace } = this.errand;
+      if (this.walk(...trail[0], (pace ?? 3.4) * dt, player)) { trail.shift(); if (!trail.length) { this.errand = undefined; this.step = this.t = 0; then(); } }
       return false;
     }
+    if (this.hold) { this.swing = -1; this.face = dirOf(player.x - this.x, player.y - this.y, this.face); return false; }
     const jobs = this.routine(), job = jobs?.[this.step % jobs.length];
     if (!jobs || !job) { this.swing = -1; return false; }
     const next = () => { this.step = (this.step + 1) % jobs.length; this.t = 0; this.swings = 0; };

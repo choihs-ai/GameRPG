@@ -8,13 +8,15 @@ import { Clock, SESSION } from './clock';
 import { Enemy, alert, stepEnemy, type Blow, type Shot } from './enemy';
 import type { SimEvent } from './events';
 import type { HoeSpot } from './farm';
-import { Life } from './life';
+import { Life, type Picks } from './life';
 import { GameMap, type TileSet } from './map';
 import { Npc } from './npc';
+import { SIGHTS, type Sight } from '../content/sights';
 import type { Speech } from './speech';
+import { Story } from './story';
 import { Work } from './work';
 import {
-  BUFFER, CHAIN_FROM, CHARGED, CHARGE_TIME, COMBO, COMBO_KEEP, HURT_SAFE, PLAYER_R, Player, ROLL, type Swing,
+  BUFFER, CHAIN_FROM, CHARGE_TIME, COMBO_KEEP, HURT_SAFE, MASTERY, PARRY, PARRY_GAP, PLAYER_R, Player, ROLL, type Swing,
 } from './player';
 import {
   JOBLESS_CAP, LEVEL_CAP, attackPower, attackSpeed, critRate, defense, levelGap, maxHp, maxMp, moveSpeed, needExp, rollCooldown, taken, type Stat,
@@ -24,10 +26,15 @@ import {
 export interface Input { x: number; y: number; attack: boolean; attackHit: boolean; rollHit: boolean }
 export const NO_INPUT: Input = { x: 0, y: 0, attack: false, attackHit: false, rollHit: false };
 
-export interface Dummy { x: number; y: number; sinceHit: number; angle: number }
-interface Target { x: number; y: number; r: number; enemy?: Enemy; dummy?: Dummy }
+export interface Dummy { x: number; y: number; sinceHit: number; angle: number; /** 끝내 쪼개졌는지 */ broken?: boolean }
+/** 칼끝에서 뻗어 나가는 검기 */
+export interface Wave { x: number; y: number; px: number; py: number; aim: number; t: number; hit: Set<number> }
+const WAVE: Pick<Swing, 'mult' | 'knock'> = { mult: 1.5, knock: 0.7 }, WAVE_LIFE = 0.42, WAVE_SPEED = 13;
+interface Target { x: number; y: number; r: number; enemy?: Enemy; dummy?: Dummy; rival?: boolean }
 
 export const TITLE_DUMMY = '허수아비의 단짝', TITLE_HOE = '괭이질 입문', TITLE_BOAR = '멧돼지보다 센 고집';
+/** 허수아비가 새것으로 바뀌는 횟수 */
+export const FRESH_DUMMY = 180;
 /** 죽었을 때 가방에서 사라지는 비율 (5-10) */
 const BAG_LOSS: [number, number] = [0.1, 0.2];
 
@@ -40,8 +47,10 @@ export class World {
   readonly rng: Rng;
   readonly work: Work;
   readonly life: Life;
+  readonly story: Story;
   enemies: Enemy[] = [];
   shots: Shot[] = [];
+  waves: Wave[] = [];
   events: SimEvent[] = [];
   /** 히트스톱으로 멈춘 시간 */
   freeze = 0;
@@ -61,6 +70,7 @@ export class World {
     this.life = new Life(seed);
     this.map = new GameMap(realm, tiles);
     this.work = new Work(this);
+    this.story = new Story(this);
     const p = this.player;
     [p.x, p.y] = LINDE_START; p.px = p.x; p.py = p.y;
     this.region = this.map.regionAt(p.x, p.y);
@@ -82,7 +92,7 @@ export class World {
 
   /** 새 날의 몬스터를 전부 제자리에 놓는다 */
   private populate() {
-    this.enemies = []; this.shots = []; this.respawns = [];
+    this.enemies = []; this.shots = []; this.waves = []; this.respawns = [];
     NESTS.forEach((n, i) => { if (n.posts) for (const post of n.posts) this.spawn(i, false, post); else for (let k = 0; k < n.count; k++) this.spawn(i); });
   }
 
@@ -103,20 +113,23 @@ export class World {
 
   step(dtReal: number, input: Input) {
     const p = this.player;
-    if (input.attackHit) p.wantAttack = BUFFER;
+    if (input.attackHit) this.press();
     if (input.rollHit) p.wantRoll = BUFFER;
+    // 튕겨내기를 처음 배울 때는 누를 때까지 세상이 멈춰 기다린다
+    if (this.story.frozen) { if (!input.attackHit) return; this.story.frozen = false; }
     if (this.over || (this.freeze > 0 && (this.freeze -= dtReal) > 0)) return;
     if (this.slow > 0) this.slow -= dtReal;
     const menu = this.menu && this.inCombat ? 0.2 : 1;
     const dt = dtReal * menu, mine = dt * (this.slow > 0 ? 0.85 : 1), theirs = dt * (this.slow > 0 ? 0.25 : 1);
 
     const was = this.clock.t;
-    if (this.clock.step(dt)) { this.endDay(); return; }
+    if (this.clock.step(dt * this.story.rate)) { this.endDay(); return; }
     if (was < SESSION - 60 && this.clock.t >= SESSION - 60) this.message('[기기 권장 사용 시간이 20분 남았습니다.]', 'warn');
     this.stepPlayer(mine, this.menu ? NO_INPUT : input);
     this.work.step(dt);
     for (const e of this.enemies) stepEnemy(e, this, theirs);
     this.stepShots(theirs);
+    this.stepWaves(mine);
     this.enemies = this.enemies.filter((e) => e.alive || e.t < 1.6);
     for (let i = this.respawns.length - 1; i >= 0; i--) {
       const q = this.respawns[i];
@@ -126,14 +139,15 @@ export class World {
     }
     for (const d of this.dummies) d.sinceHit += dt;
     this.stepNpcs(dt);
+    this.story.step(dtReal, dt);
     const region = this.map.regionAt(p.x, p.y);
     if (region && region !== this.region) { this.region = region; this.emit({ t: 'region', name: region }); }
     for (let i = p.fed.length - 1; i >= 0; i--) if ((p.fed[i].left -= dt) <= 0) { this.message(`[「${p.fed[i].name}」의 효과가 끝났습니다.]`); p.fed.splice(i, 1); p.hp = Math.min(p.hp, this.maxHp); }
     const regen = this.fed('regen');
-    if (regen && p.state !== 'dead') p.hp = Math.min(this.maxHp, p.hp + this.maxHp * regen * dt);
+    if (regen && p.state !== 'dead' && p.state !== 'down') p.hp = Math.min(this.maxHp, p.hp + this.maxHp * regen * dt);
     this.sinceHurt += dt;
     // 싸움이 끝나고 5초가 지나면 천천히 숨을 고른다
-    if (this.sinceHurt > 5 && !this.inCombat && p.state !== 'dead' && p.hp < this.maxHp) p.hp = Math.min(this.maxHp, p.hp + this.maxHp * 0.03 * dt);
+    if (this.sinceHurt > 5 && !this.inCombat && p.state !== 'dead' && p.state !== 'down' && p.hp < this.maxHp) p.hp = Math.min(this.maxHp, p.hp + this.maxHp * 0.03 * dt);
   }
 
   private stepNpcs(dt: number) {
@@ -162,6 +176,24 @@ export class World {
     }
   }
 
+  /** 공격을 새로 눌렀다. 박자가 맞는지, 너무 급한지를 여기서 가린다 */
+  private press() {
+    const p = this.player;
+    p.wantAttack = BUFFER; p.auto = false;
+    p.pressGap = p.sincePress; p.sincePress = 0;
+    if (p.state === 'attack') { if ((p.t * attackSpeed(p.stats)) / p.swing.time < CHAIN_FROM) p.rushed = true; }
+  }
+
+  private stepWaves(dt: number) {
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const v = this.waves[i];
+      v.px = v.x; v.py = v.y; v.t += dt;
+      v.x += Math.cos(v.aim) * WAVE_SPEED * dt; v.y += Math.sin(v.aim) * WAVE_SPEED * dt;
+      for (const e of this.enemies) if (e.solid && !v.hit.has(e.id) && dist(e.x, e.y, v.x, v.y) < 0.75 + e.kind.radius) { v.hit.add(e.id); this.damageEnemy(e, WAVE, v.aim, true, 1); }
+      if (v.t > WAVE_LIFE || this.map.blocked(v.x, v.y, 0.05)) this.waves.splice(i, 1);
+    }
+  }
+
   private stepShots(dt: number) {
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i];
@@ -187,8 +219,9 @@ export class World {
     return true;
   }
   /** 정산 화면에서 고른 것을 들고 다음 날 접속한다 */
-  nextDay(picks: { exchange: number; pay: number; job: boolean }) {
+  nextDay(picks: Picks) {
     const p = this.player;
+    if (picks.sell) this.partWith(picks.sell);
     p.gold -= this.life.leave(p.gold, picks);
     this.clock.next(this.life.jobToday);
     this.over = false; this.freeze = this.slow = 0; this.menu = false;
@@ -197,8 +230,10 @@ export class World {
     p.state = 'move'; p.t = 0; p.px = p.x; p.py = p.y;
     this.heal();
     for (const n of this.npcs) n.reset();
+    for (const d of this.dummies) d.broken = false;
     this.farm.newDay();
     this.populate();
+    this.story.newDay();
     // 몬스터 한가운데서 눈뜨지 않는다
     this.enemies = this.enemies.filter((e) => e.kind.boss || e.state === 'post' || dist(e.x, e.y, p.x, p.y) > 7);
     this.emit({ t: 'soil' });
@@ -228,6 +263,20 @@ export class World {
     this.message(`[${w.name} 획득]`, 'gain');
     return true;
   }
+  /** 무기가 생긴다. 지금 것보다 세면 바로 든다 */
+  gainWeapon(id: string) {
+    const p = this.player;
+    if (!p.weapons.includes(id)) p.weapons.push(id);
+    if (WEAPONS[id].power > p.weapon.power) this.wield(id);
+    this.message(`[「${id}」 획득]`, 'gain');
+  }
+  /** 거래소에 내놓는다. 들고 있던 것이면 남은 것 가운데 가장 센 것을 든다 */
+  private partWith(id: string) {
+    const p = this.player;
+    if (!p.weapons.includes(id) || !WEAPONS[id].market) return;
+    p.weapons = p.weapons.filter((k) => k !== id);
+    if (p.weapon.name === id) this.wield(p.weapons.reduce((a, b) => (WEAPONS[b].power > WEAPONS[a].power ? b : a)));
+  }
   wield(id: string) { if (this.player.weapons.includes(id)) { this.player.weapon = WEAPONS[id]; this.emit({ t: 'dress' }); } }
 
   /** 내가 간 땅 위에 서 있는지. 만묘농에게만 뜻이 있다 (8-4) */
@@ -238,7 +287,7 @@ export class World {
   private stepPlayer(dt: number, input: Input) {
     const p = this.player;
     p.px = p.x; p.py = p.y;
-    p.t += dt; p.sinceSwing += dt; p.calm += dt;
+    p.t += dt; p.sinceSwing += dt; p.calm += dt; p.sincePress += dt;
     p.rollCd = Math.max(0, p.rollCd - dt);
     p.safe = Math.max(0, p.safe - dt);
     p.flinch = Math.max(0, p.flinch - dt);
@@ -248,7 +297,7 @@ export class World {
     p.kx *= drag; p.ky *= drag;
 
     const power = Math.min(1, Math.hypot(input.x, input.y)), steer = power > 0.2;
-    const free = p.state !== 'dead' && p.state !== 'talk' && p.state !== 'roll';
+    const free = p.state !== 'dead' && p.state !== 'down' && p.state !== 'talk' && p.state !== 'roll';
 
     if (p.state === 'hoe' && (p.wantRoll > 0 || (power > 0.4 && p.t > 0.15))) this.work.stop();
     if (free && p.wantRoll > 0 && p.rollCd <= 0) this.startRoll(input, steer);
@@ -265,7 +314,7 @@ export class World {
         break;
       }
       case 'attack': case 'release': {
-        const s = p.state === 'release' ? CHARGED : COMBO[p.combo], k = p.t * attackSpeed(p.stats), rate = attackSpeed(p.stats);
+        const s = p.swing, k = p.t * attackSpeed(p.stats), rate = attackSpeed(p.stats);
         // 이미 코앞이면 더 파고들지 않는다. 칼이 상대에게 가려진다
         const close = this.targets().some((t) => dist(p.x, p.y, t.x, t.y) < t.r + 0.62 && angleGap(Math.atan2(t.y - p.y, t.x - p.x), p.aim) < 1);
         if (k < s.hitAt * 1.4 && !close) { const v = (s.push / (s.hitAt * 1.4)) * rate; vx += Math.cos(p.aim) * v; vy += Math.sin(p.aim) * v; }
@@ -278,7 +327,7 @@ export class World {
         p.calm = 0;
         if (p.t >= CHARGE_TIME && p.t - dt < CHARGE_TIME) { this.emit({ t: 'charged', x: p.x, y: p.y }); this.sound('draw', p.x, p.y); }
         if (!input.attack) {
-          if (p.t >= CHARGE_TIME) { this.aimAssist(input, steer); this.enter('release'); p.struck = false; this.sound('swing_heavy', p.x, p.y); }
+          if (p.t >= CHARGE_TIME) { this.aimAssist(input, steer); this.enter('release'); p.struck = false; p.counter = false; this.sound('swing_heavy', p.x, p.y); }
           else this.enter('move');
         }
         break;
@@ -293,14 +342,14 @@ export class World {
         vx = vy = 0;
         if (p.t > 3.2) this.respawn();
         break;
-      case 'talk': vx = vy = 0; break;
+      case 'talk': case 'down': vx = vy = 0; break;
       case 'hoe': [vx, vy] = this.work.hoe(dt, input); break;
       case 'till': vx = vy = 0; p.calm = 99; if (p.t >= 0.4) this.enter('move'); break;
     }
     if (p.wantAttack > 0 && p.state !== 'attack') p.wantAttack -= dt;
     else if (p.state === 'attack') {
       // 이른 입력은 0.15초만 기억하고, 받아 주는 구간에 들어오면 끝날 때까지 들고 있는다
-      const k = (p.t * attackSpeed(p.stats)) / COMBO[p.combo].time;
+      const k = (p.t * attackSpeed(p.stats)) / p.swing.time;
       if (k < CHAIN_FROM) p.wantAttack -= dt;
     }
     p.wantRoll -= dt;
@@ -340,7 +389,8 @@ export class World {
   private targets(): Target[] {
     return [
       ...this.enemies.filter((e) => e.solid).map((enemy) => ({ x: enemy.x, y: enemy.y, r: enemy.kind.radius, enemy })),
-      ...this.dummies.map((dummy) => ({ x: dummy.x, y: dummy.y - 0.1, r: 0.3, dummy })),
+      ...this.dummies.filter((d) => !d.broken).map((dummy) => ({ x: dummy.x, y: dummy.y - 0.1, r: 0.3, dummy })),
+      ...(this.story.rival ? [{ x: this.story.rival.x, y: this.story.rival.y, r: 0.3, rival: true }] : []),
     ];
   }
 
@@ -363,12 +413,13 @@ export class World {
 
   private startSwing(input: Input, steer: boolean) {
     const p = this.player;
-    p.combo = p.sinceSwing < COMBO_KEEP && p.combo < 2 ? p.combo + 1 : 0;
+    p.combo = p.sinceSwing < COMBO_KEEP && p.combo < p.chain.length - 1 ? p.combo + 1 : 0;
+    p.onBeat = !p.auto && !p.rushed && p.sinceSwing < 0.12; p.rushed = false;
     if (!p.armed) this.sound('draw', p.x, p.y, 0.6);
     this.aimAssist(input, steer);
     this.enter('attack');
     p.wantAttack = 0; p.struck = false; p.calm = 0;
-    this.sound(p.combo === 2 ? 'swing_heavy' : 'swing', p.x, p.y);
+    this.sound(p.swing.heavy ? 'swing_heavy' : 'swing', p.x, p.y);
   }
 
   /** over 는 끝난 뒤 이미 흐른 시간. 이어지는 타가 그만큼 먼저 시작한 셈으로 쳐서 박자가 안 밀린다 */
@@ -376,44 +427,48 @@ export class World {
     const p = this.player, was = p.state;
     p.sinceSwing = 0;
     this.enter('move');
-    if (was === 'release') { p.combo = 2; return; }
+    if (was === 'release') { p.combo = 9; p.counter = false; return; }
     if (p.wantAttack > 0) { p.auto = false; this.startSwing(input, steer); p.t = over; }
     else if (input.attack && p.onDummy) { p.auto = true; this.startSwing(input, steer); p.t = over; }
     else if (input.attack) this.enter('charge');
   }
 
   private swingHits(s: Swing, charged: boolean) {
-    const p = this.player;
+    const p = this.player, { rank } = p, last = !charged && p.combo === p.chain.length - 1;
     let hit = false, dummy = false, crit = false;
-    const boost = p.boost ? 2 : 1;
+    const boost = (p.boost ? 2 : 1) * (p.counter && rank >= 7 ? 1.35 : 1), reach = s.reach + (rank >= 3 ? 0.25 : 0), arc = s.arc * (rank >= 3 ? 1.2 : 1);
+    if (p.counter || s.look === 'spin') this.emit({ t: 'sweep', x: p.x, y: p.y, angle: p.aim, round: s.look === 'spin' });
+    if ((p.counter && rank >= 5) || (last && rank >= 8)) this.waves.push({ x: p.x, y: p.y, px: p.x, py: p.y, aim: p.aim, t: 0, hit: new Set() });
     for (const t of this.targets()) {
       const d = dist(p.x, p.y, t.x, t.y), a = Math.atan2(t.y - p.y, t.x - p.x);
-      if (d > s.reach + t.r || (d > 0.5 && angleGap(a, p.aim) > s.arc / 2)) continue;
+      if (d > reach + t.r || (d > 0.5 && angleGap(a, p.aim) > arc / 2)) continue;
       hit = true;
-      const heavy = charged || p.combo === 2;
+      const heavy = !!s.heavy;
       if (t.dummy) {
         dummy = true;
         t.dummy.sinceHit = 0; t.dummy.angle = p.aim;
         this.emit({ t: 'hit', x: t.x, y: t.y, angle: p.aim, heavy, what: 'straw' });
         this.sound('hit_dummy', t.x, t.y, heavy ? 1.2 : 1);
-        this.countDummy(charged);
-      } else if (t.enemy) crit = this.damageEnemy(t.enemy, s, a, heavy, boost) || crit;
+        this.countDummy(charged, t.dummy);
+      } else if (t.rival) { this.emit({ t: 'hit', x: t.x, y: t.y, angle: a, heavy, what: 'flesh' }); this.sound('hoe_stone', t.x, t.y, 0.9); }
+      else if (t.enemy) crit = this.damageEnemy(t.enemy, s, a, heavy, boost) || crit;
     }
     p.onDummy = dummy;
     if (!hit) return;
-    if (boost > 1 && !dummy) p.boost = false;
-    // 길게 눌러 되풀이할 때는 멈춤을 줄여 만 번을 버틸 만하게 한다
-    this.freeze = dummy && p.auto ? 0.02 : s.stop + (crit ? 0.03 : 0);
+    if (p.boost && !dummy) p.boost = false;
+    // 길게 눌러 되풀이할 때는 멈춤을 줄여 오래 쳐도 지치지 않게 한다
+    this.freeze = Math.max(this.freeze, dummy && p.auto ? 0.02 : s.stop + (crit ? 0.03 : 0));
     this.emit({ t: 'shake', power: dummy && p.auto ? s.shake * 0.35 : s.shake });
   }
 
-  private damageEnemy(e: Enemy, s: Swing, angle: number, heavy: boolean, boost: number) {
+  private damageEnemy(e: Enemy, s: Pick<Swing, 'mult' | 'knock'>, angle: number, heavy: boolean, boost: number) {
     const p = this.player, crit = this.rng.next() < critRate(p.stats);
     const [give] = levelGap(p.level, e.level);
     const raw = attackPower(p.stats, p.weapon.power) * s.mult * boost * give * (crit ? 1.5 : 1) * this.rng.range(0.94, 1.06);
-    const more = (p.titles.includes(TITLE_DUMMY) ? 1.03 : 1) * (e.kind.boss && p.titles.includes(TITLE_BOAR) ? 1.03 : 1) * (1 + this.fed('attack')) * (this.isTilled(p.x, p.y) ? this.work.power[0] : 1);
+    const more = (p.titles.includes(TITLE_DUMMY) ? 1.03 : 1) * (e.kind.boss && p.titles.includes(TITLE_BOAR) ? 1.03 : 1) * (1 + this.fed('attack')) * (this.isTilled(p.x, p.y) ? this.work.power[0] : 1) * this.edge;
     const dmg = Math.max(1, Math.round(raw * more));
     e.hp -= dmg; e.sinceHit = 0;
+    this.practise();
     const push = s.knock * e.kind.light * 11;
     e.kx = Math.cos(angle) * push; e.ky = Math.sin(angle) * push;
     this.emit({ t: 'hit', x: e.x, y: e.y, angle, heavy: heavy || crit, what: 'flesh' });
@@ -428,13 +483,31 @@ export class World {
       this.gainGold(Math.round(this.rng.range(...e.kind.gold)), e.x, e.y);
       if (e.kind.loot && this.rng.next() < e.kind.loot[1] * (1 + p.stats.행운 * 0.005)) this.gainItem(e.kind.loot[0]);
       if (e.kind.boss) this.felled(e);
+      this.story.killed(e);
     } else {
       this.sound(e.kind.sound.hurt, e.x, e.y, 0.7);
-      if (e.kind.light > 0.5 && e.state !== 'strike') e.to('flinch', heavy ? 0.42 : 0.28);
-      else if (!e.angry) { e.to('chase'); e.bored = e.blocked = 0; }
+      if (e.kind.light > 0.5 && e.state !== 'strike' && !(e.state === 'flinch' && e.until - e.t > 0.4)) e.to('flinch', heavy ? 0.42 : 0.28);
+      else if (!e.angry && !this.story.leaving(e)) { e.to('chase'); e.bored = e.blocked = 0; }
       alert(e, this);
     }
     return crit;
+  }
+
+  /** 무초검의 기본 공격 위력. 끝까지 가도 천 번마다 1% 씩 는다 (8-1) */
+  get edge() {
+    const { rank, mastery } = this.player;
+    return rank ? 1.15 + 0.06 * (rank - 1) + Math.floor(Math.max(0, mastery - MASTERY[MASTERY.length - 1].at) / 1000) * 0.01 : 1;
+  }
+  /** 살아 있는 것을 벨 때마다 기본 공격이 는다 */
+  private practise() {
+    const p = this.player;
+    if (p.job !== '무초검') return;
+    const was = p.rank;
+    p.mastery++;
+    if (p.rank === was) return;
+    const m = MASTERY[p.rank - 1];
+    this.emit({ t: 'card', small: `기본 공격 숙련 ${p.rank}`, big: m.name, note: m.note });
+    this.sound('level_up', p.x, p.y, 0.8);
   }
 
   private felled(e: Enemy) {
@@ -448,20 +521,19 @@ export class World {
     this.emit({ t: 'notice', text: `[월드 공지] 누군가 최초로 「${e.kind.name}」를 쓰러뜨렸습니다.` });
   }
 
-  private countDummy(charged: boolean) {
-    const p = this.player, bram = this.npcs.find((n) => n.def.id === 'bram')!;
+  private countDummy(charged: boolean, d: Dummy) {
+    const p = this.player;
     if (charged) return; // 기본 공격만 센다 (8-1)
-    const n = ++p.dummyHits;
     this.work.repeat('dummy');
-    if (n === 1000) this.gainTitle(TITLE_DUMMY);
-    if (n === 3000) {
-      bram.face = dirOf(p.x - bram.x, p.y - bram.y, bram.face);
-      this.emit({ t: 'bark', npc: 'bram', text: '…손목을 덜 꺾어.' });
-      bram.tags.add('지켜봄');
-    }
+    // 박자에 맞춰 이은 칼은 두 번, 다섯 번 넘게 이어지면 세 번으로 친다
+    p.beats = p.onBeat ? p.beats + 1 : p.auto ? 0 : p.sinceSwing > 0.6 ? 0 : Math.max(0, p.beats - 2);
+    const was = p.dummyHits;
+    p.dummyHits += p.onBeat ? (p.beats >= 5 ? 3 : 2) : 1;
+    if (p.onBeat) this.emit({ t: 'word', x: d.x, y: d.y - 1.5, text: p.beats > 1 ? `정타 ×${p.beats}` : '정타', color: p.beats >= 5 ? '#ffd23f' : '#fff3cf' });
+    this.story.hitDummy(was, p.dummyHits, d);
   }
-  /** 6천 번부터는 브람이 가져다 둔 새 허수아비다 */
-  get newDummy() { return this.player.dummyHits >= 6000; }
+  /** 브람이 새 허수아비를 가져다 둔 뒤인지 */
+  get newDummy() { return this.player.dummyHits >= FRESH_DUMMY; }
 
   gainTitle(title: string) {
     const p = this.player;
@@ -476,13 +548,16 @@ export class World {
     const cap = p.job === '무직' ? JOBLESS_CAP : LEVEL_CAP;
     if (p.level >= cap) return;
     p.exp += n;
+    const was = p.level;
     while (p.exp >= needExp(p.level) && p.level < cap) {
       p.exp -= needExp(p.level);
       p.level++; p.points += 5;
+    }
+    if (p.level > was) {
       this.heal();
       this.emit({ t: 'levelUp', x: p.x, y: p.y });
       this.sound('level_up', p.x, p.y);
-      this.message('[레벨이 올랐습니다.]');
+      this.message(p.level - was > 1 ? `[레벨이 ${p.level - was} 올랐습니다. 지금 레벨 ${p.level}.]` : '[레벨이 올랐습니다.]');
     }
     if (p.level >= cap) p.exp = 0;
   }
@@ -521,7 +596,7 @@ export class World {
   /** 공격이 닿는지 보고 맞거나 피한 것을 처리한다. 그 공격이 여기서 끝나면 true */
   strikePlayer = (by: Blow, hits: (x: number, y: number) => boolean): boolean => {
     const p = this.player;
-    if (p.state === 'dead' || p.state === 'talk') return false;
+    if (p.state === 'dead' || p.state === 'talk' || p.state === 'down') return false;
     if (p.state === 'roll') {
       // 굴러서 이미 빠져나갔어도 원래 서 있던 자리가 물렸다면 피한 것으로 친다
       if (!hits(p.x, p.y) && !hits(...p.rollFrom)) return false;
@@ -536,8 +611,10 @@ export class World {
     }
     if (!hits(p.x, p.y)) return false;
     if (p.safe > 0) return true;
+    if (this.canParry(by)) { this.parry(by); return true; }
+    const guard = p.rank >= 6 && (p.state === 'attack' || p.state === 'release') && angleGap(p.aim, by.aim + Math.PI) < 1.3 ? 0.7 : 1;
     const [, take] = levelGap(p.level, by.level), soil = this.isTilled(p.x, p.y) ? this.work.power[1] : 1;
-    const dmg = Math.max(1, Math.round(taken(by.damage * take * soil * this.rng.range(0.92, 1.08), defense(p.stats) + this.fed('defense'))));
+    const dmg = Math.max(1, Math.round(taken(by.damage * take * soil * guard * this.rng.range(0.92, 1.08), defense(p.stats) + this.fed('defense'))));
     p.hp -= dmg; p.safe = HURT_SAFE; p.calm = 0; p.boost = false;
     this.sinceHurt = 0; this.freeze = 0.07;
     p.kx = Math.cos(by.aim) * 5; p.ky = Math.sin(by.aim) * 5;
@@ -548,13 +625,40 @@ export class World {
     const before = Math.floor(p.hurtSum / (this.maxHp * 20));
     p.hurtSum += dmg;
     if (Math.floor(p.hurtSum / (this.maxHp * 20)) > before) this.grow('체력');
-    if (p.hp <= 0) {
+    if (p.hp <= 0 && this.story.falls()) { p.hp = 0; this.enter('down'); }
+    else if (p.hp <= 0) {
       p.hp = 0; this.enter('dead');
       this.emit({ t: 'dead' });
       this.message('[사망하였습니다.]', 'warn');
     } else if (p.state !== 'roll') { this.work.stop(); this.enter('move'); p.flinch = 0.16; }
     return true;
   };
+
+  /** 닿기 직전에 새로 누른 칼이고, 마구 누르던 것이 아니고, 그쪽을 보고 있어야 튕긴다 */
+  private canParry(by: Blow) {
+    const p = this.player;
+    if (this.story.sure && p.state === 'attack' && p.sincePress <= PARRY) return true;
+    return p.rank > 0 && p.state === 'attack' && p.sincePress <= PARRY * (p.rank >= 9 ? 1.4 : 1) && p.pressGap >= PARRY_GAP && angleGap(p.aim, by.aim + Math.PI) < 1.75;
+  }
+  private parry(by: Blow) {
+    const p = this.player, { from } = by;
+    p.aim = by.aim + Math.PI; p.face = dirOf(Math.cos(p.aim), Math.sin(p.aim), p.face);
+    this.emit({ t: 'parry', x: p.x + Math.cos(p.aim) * 0.7, y: p.y + Math.sin(p.aim) * 0.7, angle: p.aim });
+    this.emit({ t: 'word', x: p.x, y: p.y - 1.7, text: '튕겨냄', color: '#9fe3ff' });
+    this.emit({ t: 'shake', power: 4 });
+    this.sound('hoe_stone', p.x, p.y, 1.8); this.sound('hit_heavy', p.x, p.y, 0.8);
+    this.freeze = 0.13; this.slow = 0.35;
+    p.safe = 0.5; p.calm = 0; p.kx = p.ky = 0; p.wantAttack = 0;
+    p.parries++;
+    if (p.weapon.mend) { const heal = Math.round(this.maxHp * p.weapon.mend); if (p.hp < this.maxHp) this.emit({ t: 'number', x: p.x, y: p.y, value: heal, kind: 'heal' }); p.hp = Math.min(this.maxHp, p.hp + heal); }
+    if (from) {
+      from.kx = Math.cos(p.aim) * 7 * from.kind.light; from.ky = Math.sin(p.aim) * 7 * from.kind.light;
+      if (from.kind.boss) { from.to('stuck', 1.1); from.chain = 9; } else from.to('flinch', 1);
+    }
+    // 튕겨낸 칼이 그대로 되받아친다
+    this.enter('release'); p.counter = true; p.struck = false;
+    this.story.parried();
+  }
 
   private respawn() {
     const p = this.player, lost = Math.min(p.exp, Math.round(needExp(p.level) * 0.05));
@@ -592,15 +696,21 @@ export class World {
   }
 
   /** 손을 뻗으면 닿는 것. 상호작용 버튼이 이걸 따라 바뀐다 */
-  get near(): { what: 'talk'; npc: Npc } | { what: 'hoe'; spot: HoeSpot } | { what: 'sow' | 'reap'; i: number } | undefined {
+  get near(): { what: 'talk'; npc: Npc } | { what: 'look'; sight: Sight } | { what: 'hoe'; spot: HoeSpot } | { what: 'sow' | 'reap'; i: number } | undefined {
     const p = this.player, npc = this.nearNpc;
+    if (this.story.stage === 'spar') return;
     if (npc) return { what: 'talk', npc };
     if (p.state !== 'move' || this.inCombat || this.over) return;
     const spot = this.farm.spot(p.x, p.y), bed = this.farm.bed(p.x, p.y, this.clock.day);
+    const sight = SIGHTS.find((o) => dist(o.x, o.y, p.x, p.y) < 1.5);
+    if (sight) return { what: 'look', sight };
     if (bed?.ripe) return { what: 'reap', i: bed.i };
     if (spot) return { what: 'hoe', spot };
     if (bed) return { what: 'sow', i: bed.i };
   }
+
+  /** 서 있는 것을 들여다본다 */
+  look(s: Sight): Speech { this.hush(); this.story.learn(s.lore); return { lines: s.lines(this) }; }
 
   /** 대화에 들어간다. 괭이질하던 중이면 끝나고 이어서 한다 */
   private resume = false;
@@ -613,7 +723,7 @@ export class World {
     n.talking = true;
     if (!n.def.pose) n.face = dirOf(p.x - n.x, p.y - n.y, n.face);
     if (!this.resume) p.face = dirOf(n.x - p.x, n.y - p.y, p.face);
-    const said = n.def.talk({
+    const said = this.story.talk(n) ?? n.def.talk({
       name: p.name, level: p.level, dummyHits: p.dummyHits, times: n.times, remembers: (t) => n.tags.has(t), remember: (t) => { n.tags.add(t); }, phase: this.clock.phase, w: this,
     });
     n.times++; n.tags.add('인사함');

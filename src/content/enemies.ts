@@ -23,6 +23,10 @@ export interface EnemyKind {
   /** 숨어 있다가 가까이 오면 튀어나온다 */
   hides?: boolean;
   boss?: boolean;
+  /** 이름을 화면 위에 띄우는 우두머리 */
+  chief?: boolean;
+  /** 같은 그림을 키우고 물들여 쓴다 */
+  size?: number; tint?: number;
   sound: { attack: string; hurt: string; die: string };
 }
 const bite = (windup: number, lunge: number, reach: number, strike = 0.2): Act => ({ windup, strike, lunge, reach, shape: 'lane', mult: 1 });
@@ -47,6 +51,11 @@ export const ENEMIES: Record<string, EnemyKind> = {
   stray_dog: {
     name: '들개', sheet: 'stray_dog', level: [5, 8], hp: 90, damage: 15, exp: 6, gold: [70, 110], loot: ['들개 가죽', 0.45],
     speed: 4.1, walk: 1.4, radius: 0.46, sight: 6.2, leash: 14, act: bite(0.45, 2.2, 0.66), rest: [0.8, 1.6], light: 0.4, pack: true,
+    sound: { attack: 'dog_bark', hurt: 'dog_hurt', die: 'dog_hurt' },
+  },
+  dog_chief: {
+    name: '회색 목덜미', sheet: 'stray_dog', level: [6, 6], hp: 620, damage: 17, exp: 14, gold: [900, 900],
+    speed: 4.4, walk: 1.5, radius: 0.62, sight: 20, leash: 40, act: bite(0.62, 3.2, 0.85, 0.24), rest: [0.7, 1.3], light: 0.12, pack: true, chief: true, size: 1.5, tint: 0xaeb6c8,
     sound: { attack: 'dog_bark', hurt: 'dog_hurt', die: 'dog_hurt' },
   },
   scarecrow: {
