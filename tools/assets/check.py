@@ -24,7 +24,7 @@ def alpha(path):
     return np.array(Image.open(path).convert("RGBA"))[..., 3] > 0
 
 
-def frames_filled(name, a, anims, size_of, y_of):
+def frames_filled(name, a, anims, size_of, y_of, edge=None):
     for anim, k in anims.items():
         w, h = size_of(k)
         for d in range(k["dirs"]):
@@ -32,6 +32,9 @@ def frames_filled(name, a, anims, size_of, y_of):
                 y = y_of(k) + d * h
                 cell = a[y:y + h, i * w:(i + 1) * w]
                 expect(cell.shape == (h, w) and cell.any(), f"{name} {anim} 방향 {d} 프레임 {i} 가 비었거나 시트 밖이다")
+                if edge and cell.any():
+                    touch = max(cell[0].sum(), cell[-1].sum(), cell[:, 0].sum(), cell[:, -1].sum())
+                    expect(touch <= edge, f"{name} {anim} 방향 {d} 프레임 {i} 가 칸 끝에서 잘렸다 ({touch}점)")
 
 
 def characters():
@@ -53,7 +56,7 @@ def characters():
 def monsters():
     m = json.loads((OUT / "monsters.json").read_text())
     for mid, k in m.items():
-        frames_filled(mid, alpha(OUT / "monsters" / f"{mid}.png"), k["anims"], lambda _, k=k: (k["w"], k["h"]), lambda a, k=k: a["row"] * k["h"])
+        frames_filled(mid, alpha(OUT / "monsters" / f"{mid}.png"), k["anims"], lambda _, k=k: (k["w"], k["h"]), lambda a, k=k: a["row"] * k["h"], 9)  # 쥐 원본이 9점까지 칸 끝에 닿아 있다
     return len(m)
 
 

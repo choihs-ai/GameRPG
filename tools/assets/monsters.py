@@ -122,12 +122,12 @@ def rat_king(src):
         ys, xs = solid(img)
         box = img.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
         side = d in (LEFT, RIGHT)
-        w = min(80, round(box.width * (1.08 if side else 1.55)))
+        w = round(box.width * (1.08 if side else 1.55))
         h = round(box.height * (1.42 if side else 1.05))
         fat = box.resize((w, h), Image.Resampling.NEAREST)
-        out = Image.new("RGBA", (80, 72))
+        out = Image.new("RGBA", (104, 88))  # 왕관과 불어난 몸이 안 잘리게 칸을 넓힌다
         mid = (int(xs.min()) + int(xs.max())) // 2
-        out.paste(fat, (max(0, min(80 - w, mid - w // 2)), int(ys.max()) + 8 - h))  # 발 높이는 그대로
+        out.paste(fat, (12 + mid - w // 2, int(ys.max()) + 17 - h))  # 발 높이는 그대로
         return out
 
     def wear(img, d):
@@ -190,10 +190,9 @@ def horned_rabbit(src):
         px[tip[0], tip[1] - 1] = line
         return hare
 
-    cut = lambda img: img.crop((4, 8, 68, 72))
-    hop = [[cut(horn(f(c, r), r)) for c in range(4)] for r in range(4)]
-    rest = [[cut(horn(f(c, r + 4), r)) for c in range(4)] for r in range(4)]
-    die = [[rest[d][1], rest[d][2], flat_on_back(rest[d][3], 50)] for d in range(4)]
+    hop = [[horn(f(c, r), r) for c in range(4)] for r in range(4)]
+    rest = [[horn(f(c, r + 4), r) for c in range(4)] for r in range(4)]
+    die = [[rest[d][1], rest[d][2], flat_on_back(rest[d][3], int(solid(rest[d][3])[0].max()) + 1)] for d in range(4)]
     return {"idle": [[r[0], r[1]] for r in rest], "eat": rest, "walk": hop, "attack": [[r[1], r[2], r[2], r[3]] for r in hop], "die": die}
 
 
@@ -265,7 +264,8 @@ def write(mid, name, anims, manifest):
                 sheet.paste(fr, (c * w, (n * 4 + d) * h))
         meta[a] = {"row": n * 4, "frames": len(rows[0]), "dirs": 4}
     save(sheet, OUT / "monsters" / f"{mid}.png")
-    manifest[mid] = {"name": name, "w": w, "h": h, "anims": meta}
+    foot = int(solid(anims["idle"][LEFT][0])[0].max()) + 1  # 칸 위에서 발밑까지. 그림자와 앞뒤 순서의 기준
+    manifest[mid] = {"name": name, "w": w, "h": h, "foot": foot, "anims": meta}
 
 
 def main():
