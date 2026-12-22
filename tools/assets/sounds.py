@@ -74,7 +74,11 @@ VOICES = ("rat_", "rabbit_", "dog_", "boar_", "scarecrow_", "amb_")
 
 
 def decode(pack, name, lowpass=None):
-    cmd = ["ffmpeg", "-v", "error", "-i", str(fetch(pack, name)), "-ac", "1", "-ar", str(RATE)]
+    return read(fetch(pack, name), lowpass)
+
+
+def read(path, lowpass=None):
+    cmd = ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(RATE)]
     if lowpass:
         cmd += ["-af", f"lowpass=f={lowpass}"]
     raw = subprocess.run([*cmd, "-f", "f32le", "-"], check=True, capture_output=True).stdout
@@ -124,12 +128,17 @@ def make(job):
         raise SystemExit(f"{name}: 한 음이 길게 울린다 ({ring:.2f}). 다른 샘플을 고른다")
     x = x * 10 ** ((level - loudness(x)) / 20)
     peak = np.abs(x).max()
-    if peak > 0.95:
-        x = np.tanh(x / peak * 1.5) / np.tanh(1.5) * 0.95
+    if peak > 0.88:
+        x = np.tanh(x / peak * 1.5) / np.tanh(1.5) * 0.88
     out = OUT / "sounds" / f"{name}_{n}.mp3"
     out.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-",
-                    "-map_metadata", "-1", "-b:a", "80k", str(out)], input=x.astype(np.float32).tobytes(), check=True)
+    while True:  # mp3 로 줄이면 뾰족한 소리가 원래보다 커지기도 한다. 다시 열어 보고 넘치면 낮춘다
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-",
+                        "-map_metadata", "-1", "-b:a", "80k", str(out)], input=x.astype(np.float32).tobytes(), check=True)
+        peak = np.abs(read(out)).max()
+        if peak <= 0.97:
+            break
+        x = x * 0.93 / peak
     return name, out.name, round(len(x) / RATE, 2), round(float(ring), 2)
 
 

@@ -3,7 +3,7 @@
   "id": "terrains",
   "title": "[LPC] Terrains",
   "url": "https://opengameart.org/content/lpc-terrains",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Daniel Eddeland (Daneeklu), Richard Kettering (Jetrel), Zachariah Husiar (Zabin), Hyptosis, Casper Nilsson, Buko Studios, Nushio, ZaPaper, billknye, William Thompson, caeles, Redshrike, Bertram, Rayane Félix (RayaneFLX)",
   "license": "CC-BY-SA 3.0",
   "use": "땅, 길, 물, 밭",
   "files": {
@@ -14,7 +14,7 @@
   "id": "cottage",
   "title": "[LPC] Thatched-roof Cottage",
   "url": "https://opengameart.org/content/lpc-thatched-roof-cottage",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16",
   "license": "CC-BY-SA 3.0",
   "use": "보리목 농가",
   "files": {
@@ -26,7 +26,7 @@
   "id": "roofs",
   "title": "[LPC] Roofs",
   "url": "https://opengameart.org/content/lpc-roofs",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Michele Bucelli (Buch), Casper Nilsson, Xenodora, keith karnage, NaRNeRZz, Talon (Talosaurus)",
   "license": "CC-BY-SA 3.0",
   "use": "린데 기와지붕",
   "files": {
@@ -37,7 +37,7 @@
   "id": "village",
   "title": "[LPC] Medieval Village Decorations",
   "url": "https://opengameart.org/content/lpc-medieval-village-decorations",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Tuomo Untinen (Reemax), Lanea Zimmerman (Sharm), Xenodora, Johann Charlot, Johannes Sjölund (wulax), Hyptosis, Daniel Armstrong (HughSpectrum), Stephen Challener (Redshrike), William.Thompsonj, Casper Nilsson, Daniel Cook, Rayane Félix (RayaneFLX), Wolthera van Hövell tot Westerflier (TheraHedwig), mold, Zachariah Husiar (Zabin), Clint Bellanger, Jetrel, Guido Bos, Nemisys, Curt, Daniel Eddeland (daneeklu), Bertram",
   "license": "CC-BY-SA 3.0",
   "use": "우물, 분수, 간판, 좌판, 석상, 과녁, 허수아비",
   "files": {
@@ -48,7 +48,7 @@
   "id": "doors",
   "title": "[LPC] Windows & Doors",
   "url": "https://opengameart.org/content/lpc-windows-doors",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Daniel Armstrong (HughSpectrum), Casper Nilsson, Anamaris, Krusmira, Keith Karnage, Guido Bos, Talosaurus",
   "license": "CC-BY-SA 3.0",
   "use": "문과 창",
   "files": {
@@ -59,7 +59,7 @@
   "id": "castle",
   "title": "[LPC] Castle Mega-Pack",
   "url": "https://opengameart.org/content/lpc-castle-mega-pack",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Zabin, Evert, theidiotmachine, Daniel Armstrong (HughSpectrum), Lanea Zimmerman (Sharm)",
   "license": "CC-BY-SA 3.0",
   "use": "린데 성벽, 남작 저택",
   "files": {
@@ -71,7 +71,7 @@
   "id": "walls",
   "title": "[LPC] Walls",
   "url": "https://opengameart.org/content/lpc-walls",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Daniel Armstrong (HughSpectrum), William Thompson (William.Thompsonj), Hyptosis, Zabin, Daniel Cook, Guido Bos, SpiderDave, Cougarmint, Stephen Challener (Redshrike), Matthew Nash, Wolthera van Hövell tot Westerflier (TheraHedwig), Reemax, bleutailfly, NaRNeRZz, Sir Spummington, Casper Nilsson, KnoblePersona",
   "license": "CC-BY-SA 3.0",
   "use": "건물 안 벽, 하수도 벽",
   "files": {
@@ -79,21 +79,10 @@
   }
  },
  {
-  "id": "floors",
-  "title": "[LPC] Floors",
-  "url": "https://opengameart.org/content/lpc-floors",
-  "authors": "bluecarrot16 외",
-  "license": "CC-BY-SA 4.0",
-  "use": "건물 안 바닥",
-  "files": {
-   "lpc-floors.zip": "68403971cdc51c58e5f6e9a00bfa6008715b3e0694aac59969d03b8328879e23"
-  }
- },
- {
   "id": "trees",
   "title": "[LPC] Trees",
   "url": "https://opengameart.org/content/lpc-trees",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Jetrel, Zabin, Hyptosis, Surt, Buch, Johann Charlot, Stephen Challener and the Open Surge team (http://opensnc.sourceforge.net), Gaurav Munjal, Ivan Voirol (Silver IV), Guido Bos, Yar, Paulina Riva (PauR), William.Thompsonj, Casper Nilsson, ansimuz, qubodup, Bart K., Blarumyrran, Lanea Zimmerman (Sharm), Leonard Pabin, Chris Phillips, Barbara Rivera, Talosaurus",
   "license": "CC-BY-SA 3.0",
   "use": "나무",
   "files": {
@@ -104,7 +93,7 @@
   "id": "plants",
   "title": "[LPC] Flowers / Plants / Fungi / Wood",
   "url": "https://opengameart.org/content/lpc-flowers-plants-fungi-wood",
-  "authors": "bluecarrot16 외",
+  "authors": "bluecarrot16, Guido Bos, Ivan Voirol (Silver IV), SpiderDave, William.Thompsonj, Yar, Stephen Challener and the Open Surge team (http://opensnc.sourceforge.net), Gaurav Munjal, Johann Charlot, Casper Nilsson, Jetrel, Zabin, Hyptosis, Surt, Lanea Zimmerman, George Bailey, ansimuz, Buch, Open Pixel Project contributors (OpenPixelProject.com)",
   "license": "CC-BY-SA 3.0",
   "use": "꽃, 풀, 덤불, 통나무",
   "files": {
@@ -137,7 +126,7 @@
   "id": "animals",
   "title": "[LPC] bears, deer, lions and more",
   "url": "https://opengameart.org/content/lpc-bears-deer-lions-and-more",
-  "authors": "Sevarihk, FiveBrosStopMosYT",
+  "authors": "Sevarihk (원작), tapatilorenzo (개작)",
   "license": "CC-BY 4.0",
   "use": "하수도 쥐, 밭쥐, 살찐 쥐왕",
   "files": {
@@ -171,7 +160,7 @@
   "id": "boar",
   "title": "LPC Wild Boar",
   "url": "https://opengameart.org/content/lpc-wild-boar",
-  "authors": "BenCreating",
+  "authors": "BenCreating, Daniel Eddeland (daneeklu), Stephen Challener (Redshrike)",
   "license": "CC-BY-SA 3.0",
   "use": "검은 갈기 멧돼지",
   "files": {
@@ -336,7 +325,7 @@
   "id": "amb_birds",
   "title": "Ambient Bird Sounds",
   "url": "https://opengameart.org/content/ambient-bird-sounds",
-  "authors": "",
+  "authors": "isaiah658",
   "license": "CC0",
   "use": "낮 새소리",
   "files": {
@@ -347,11 +336,22 @@
   "id": "amb_wind",
   "title": "wind whoosh loop",
   "url": "https://opengameart.org/content/wind-whoosh-loop",
-  "authors": "",
+  "authors": "SketchMan3",
   "license": "CC0",
   "use": "들녘 바람",
   "files": {
    "wind woosh loop.ogg": "0cfdbd3f21ed449689a9024264edf267d0037a6495813a7010827672ec191dac"
+  }
+ },
+ {
+  "id": "wheat",
+  "title": "[LPC] Farming tilesets, magic animations and UI elements",
+  "url": "https://opengameart.org/content/lpc-farming-tilesets-magic-animations-and-ui-elements",
+  "authors": "Daniel Eddeland (daneeklu)",
+  "license": "CC-BY-SA 3.0",
+  "use": "밀밭, 풀숲, 갈대",
+  "files": {
+   "submission_daneeklu.zip": "4fd2b459b0105bf750dd9766ec36c3d00c54b42b8b67f1a3696341ac8491d0a3"
   }
  }
 ]

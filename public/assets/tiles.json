@@ -1,0 +1,1148 @@
+{
+ "tile": 32,
+ "ground": {
+  "grass": [
+   0,
+   0
+  ],
+  "meadow": [
+   96,
+   0
+  ],
+  "path": [
+   192,
+   0
+  ],
+  "path_dark": [
+   288,
+   0
+  ],
+  "cobble": [
+   384,
+   0
+  ],
+  "cobble_worn": [
+   480,
+   0
+  ],
+  "stones": [
+   576,
+   0
+  ],
+  "soil": [
+   672,
+   0
+  ],
+  "water": [
+   0,
+   192
+  ],
+  "deep_water": [
+   96,
+   192
+  ],
+  "grass_dark": [
+   192,
+   192
+  ],
+  "wheat": [
+   288,
+   192
+  ],
+  "wheat_young": [
+   384,
+   192
+  ],
+  "tallgrass": [
+   480,
+   192
+  ],
+  "field_grass": [
+   576,
+   192
+  ],
+  "field_meadow": [
+   672,
+   192
+  ],
+  "field_path": [
+   0,
+   384
+  ],
+  "field_soil": [
+   96,
+   384
+  ],
+  "field_water": [
+   192,
+   384
+  ]
+ },
+ "props": {
+  "manor": {
+   "sheet": "town",
+   "x": 0,
+   "y": 0,
+   "w": 448,
+   "h": 381,
+   "door": [
+    224,
+    381
+   ]
+  },
+  "guild": {
+   "sheet": "town",
+   "x": 449,
+   "y": 0,
+   "w": 237,
+   "h": 291,
+   "door": [
+    118,
+    291
+   ]
+  },
+  "inn": {
+   "sheet": "town",
+   "x": 687,
+   "y": 0,
+   "w": 269,
+   "h": 291,
+   "door": [
+    134,
+    291
+   ]
+  },
+  "bookstore": {
+   "sheet": "town",
+   "x": 0,
+   "y": 382,
+   "w": 141,
+   "h": 262,
+   "door": [
+    46,
+    262
+   ]
+  },
+  "house_a": {
+   "sheet": "town",
+   "x": 142,
+   "y": 382,
+   "w": 141,
+   "h": 262,
+   "door": [
+    46,
+    262
+   ]
+  },
+  "house_b": {
+   "sheet": "town",
+   "x": 284,
+   "y": 382,
+   "w": 141,
+   "h": 262,
+   "door": [
+    46,
+    262
+   ]
+  },
+  "tower": {
+   "sheet": "town",
+   "x": 426,
+   "y": 382,
+   "w": 64,
+   "h": 224
+  },
+  "barracks": {
+   "sheet": "town",
+   "x": 491,
+   "y": 382,
+   "w": 205,
+   "h": 195,
+   "door": [
+    102,
+    195
+   ]
+  },
+  "exchange": {
+   "sheet": "town",
+   "x": 697,
+   "y": 382,
+   "w": 237,
+   "h": 195,
+   "door": [
+    118,
+    195
+   ]
+  },
+  "house_c": {
+   "sheet": "town",
+   "x": 0,
+   "y": 645,
+   "w": 173,
+   "h": 195,
+   "door": [
+    102,
+    195
+   ]
+  },
+  "shop": {
+   "sheet": "town",
+   "x": 174,
+   "y": 645,
+   "w": 205,
+   "h": 195,
+   "door": [
+    48,
+    195
+   ]
+  },
+  "city_gate": {
+   "sheet": "town",
+   "x": 380,
+   "y": 645,
+   "w": 224,
+   "h": 192
+  },
+  "fence_stone": {
+   "sheet": "town",
+   "x": 605,
+   "y": 645,
+   "w": 96,
+   "h": 192
+  },
+  "ropes": {
+   "sheet": "town",
+   "x": 702,
+   "y": 645,
+   "w": 96,
+   "h": 160
+  },
+  "stall_green": {
+   "sheet": "town",
+   "x": 799,
+   "y": 645,
+   "w": 69,
+   "h": 160
+  },
+  "stall_orange": {
+   "sheet": "town",
+   "x": 869,
+   "y": 645,
+   "w": 69,
+   "h": 160
+  },
+  "city_wall": {
+   "sheet": "town",
+   "x": 939,
+   "y": 645,
+   "w": 32,
+   "h": 128
+  },
+  "pillar": {
+   "sheet": "town",
+   "x": 972,
+   "y": 645,
+   "w": 32,
+   "h": 128
+  },
+  "well": {
+   "sheet": "town",
+   "x": 0,
+   "y": 841,
+   "w": 64,
+   "h": 96
+  },
+  "sewer_gate": {
+   "sheet": "town",
+   "x": 65,
+   "y": 841,
+   "w": 64,
+   "h": 80
+  },
+  "sewer_open": {
+   "sheet": "town",
+   "x": 130,
+   "y": 841,
+   "w": 64,
+   "h": 80
+  },
+  "junk_heap": {
+   "sheet": "town",
+   "x": 195,
+   "y": 841,
+   "w": 128,
+   "h": 77
+  },
+  "steps": {
+   "sheet": "town",
+   "x": 324,
+   "y": 841,
+   "w": 83,
+   "h": 77
+  },
+  "banner_blue": {
+   "sheet": "town",
+   "x": 408,
+   "y": 841,
+   "w": 32,
+   "h": 74
+  },
+  "banner_red": {
+   "sheet": "town",
+   "x": 441,
+   "y": 841,
+   "w": 32,
+   "h": 74
+  },
+  "barrel": {
+   "sheet": "town",
+   "x": 474,
+   "y": 841,
+   "w": 32,
+   "h": 64
+  },
+  "barrow": {
+   "sheet": "town",
+   "x": 507,
+   "y": 841,
+   "w": 90,
+   "h": 64
+  },
+  "campfire_1": {
+   "sheet": "town",
+   "x": 598,
+   "y": 841,
+   "w": 32,
+   "h": 64
+  },
+  "campfire_2": {
+   "sheet": "town",
+   "x": 631,
+   "y": 841,
+   "w": 32,
+   "h": 64
+  },
+  "campfire_3": {
+   "sheet": "town",
+   "x": 664,
+   "y": 841,
+   "w": 32,
+   "h": 64
+  },
+  "dummy_broken": {
+   "sheet": "town",
+   "x": 697,
+   "y": 841,
+   "w": 32,
+   "h": 64
+  },
+  "dummy_new": {
+   "sheet": "town",
+   "x": 730,
+   "y": 841,
+   "w": 32,
+   "h": 64
+  },
+  "dummy_old": {
+   "sheet": "town",
+   "x": 763,
+   "y": 841,
+   "w": 32,
+   "h": 64
+  },
+  "fountain_1": {
+   "sheet": "town",
+   "x": 796,
+   "y": 841,
+   "w": 64,
+   "h": 64
+  },
+  "fountain_2": {
+   "sheet": "town",
+   "x": 861,
+   "y": 841,
+   "w": 64,
+   "h": 64
+  },
+  "fountain_3": {
+   "sheet": "town",
+   "x": 926,
+   "y": 841,
+   "w": 64,
+   "h": 64
+  },
+  "logs": {
+   "sheet": "town",
+   "x": 0,
+   "y": 938,
+   "w": 64,
+   "h": 64
+  },
+  "rack_bows": {
+   "sheet": "town",
+   "x": 65,
+   "y": 938,
+   "w": 32,
+   "h": 64
+  },
+  "scarecrow": {
+   "sheet": "town",
+   "x": 98,
+   "y": 938,
+   "w": 32,
+   "h": 64
+  },
+  "statue_nameless": {
+   "sheet": "town",
+   "x": 131,
+   "y": 938,
+   "w": 32,
+   "h": 64
+  },
+  "statue_stub": {
+   "sheet": "town",
+   "x": 164,
+   "y": 938,
+   "w": 32,
+   "h": 64
+  },
+  "wall_gate": {
+   "sheet": "town",
+   "x": 197,
+   "y": 938,
+   "w": 64,
+   "h": 64
+  },
+  "cart_tipped": {
+   "sheet": "town",
+   "x": 262,
+   "y": 938,
+   "w": 64,
+   "h": 58
+  },
+  "target": {
+   "sheet": "town",
+   "x": 327,
+   "y": 938,
+   "w": 35,
+   "h": 54
+  },
+  "cart": {
+   "sheet": "town",
+   "x": 363,
+   "y": 938,
+   "w": 64,
+   "h": 51
+  },
+  "target_hay": {
+   "sheet": "town",
+   "x": 428,
+   "y": 938,
+   "w": 32,
+   "h": 48
+  },
+  "table": {
+   "sheet": "town",
+   "x": 461,
+   "y": 938,
+   "w": 64,
+   "h": 46
+  },
+  "anvil": {
+   "sheet": "town",
+   "x": 526,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "arrows": {
+   "sheet": "town",
+   "x": 559,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "bench": {
+   "sheet": "town",
+   "x": 592,
+   "y": 938,
+   "w": 64,
+   "h": 32
+  },
+  "board": {
+   "sheet": "town",
+   "x": 657,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "board_empty": {
+   "sheet": "town",
+   "x": 690,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "bucket": {
+   "sheet": "town",
+   "x": 723,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "crate": {
+   "sheet": "town",
+   "x": 756,
+   "y": 938,
+   "w": 44,
+   "h": 32
+  },
+  "lamp_off": {
+   "sheet": "town",
+   "x": 801,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "lantern_off": {
+   "sheet": "town",
+   "x": 834,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "lantern_on": {
+   "sheet": "town",
+   "x": 867,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "laundry": {
+   "sheet": "town",
+   "x": 900,
+   "y": 938,
+   "w": 64,
+   "h": 32
+  },
+  "log_pile": {
+   "sheet": "town",
+   "x": 965,
+   "y": 938,
+   "w": 32,
+   "h": 32
+  },
+  "rack_empty": {
+   "sheet": "town",
+   "x": 0,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "rack_swords": {
+   "sheet": "town",
+   "x": 33,
+   "y": 1003,
+   "w": 58,
+   "h": 32
+  },
+  "saws": {
+   "sheet": "town",
+   "x": 92,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "scrap_a": {
+   "sheet": "town",
+   "x": 125,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "scrap_b": {
+   "sheet": "town",
+   "x": 158,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "scrap_c": {
+   "sheet": "town",
+   "x": 191,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "sign": {
+   "sheet": "town",
+   "x": 224,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "sign_right": {
+   "sheet": "town",
+   "x": 257,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "statue_broken": {
+   "sheet": "town",
+   "x": 290,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "stool": {
+   "sheet": "town",
+   "x": 323,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "stump_axe": {
+   "sheet": "town",
+   "x": 356,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "torch": {
+   "sheet": "town",
+   "x": 389,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "wheel": {
+   "sheet": "town",
+   "x": 422,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "wheel_broken": {
+   "sheet": "town",
+   "x": 455,
+   "y": 1003,
+   "w": 32,
+   "h": 32
+  },
+  "windmill": {
+   "sheet": "field",
+   "x": 0,
+   "y": 0,
+   "w": 120,
+   "h": 269,
+   "door": [
+    59,
+    269
+   ]
+  },
+  "shed": {
+   "sheet": "field",
+   "x": 121,
+   "y": 0,
+   "w": 128,
+   "h": 211,
+   "door": [
+    45,
+    211
+   ]
+  },
+  "farm_c": {
+   "sheet": "field",
+   "x": 250,
+   "y": 0,
+   "w": 211,
+   "h": 208,
+   "door": [
+    106,
+    208
+   ]
+  },
+  "farm_a": {
+   "sheet": "field",
+   "x": 462,
+   "y": 0,
+   "w": 122,
+   "h": 205,
+   "door": [
+    40,
+    205
+   ]
+  },
+  "farm_b": {
+   "sheet": "field",
+   "x": 585,
+   "y": 0,
+   "w": 122,
+   "h": 205,
+   "door": [
+    40,
+    205
+   ]
+  },
+  "fence_rail": {
+   "sheet": "field",
+   "x": 708,
+   "y": 0,
+   "w": 96,
+   "h": 192
+  },
+  "fence_wattle": {
+   "sheet": "field",
+   "x": 805,
+   "y": 0,
+   "w": 96,
+   "h": 192
+  },
+  "fence_wood": {
+   "sheet": "field",
+   "x": 902,
+   "y": 0,
+   "w": 96,
+   "h": 192
+  },
+  "tree_big": {
+   "sheet": "field",
+   "x": 0,
+   "y": 270,
+   "w": 134,
+   "h": 173
+  },
+  "pine": {
+   "sheet": "field",
+   "x": 135,
+   "y": 270,
+   "w": 64,
+   "h": 160
+  },
+  "willow": {
+   "sheet": "field",
+   "x": 200,
+   "y": 270,
+   "w": 160,
+   "h": 160
+  },
+  "barn": {
+   "sheet": "field",
+   "x": 361,
+   "y": 270,
+   "w": 128,
+   "h": 144
+  },
+  "mill_blade": {
+   "sheet": "field",
+   "x": 0,
+   "y": 444,
+   "w": 128,
+   "h": 128,
+   "frames": 8
+  },
+  "tree_elm": {
+   "sheet": "field",
+   "x": 0,
+   "y": 573,
+   "w": 128,
+   "h": 128
+  },
+  "tree_oak": {
+   "sheet": "field",
+   "x": 129,
+   "y": 573,
+   "w": 128,
+   "h": 128
+  },
+  "tree_poplar": {
+   "sheet": "field",
+   "x": 258,
+   "y": 573,
+   "w": 64,
+   "h": 128
+  },
+  "tree_round": {
+   "sheet": "field",
+   "x": 323,
+   "y": 573,
+   "w": 96,
+   "h": 128
+  },
+  "tree_thin": {
+   "sheet": "field",
+   "x": 420,
+   "y": 573,
+   "w": 96,
+   "h": 128
+  },
+  "hives": {
+   "sheet": "field",
+   "x": 517,
+   "y": 573,
+   "w": 128,
+   "h": 96
+  },
+  "outhouse": {
+   "sheet": "field",
+   "x": 646,
+   "y": 573,
+   "w": 52,
+   "h": 93
+  },
+  "hay_round": {
+   "sheet": "field",
+   "x": 699,
+   "y": 573,
+   "w": 58,
+   "h": 84
+  },
+  "sheaf": {
+   "sheet": "field",
+   "x": 758,
+   "y": 573,
+   "w": 32,
+   "h": 83
+  },
+  "haystack": {
+   "sheet": "field",
+   "x": 791,
+   "y": 573,
+   "w": 64,
+   "h": 76
+  },
+  "bush_a": {
+   "sheet": "field",
+   "x": 856,
+   "y": 573,
+   "w": 64,
+   "h": 64
+  },
+  "bush_b": {
+   "sheet": "field",
+   "x": 921,
+   "y": 573,
+   "w": 64,
+   "h": 64
+  },
+  "bush_light": {
+   "sheet": "field",
+   "x": 0,
+   "y": 702,
+   "w": 64,
+   "h": 64
+  },
+  "churn": {
+   "sheet": "field",
+   "x": 65,
+   "y": 702,
+   "w": 32,
+   "h": 64
+  },
+  "crop_cabbage": {
+   "sheet": "field",
+   "x": 98,
+   "y": 702,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_carrot": {
+   "sheet": "field",
+   "x": 259,
+   "y": 702,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_corn": {
+   "sheet": "field",
+   "x": 420,
+   "y": 702,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_eggplant": {
+   "sheet": "field",
+   "x": 581,
+   "y": 702,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_leek": {
+   "sheet": "field",
+   "x": 742,
+   "y": 702,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_pepper": {
+   "sheet": "field",
+   "x": 0,
+   "y": 767,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_potato": {
+   "sheet": "field",
+   "x": 161,
+   "y": 767,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_pumpkin": {
+   "sheet": "field",
+   "x": 322,
+   "y": 767,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_tomato": {
+   "sheet": "field",
+   "x": 483,
+   "y": 767,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "crop_turnip": {
+   "sheet": "field",
+   "x": 644,
+   "y": 767,
+   "w": 32,
+   "h": 64,
+   "frames": 5
+  },
+  "hay_cart": {
+   "sheet": "field",
+   "x": 805,
+   "y": 767,
+   "w": 96,
+   "h": 64
+  },
+  "hay_fork": {
+   "sheet": "field",
+   "x": 902,
+   "y": 767,
+   "w": 32,
+   "h": 64
+  },
+  "reeds": {
+   "sheet": "field",
+   "x": 935,
+   "y": 767,
+   "w": 32,
+   "h": 64
+  },
+  "tool_fork": {
+   "sheet": "field",
+   "x": 968,
+   "y": 767,
+   "w": 32,
+   "h": 64
+  },
+  "tool_hoe": {
+   "sheet": "field",
+   "x": 0,
+   "y": 832,
+   "w": 32,
+   "h": 64
+  },
+  "tool_rake": {
+   "sheet": "field",
+   "x": 33,
+   "y": 832,
+   "w": 32,
+   "h": 64
+  },
+  "tool_shovel": {
+   "sheet": "field",
+   "x": 66,
+   "y": 832,
+   "w": 32,
+   "h": 64
+  },
+  "tree_small": {
+   "sheet": "field",
+   "x": 99,
+   "y": 832,
+   "w": 64,
+   "h": 64
+  },
+  "hay_bales": {
+   "sheet": "field",
+   "x": 164,
+   "y": 832,
+   "w": 96,
+   "h": 54
+  },
+  "hay_pile": {
+   "sheet": "field",
+   "x": 261,
+   "y": 832,
+   "w": 64,
+   "h": 51
+  },
+  "hive": {
+   "sheet": "field",
+   "x": 326,
+   "y": 832,
+   "w": 32,
+   "h": 48
+  },
+  "trough_hay": {
+   "sheet": "field",
+   "x": 359,
+   "y": 832,
+   "w": 80,
+   "h": 45
+  },
+  "hay_bale": {
+   "sheet": "field",
+   "x": 440,
+   "y": 832,
+   "w": 64,
+   "h": 35
+  },
+  "flowers_a": {
+   "sheet": "field",
+   "x": 505,
+   "y": 832,
+   "w": 32,
+   "h": 32
+  },
+  "flowers_b": {
+   "sheet": "field",
+   "x": 538,
+   "y": 832,
+   "w": 32,
+   "h": 32
+  },
+  "flowers_c": {
+   "sheet": "field",
+   "x": 571,
+   "y": 832,
+   "w": 32,
+   "h": 32
+  },
+  "flowers_d": {
+   "sheet": "field",
+   "x": 604,
+   "y": 832,
+   "w": 32,
+   "h": 32
+  },
+  "hay_small": {
+   "sheet": "field",
+   "x": 637,
+   "y": 832,
+   "w": 32,
+   "h": 32
+  },
+  "hedge": {
+   "sheet": "field",
+   "x": 670,
+   "y": 832,
+   "w": 64,
+   "h": 32
+  },
+  "lily": {
+   "sheet": "field",
+   "x": 735,
+   "y": 832,
+   "w": 32,
+   "h": 32
+  },
+  "log": {
+   "sheet": "field",
+   "x": 768,
+   "y": 832,
+   "w": 96,
+   "h": 32
+  },
+  "plough": {
+   "sheet": "field",
+   "x": 865,
+   "y": 832,
+   "w": 112,
+   "h": 32
+  },
+  "poppies": {
+   "sheet": "field",
+   "x": 978,
+   "y": 832,
+   "w": 32,
+   "h": 32
+  },
+  "sprout_1": {
+   "sheet": "field",
+   "x": 0,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  },
+  "sprout_2": {
+   "sheet": "field",
+   "x": 33,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  },
+  "sprout_3": {
+   "sheet": "field",
+   "x": 66,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  },
+  "stump": {
+   "sheet": "field",
+   "x": 99,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  },
+  "sunflower": {
+   "sheet": "field",
+   "x": 132,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  },
+  "trough_water": {
+   "sheet": "field",
+   "x": 165,
+   "y": 897,
+   "w": 80,
+   "h": 32
+  },
+  "weeds_a": {
+   "sheet": "field",
+   "x": 246,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  },
+  "weeds_b": {
+   "sheet": "field",
+   "x": 279,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  },
+  "weeds_c": {
+   "sheet": "field",
+   "x": 312,
+   "y": 897,
+   "w": 32,
+   "h": 32
+  }
+ }
+}

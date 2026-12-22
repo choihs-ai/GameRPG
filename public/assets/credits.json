@@ -1,0 +1,241 @@
+{
+ "art": [
+  {
+   "title": "[LPC] Terrains",
+   "url": "https://opengameart.org/content/lpc-terrains",
+   "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Daniel Eddeland (Daneeklu), Richard Kettering (Jetrel), Zachariah Husiar (Zabin), Hyptosis, Casper Nilsson, Buko Studios, Nushio, ZaPaper, billknye, William Thompson, caeles, Redshrike, Bertram, Rayane Félix (RayaneFLX)",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-terrain.txt"
+  },
+  {
+   "title": "[LPC] Thatched-roof Cottage",
+   "url": "https://opengameart.org/content/lpc-thatched-roof-cottage",
+   "authors": "bluecarrot16",
+   "license": "CC-BY-SA 3.0"
+  },
+  {
+   "title": "[LPC] Roofs",
+   "url": "https://opengameart.org/content/lpc-roofs",
+   "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Michele Bucelli (Buch), Casper Nilsson, Xenodora, keith karnage, NaRNeRZz, Talon (Talosaurus)",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-roofs.txt"
+  },
+  {
+   "title": "[LPC] Medieval Village Decorations",
+   "url": "https://opengameart.org/content/lpc-medieval-village-decorations",
+   "authors": "bluecarrot16, Tuomo Untinen (Reemax), Lanea Zimmerman (Sharm), Xenodora, Johann Charlot, Johannes Sjölund (wulax), Hyptosis, Daniel Armstrong (HughSpectrum), Stephen Challener (Redshrike), William.Thompsonj, Casper Nilsson, Daniel Cook, Rayane Félix (RayaneFLX), Wolthera van Hövell tot Westerflier (TheraHedwig), mold, Zachariah Husiar (Zabin), Clint Bellanger, Jetrel, Guido Bos, Nemisys, Curt, Daniel Eddeland (daneeklu), Bertram",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-decorations-medieval.txt"
+  },
+  {
+   "title": "[LPC] Windows & Doors",
+   "url": "https://opengameart.org/content/lpc-windows-doors",
+   "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Daniel Armstrong (HughSpectrum), Casper Nilsson, Anamaris, Krusmira, Keith Karnage, Guido Bos, Talosaurus",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-windows-doors.txt"
+  },
+  {
+   "title": "[LPC] Castle Mega-Pack",
+   "url": "https://opengameart.org/content/lpc-castle-mega-pack",
+   "authors": "bluecarrot16, Zabin, Evert, theidiotmachine, Daniel Armstrong (HughSpectrum), Lanea Zimmerman (Sharm)",
+   "license": "CC-BY-SA 3.0"
+  },
+  {
+   "title": "[LPC] Walls",
+   "url": "https://opengameart.org/content/lpc-walls",
+   "authors": "bluecarrot16, Lanea Zimmerman (Sharm), Daniel Armstrong (HughSpectrum), William Thompson (William.Thompsonj), Hyptosis, Zabin, Daniel Cook, Guido Bos, SpiderDave, Cougarmint, Stephen Challener (Redshrike), Matthew Nash, Wolthera van Hövell tot Westerflier (TheraHedwig), Reemax, bleutailfly, NaRNeRZz, Sir Spummington, Casper Nilsson, KnoblePersona",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-walls.txt"
+  },
+  {
+   "title": "[LPC] Trees",
+   "url": "https://opengameart.org/content/lpc-trees",
+   "authors": "bluecarrot16, Jetrel, Zabin, Hyptosis, Surt, Buch, Johann Charlot, Stephen Challener and the Open Surge team (http://opensnc.sourceforge.net), Gaurav Munjal, Ivan Voirol (Silver IV), Guido Bos, Yar, Paulina Riva (PauR), William.Thompsonj, Casper Nilsson, ansimuz, qubodup, Bart K., Blarumyrran, Lanea Zimmerman (Sharm), Leonard Pabin, Chris Phillips, Barbara Rivera, Talosaurus",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-trees.txt"
+  },
+  {
+   "title": "[LPC] Flowers / Plants / Fungi / Wood",
+   "url": "https://opengameart.org/content/lpc-flowers-plants-fungi-wood",
+   "authors": "bluecarrot16, Guido Bos, Ivan Voirol (Silver IV), SpiderDave, William.Thompsonj, Yar, Stephen Challener and the Open Surge team (http://opensnc.sourceforge.net), Gaurav Munjal, Johann Charlot, Casper Nilsson, Jetrel, Zabin, Hyptosis, Surt, Lanea Zimmerman, George Bailey, ansimuz, Buch, Open Pixel Project contributors (OpenPixelProject.com)",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-plants.txt"
+  },
+  {
+   "title": "[LPC] Crops",
+   "url": "https://opengameart.org/content/lpc-crops",
+   "authors": "bluecarrot16, Daniel Eddeland (daneeklu), Joshua Taylor, Richard Kettering (Jetrel)",
+   "license": "CC-BY-SA 3.0",
+   "detail": "credits/CREDITS-crops.txt"
+  },
+  {
+   "title": "[LPC] Farm",
+   "url": "https://opengameart.org/content/lpc-farm",
+   "authors": "bluecarrot16, Wolthera van Hövell tot Westerflier (TheraHedwig), Ivan Voirol",
+   "license": "CC-BY 4.0",
+   "detail": "credits/CREDITS-farm.txt"
+  },
+  {
+   "title": "[LPC] bears, deer, lions and more",
+   "url": "https://opengameart.org/content/lpc-bears-deer-lions-and-more",
+   "authors": "Sevarihk (원작), tapatilorenzo (개작)",
+   "license": "CC-BY 4.0"
+  },
+  {
+   "title": "Reorganised LPC rabbit",
+   "url": "https://opengameart.org/content/reorganised-lpc-rabbit",
+   "authors": "Stephen Challener (Redshrike), Evert",
+   "license": "CC-BY 3.0"
+  },
+  {
+   "title": "[LPC] Wolf Animation",
+   "url": "https://opengameart.org/content/lpc-wolf-animation",
+   "authors": "Stephen Challener (Redshrike), William.Thompsonj",
+   "license": "CC-BY 3.0"
+  },
+  {
+   "title": "LPC Wild Boar",
+   "url": "https://opengameart.org/content/lpc-wild-boar",
+   "authors": "BenCreating, Daniel Eddeland (daneeklu), Stephen Challener (Redshrike)",
+   "license": "CC-BY-SA 3.0"
+  },
+  {
+   "title": "[LPC] Farming tilesets, magic animations and UI elements",
+   "url": "https://opengameart.org/content/lpc-farming-tilesets-magic-animations-and-ui-elements",
+   "authors": "Daniel Eddeland (daneeklu)",
+   "license": "CC-BY-SA 3.0"
+  }
+ ],
+ "sound": [
+  {
+   "title": "RPG Sound Pack",
+   "url": "https://opengameart.org/content/rpg-sound-pack",
+   "authors": "artisticdude",
+   "license": "CC0"
+  },
+  {
+   "title": "37 hits/punches",
+   "url": "https://opengameart.org/content/37-hitspunches",
+   "authors": "Independent.nu, qubodup",
+   "license": "CC0"
+  },
+  {
+   "title": "Swishes Sound Pack",
+   "url": "https://opengameart.org/content/swishes-sound-pack",
+   "authors": "artisticdude",
+   "license": "CC0"
+  },
+  {
+   "title": "Fantozzi's Footsteps",
+   "url": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+   "authors": "Fantozzi, qubodup",
+   "license": "CC0"
+  },
+  {
+   "title": "Squeaky Rat",
+   "url": "https://opengameart.org/content/squeaky-rat",
+   "authors": "Iwan 'qubodup' Gabovitch",
+   "license": "CC0"
+  },
+  {
+   "title": "Shovel Sound",
+   "url": "https://opengameart.org/content/shovel-sound",
+   "authors": "themightyglider",
+   "license": "CC0"
+  },
+  {
+   "title": "100 CC0 metal and wood SFX",
+   "url": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+   "authors": "rubberduck",
+   "license": "CC0"
+  },
+  {
+   "title": "Door Open, Door Close Set",
+   "url": "https://opengameart.org/content/door-open-door-close-set",
+   "authors": "qubodup",
+   "license": "CC0"
+  },
+  {
+   "title": "10 Book Page Flips",
+   "url": "https://opengameart.org/content/10-book-page-flips",
+   "authors": "StarNinjas",
+   "license": "CC0"
+  },
+  {
+   "title": "100 CC0 SFX",
+   "url": "https://opengameart.org/content/100-cc0-sfx",
+   "authors": "rubberduck",
+   "license": "CC0"
+  },
+  {
+   "title": "80 CC0 RPG SFX",
+   "url": "https://opengameart.org/content/80-cc0-rpg-sfx",
+   "authors": "rubberduck",
+   "license": "CC0"
+  },
+  {
+   "title": "80 CC0 creature SFX",
+   "url": "https://opengameart.org/content/80-cc0-creature-sfx",
+   "authors": "rubberduck",
+   "license": "CC0"
+  },
+  {
+   "title": "Dog sounds",
+   "url": "https://opengameart.org/content/dog-sounds",
+   "authors": "pauliuw",
+   "license": "CC0"
+  },
+  {
+   "title": "Crickets Ambient Noise",
+   "url": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+   "authors": "Wolfgang_",
+   "license": "CC0"
+  },
+  {
+   "title": "Ambient Bird Sounds",
+   "url": "https://opengameart.org/content/ambient-bird-sounds",
+   "authors": "isaiah658",
+   "license": "CC0"
+  },
+  {
+   "title": "wind whoosh loop",
+   "url": "https://opengameart.org/content/wind-whoosh-loop",
+   "authors": "SketchMan3",
+   "license": "CC0"
+  }
+ ],
+ "lpc": [
+  "Ahmad3366",
+  "Benjamin K. Smith (BenCreating)",
+  "bluecarrot16",
+  "Carlo Enrico Victoria (Nemisys)",
+  "DarkwallLKE",
+  "Durrani",
+  "Eliza Wyatt (ElizaWy)",
+  "ElizaWy",
+  "Evert",
+  "Inboxninja",
+  "JaidynReiman",
+  "Joe White",
+  "Johannes Sjölund (wulax)",
+  "Joshua Taylor",
+  "kcilds/Rocetti/Eredah",
+  "laetissima",
+  "Mandi Paugh",
+  "Manuel Riecke (MrBeast)",
+  "Marcel van de Steeg (MadMarcel)",
+  "Matthew Krohn (makrohn)",
+  "Michael Whitlock (bigbeargames)",
+  "MuffinElZangano",
+  "Napsio (Vitruvian Studio)",
+  "Nila122",
+  "Pierre Vigier (pvigier)",
+  "Radomir Dopieralski",
+  "Skorpio",
+  "Stephen Challener (Redshrike)",
+  "Thane Brimhall (pennomi)",
+  "thecilekli",
+  "TheraHedwig",
+  "Tuomo Untinen (reemax)"
+ ]
+}

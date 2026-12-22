@@ -44,6 +44,16 @@ ANIMS = {
 }
 # 원본에 프레임 크기 128로 따로 그려진 무기 동작
 BIG = {"slash_128": "slash", "backslash_128": "backslash", "halfslash_128": "halfslash"}
+# 이름 붙인 동작: [원본 동작, 프레임]을 순서대로 튼다. 시간은 전투 수치와 함께 게임 쪽에서 정한다
+SEQUENCES = {
+    "attack1": [["slash", i] for i in range(6)],
+    "attack2": [["backslash", i] for i in range(7)],
+    "attack3": [["backslash", i] for i in range(7, 13)],
+    "pickup": [["jump", 1], ["sit", 0], ["sit", 0], ["jump", 1]],
+    "hoe": [["thrust", i] for i in range(8)],
+    "cheer": [["emote", 0], ["emote", 1], ["emote", 2]],
+}
+FOOT = 62  # 64칸 안에서 발이 닿는 줄
 WEAPON_UNDER = 9  # 이 값 이하는 몸 뒤, 140 이상은 몸 앞
 
 
@@ -234,6 +244,45 @@ def character_items(rec, pal):
     return items
 
 
+def without_specks(sheet):
+    """원본에 섞여 있는, 주변에 아무것도 없는 점 하나짜리 티끌을 지운다."""
+    a = np.array(sheet)
+    solid = np.pad(a[..., 3] > 0, 1).astype(int)
+    near = sum(np.roll(solid, (dy, dx), (0, 1)) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+    a[((solid > 0) & (near == 0))[1:-1, 1:-1]] = 0
+    return Image.fromarray(a)
+
+
+def turned(img, turns, flip=False):
+    """그림을 90도씩 시계 방향으로 돌려 발밑 선에 놓는다. 보간이 없어 픽셀이 그대로다."""
+    piece = img.crop(img.getbbox())
+    if flip:
+        piece = piece.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    if turns % 4:
+        piece = piece.transpose((None, Image.Transpose.ROTATE_270, Image.Transpose.ROTATE_180, Image.Transpose.ROTATE_90)[turns % 4])
+    out = Image.new("RGBA", (F, F))
+    out.paste(piece, ((F - piece.width) // 2, FOOT - piece.height))
+    return out
+
+
+def roll_frames(sheet, meta):
+    """구르기. LPC 에 없는 동작이라 웅크리기, 앉기, 엎어지기 자세로 만든다."""
+    def at(anim, d, i):
+        return frame(sheet, i, meta[anim]["row"] + d)
+
+    rows = []
+    for d in range(DIRS):
+        crouch = at("jump", d, 1)
+        if d in (1, 3):  # 옆으로는 몸을 만 채 한 바퀴
+            way = 1 if d == 3 else -1
+            ball = at("sit", d, 1)
+            rows.append([crouch, *(turned(ball, way * k) for k in (1, 2, 3)), turned(ball, 0), crouch])
+        else:
+            tuck, back = at("sit", d, 1), at("sit", 2 - d, 1)
+            rows.append([crouch, turned(tuck, 0), turned(back, 0, True), turned(tuck, 0, True), turned(tuck, 0), crouch])
+    return rows
+
+
 def build_character(rec, pal, files):
     items, report = character_items(rec, pal), []
     anims = rec["anims"]
@@ -274,6 +323,15 @@ def build_character(rec, pal, files):
                     sheet.alpha_composite(piece, (i * F, (row + d) * F))
         meta[a] = {"row": row, "frames": count, "dirs": dirs}
         row += dirs
+    sheet = without_specks(sheet)
+    if rec["set"] == "hero":
+        tall = Image.new("RGBA", (width, (rows + DIRS) * F))
+        tall.paste(sheet, (0, 0))
+        for d, frames in enumerate(roll_frames(sheet, meta)):
+            for i, f in enumerate(frames):
+                tall.paste(f, (i * F, (row + d) * F))
+        sheet = tall
+        meta["roll"] = {"row": row, "frames": 6, "dirs": DIRS}
     save(sheet, OUT / "chars" / f"{rec['id']}.png")
     return rec["id"], {"name": rec["name"], "set": rec["set"], "anims": meta}, report
 
@@ -375,7 +433,7 @@ def main():
     fetch_files(need)
 
     only = set(sys.argv[1:])  # 아이디를 주면 그것만 다시 뽑는다
-    manifest = {"frame": F, "characters": {}, "weapons": {}}
+    manifest = {"frame": F, "sequences": SEQUENCES, "characters": {}, "weapons": {}}
     with ProcessPoolExecutor() as pool:
         jobs = [pool.submit(build_character, c, pal, files)
                 for c in chars["characters"] if not only or c["id"] in only]

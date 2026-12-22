@@ -1,5 +1,155 @@
 {
  "frame": 64,
+ "sequences": {
+  "attack1": [
+   [
+    "slash",
+    0
+   ],
+   [
+    "slash",
+    1
+   ],
+   [
+    "slash",
+    2
+   ],
+   [
+    "slash",
+    3
+   ],
+   [
+    "slash",
+    4
+   ],
+   [
+    "slash",
+    5
+   ]
+  ],
+  "attack2": [
+   [
+    "backslash",
+    0
+   ],
+   [
+    "backslash",
+    1
+   ],
+   [
+    "backslash",
+    2
+   ],
+   [
+    "backslash",
+    3
+   ],
+   [
+    "backslash",
+    4
+   ],
+   [
+    "backslash",
+    5
+   ],
+   [
+    "backslash",
+    6
+   ]
+  ],
+  "attack3": [
+   [
+    "backslash",
+    7
+   ],
+   [
+    "backslash",
+    8
+   ],
+   [
+    "backslash",
+    9
+   ],
+   [
+    "backslash",
+    10
+   ],
+   [
+    "backslash",
+    11
+   ],
+   [
+    "backslash",
+    12
+   ]
+  ],
+  "pickup": [
+   [
+    "jump",
+    1
+   ],
+   [
+    "sit",
+    0
+   ],
+   [
+    "sit",
+    0
+   ],
+   [
+    "jump",
+    1
+   ]
+  ],
+  "hoe": [
+   [
+    "thrust",
+    0
+   ],
+   [
+    "thrust",
+    1
+   ],
+   [
+    "thrust",
+    2
+   ],
+   [
+    "thrust",
+    3
+   ],
+   [
+    "thrust",
+    4
+   ],
+   [
+    "thrust",
+    5
+   ],
+   [
+    "thrust",
+    6
+   ],
+   [
+    "thrust",
+    7
+   ]
+  ],
+  "cheer": [
+   [
+    "emote",
+    0
+   ],
+   [
+    "emote",
+    1
+   ],
+   [
+    "emote",
+    2
+   ]
+  ]
+ },
  "characters": {
   "hero_a": {
    "name": "주인공 1",
@@ -69,6 +219,11 @@
      "row": 48,
      "frames": 6,
      "dirs": 1
+    },
+    "roll": {
+     "row": 49,
+     "frames": 6,
+     "dirs": 4
     }
    }
   },
@@ -140,6 +295,11 @@
      "row": 48,
      "frames": 6,
      "dirs": 1
+    },
+    "roll": {
+     "row": 49,
+     "frames": 6,
+     "dirs": 4
     }
    }
   },
@@ -211,6 +371,11 @@
      "row": 48,
      "frames": 6,
      "dirs": 1
+    },
+    "roll": {
+     "row": 49,
+     "frames": 6,
+     "dirs": 4
     }
    }
   },
@@ -282,6 +447,11 @@
      "row": 48,
      "frames": 6,
      "dirs": 1
+    },
+    "roll": {
+     "row": 49,
+     "frames": 6,
+     "dirs": 4
     }
    }
   },

@@ -70,7 +70,7 @@
    ]},
   {"id": "tobi", "name": "토비", "set": "npc", "body": "male", "skin": "olive", "note": "뒷골목 고물상",
    "layers": [
-    ["head/heads/human/heads_human_male_plump", {"eyes": "green"}],
+    ["head/heads/human/heads_human_male", {"eyes": "green"}],
     ["hair/mustaches/beards_bigstache", "chestnut"],
     ["hair/short/hair_unkempt", "chestnut"],
     ["headwear/coverings/bandana/hat_bandana", "red"],
@@ -90,7 +90,7 @@
    ]},
   {"id": "innkeeper", "name": "여관 주인", "set": "npc", "body": "male", "skin": "light", "note": "「졸린 거위」 주인",
    "layers": [
-    ["head/heads/human/heads_human_male_plump", {"eyes": "brown"}],
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
     ["hair/bald/hair_high_and_tight", "redhead"],
     ["hair/beards/beards_beard", "redhead"],
     ["torso/shirts/shortsleeve/torso_clothes_shortsleeve", "green"],
