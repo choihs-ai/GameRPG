@@ -257,7 +257,7 @@ PIECES = {
         "rack_empty": ("deco", 0, 47, 1, 1), "rack_swords": ("deco", 1, 47, 1.8, 1), "rack_bows": ("deco", 2, 48, 1, 2), "arrows": ("deco", 3, 49, 1, 1),
         "target": ("deco", 4.4, 47.3, 1.1, 1.7), "target_hay": ("deco", 3, 47.5, 1, 1.5),
         "sewer_gate": ("doors", 24, 22.5, 2, 2.5), "sewer_open": ("doors", 22, 22.5, 2, 2.5),
-        "tower": ("castle", 10, 0, 2, 7), "wall_gate": ("castle", 11, 14, 2, 2),
+        "wall_gate": ("castle", 11, 14, 2, 2),
         "campfire_1": ("deco", 8, 47, 1, 2), "campfire_2": ("deco", 9, 47, 1, 2), "campfire_3": ("deco", 10, 47, 1, 2),
         "ropes": ("fence", 12, 0, 3, 5), "fence_stone": ("fence", 6, 6, 3, 6),
     },
@@ -344,6 +344,8 @@ def city_wall():
     """성벽 한 칸짜리들과 남문."""
     seg = Build(1, 4)
     seg.add("castle", 0, 7.2, 1, 0.8, 0, 0).add("castle", 0, 13, 1, 1, 0, 0.8).add("castle", 0, 14, 1, 1, 0, 1.8).add("castle", 0, 14.45, 1, 1, 0, 2.8)
+    tower = Build(2, 6)
+    tower.add("castle", 14, 3, 2, 3, 0, 0).add("castle", 14, 4, 2, 3, 0, 3)
     gate = Build(7, 6)
     for i in range(7):
         gate.add("castle", i % 2, 7.2, 1, 0.8, i, 0)
@@ -354,7 +356,7 @@ def city_wall():
     for j in range(2):
         gate.add("castle", 13, 13, 0.32, 1, 2.2, 4.0 + j).add("castle", 13, 13, 0.32, 1, 4.48, 4.0 + j, True)
     gate.add("deco", 1, 38, 1, 2.3, 0.7, 1.6).add("deco", 1, 38, 1, 2.3, 5.3, 1.6)
-    return {"city_wall": seg.img, "city_gate": gate.img}
+    return {"city_wall": seg.img, "city_gate": gate.img, "tower": tower.img}
 
 
 def junk():

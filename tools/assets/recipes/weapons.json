@@ -1,5 +1,5 @@
 [
- {"id": "sword_wood", "name": "목검", "item": "weapons/sword/weapon_sword_arming", "color": "steel", "tint": ["metal", "steel", "wood", "oak"]},
+ {"id": "sword_wood", "name": "목검", "item": "weapons/sword/weapon_sword_arming", "color": "steel", "tint": ["metal", "steel", "wood", "oak"], "trail": [[[170, 133, 80], [226, 203, 156]], [[195, 151, 83], [250, 236, 200]]]},
  {"id": "sword_iron", "name": "철검", "item": "weapons/sword/weapon_sword_arming", "color": "iron"},
  {"id": "sword_steel", "name": "강철검", "item": "weapons/sword/weapon_sword_arming", "color": "steel"},
  {"id": "hoe", "name": "괭이", "item": "tools/tool_hoe", "color": {"": "iron", "handle": "oak"}, "hold": ["idle"]},

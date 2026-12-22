@@ -365,6 +365,14 @@ def build_weapon(rec, pal, files):
                     for i in range(ANIMS[a][1]):
                         s.paste(frame(img, 0, d), (i * F, d * F))
                 parts[(a, F)][side] = s
+    if "trail" in rec:  # 휘두를 때 남는 궤적이 흙바닥에 묻히지 않게 밝힌다
+        for (a, size), sides in parts.items():
+            if size == 128:
+                for side, img in sides.items():
+                    px = np.array(img)
+                    for old, new in rec["trail"]:
+                        px[(px[..., :3] == old).all(axis=2) & (px[..., 3] > 0), :3] = new
+                    sides[side] = Image.fromarray(px)
     order = [k for a in ANIMS for k in parts if k[0] == a]
     width = max(ANIMS[a][1] * s for a, s in order)
     height = sum(ANIMS[a][2] * s for a, s in order)

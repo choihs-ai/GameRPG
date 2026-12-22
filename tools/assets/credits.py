@@ -9,7 +9,7 @@ from packs import OUT, ROOT
 
 CHANGES = {
     "ground.png, town.png, field.png": "필요한 칸만 골라 다시 배열. 건물은 벽, 지붕, 문을 조립. 보리목 풀색을 연두로 교체. 허수아비 색과 부서진 모습 추가",
-    "chars, weapons": "생성기 원본 조각을 색 바꿔 겹침. 빈 동작은 비슷한 프레임의 옷으로 채움. 구르기 6장 추가. 목검은 쇠 색을 나무색으로 교체",
+    "chars, weapons": "생성기 원본 조각을 색 바꿔 겹침. 빈 동작은 비슷한 프레임의 옷으로 채움. 구르기 6장 추가. 목검은 쇠 색을 나무색으로 바꾸고 궤적을 밝힘",
     "sewer_rat, field_rat, rat_king": "색 교체, 뒤집힌 죽음 프레임 추가. 쥐왕은 몸을 불리고 왕관을 그린 뒤 2배 확대",
     "horned_rabbit": "색 교체, 뿔과 죽는 동작 추가",
     "stray_dog": "색 교체",
@@ -53,6 +53,7 @@ def main():
             f"조각 {len(lpc)}개의 파일별 작가, 라이선스, 원본 주소는 `public/assets/lpc_credits.json`에 있다.", "", ", ".join(names), "",
             "## 소리", "", "모두 CC0라 표기 의무는 없지만 고마움을 적는다.", "", "| 자료 | 만든 사람 |", "|---|---|"]
     out += [f"| [{p['title']}]({p['url']}) | {p['authors']} |" for p in sound]
+    out += ["", "## 글꼴", "", "[Galmuri11](https://github.com/quiple/galmuri), Lee Minseo. SIL Open Font License 1.1"]
     out += ["", "## 고친 내용", "", "| 파일 | 고친 것 |", "|---|---|", *(f"| {k} | {v} |" for k, v in CHANGES.items()), ""]
     (ROOT / "CREDITS.md").write_text("\n".join(out))
     keep = ("title", "url", "authors", "license", "detail")

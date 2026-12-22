@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아스테리아</title>
+<meta name="claude:search" content="아스테리아. 브라우저에서 하는 탑다운 도트 액션 RPG. 가상현실 게임 속 도시 린데를 걸어 다니며 허수아비를 치고 하수도 쥐와 싸우고 마을 사람들과 이야기한다. 터치 스틱과 버튼, 키보드로 조작한다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="아스테리아">
+<meta name="theme-color" content="#0b1626">
+</head>
+<body>
+<div id="game"></div>
+<div id="fade"></div>
+
+<section id="hud" hidden>
+  <div id="vital" class="glass">
+    <div class="who"><b id="lv"></b><span id="nick"></span></div>
+    <div class="bar hp"><i></i><em></em></div>
+    <div class="bar mp"><i></i><em></em></div>
+    <div class="bar xp"><i></i></div>
+  </div>
+  <div id="clock" class="glass"><b id="real"></b><span id="phase"></span></div>
+  <button id="open" class="glass" type="button">상태창</button>
+  <ol id="log" aria-live="polite"></ol>
+  <div id="stickzone"></div>
+  <div id="stick"><i></i></div>
+  <div id="pads">
+    <button id="talk" type="button" hidden>대화</button>
+    <button id="roll" type="button"><canvas></canvas><span>구르기</span></button>
+    <button id="attack" type="button"><canvas></canvas><span>공격</span></button>
+  </div>
+</section>
+<div id="bark" hidden></div>
+
+<section id="dialog" hidden><div class="box"><b></b><p></p><i></i></div></section>
+
+<section id="status" hidden>
+  <div class="win" role="dialog" aria-label="상태창">
+    <header><h2>[ 상태창 ]</h2><button id="close" type="button" aria-label="닫기">닫기</button></header>
+    <nav>
+      <button type="button" data-tab="stat" aria-pressed="true">상태</button><button type="button" data-tab="skill">스킬</button><button type="button" data-tab="title">칭호</button><button type="button" data-tab="gear">장비</button><button type="button" data-tab="opt">설정</button>
+    </nav>
+    <div id="page"></div>
+  </div>
+</section>
+
+<section id="title">
+  <div class="mast"><h1>아스테리아</h1><p>오스윈 남작령</p></div>
+  <div id="menu"><button id="resume" type="button" hidden>이어하기</button><button id="fresh" type="button">새로 시작</button></div>
+  <form id="make" hidden autocomplete="off">
+    <div id="looks"></div>
+    <label for="name">닉네임</label>
+    <input id="name" maxlength="10" placeholder="열 글자까지" enterkeyhint="done">
+    <div class="row"><button id="back" type="button">뒤로</button><button id="go" type="submit">접속하기</button></div>
+  </form>
+  <p id="load">불러오는 중</p>
+</section>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
