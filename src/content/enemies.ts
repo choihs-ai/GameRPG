@@ -1,17 +1,70 @@
-/** SPEC 10-3, 13장. 거리는 타일, 시간은 초 */
+/** 덤비는 방식 하나. 예고(windup) 뒤에 판정(strike). 거리는 타일, 시간은 초 (SPEC 10-3) */
+export interface Act {
+  windup: number; strike: number;
+  /** 몸을 던지는 거리 */
+  lunge: number;
+  /** 이빨이 닿는 거리. 부채꼴과 원에서는 반지름 */
+  reach: number;
+  shape: 'lane' | 'fan' | 'ring' | 'shot';
+  mult: number;
+}
 export interface EnemyKind {
-  name: string; sheet: string; level: [number, number]; hp: number; damage: number; exp: number;
+  name: string; sheet: string;
+  /** 사람 몸을 쓰는 몬스터. LPC 시트에서 그린다 */
+  lpc?: boolean;
+  level: [number, number]; hp: number; damage: number; exp: number; gold: [number, number];
+  loot?: [item: string, chance: number];
   speed: number; walk: number; radius: number; sight: number; leash: number;
-  windup: number; strike: number; lunge: number; reach: number; rest: [number, number];
+  act: Act; rest: [number, number];
   /** 넉백 배수. 소형 1, 중형 0.4, 대형과 보스 0 */
   light: number;
+  /** 하나가 덤비면 근처 무리가 다 덤빈다 */
+  pack?: boolean;
+  /** 숨어 있다가 가까이 오면 튀어나온다 */
+  hides?: boolean;
+  boss?: boolean;
   sound: { attack: string; hurt: string; die: string };
 }
+const bite = (windup: number, lunge: number, reach: number, strike = 0.2): Act => ({ windup, strike, lunge, reach, shape: 'lane', mult: 1 });
+
+/** SPEC 13장. 골드와 재료는 14장의 하루 수입에 맞춘 가안 */
 export const ENEMIES: Record<string, EnemyKind> = {
   sewer_rat: {
-    name: '하수도 쥐', sheet: 'sewer_rat', level: [1, 3], hp: 30, damage: 9, exp: 7,
-    speed: 3.3, walk: 1.1, radius: 0.42, sight: 5.5, leash: 11,
-    windup: 0.45, strike: 0.2, lunge: 1.7, reach: 0.62, rest: [0.7, 1.4], light: 1,
+    name: '하수도 쥐', sheet: 'sewer_rat', level: [1, 3], hp: 30, damage: 9, exp: 7, gold: [4, 9], loot: ['쥐 꼬리', 0.4],
+    speed: 3.3, walk: 1.1, radius: 0.42, sight: 5.5, leash: 11, act: bite(0.45, 1.7, 0.62), rest: [0.7, 1.4], light: 1,
     sound: { attack: 'rat_attack', hurt: 'rat_hurt', die: 'rat_die' },
   },
+  horned_rabbit: {
+    name: '뿔토끼', sheet: 'horned_rabbit', level: [3, 5], hp: 60, damage: 15, exp: 6, gold: [40, 64], loot: ['토끼 뿔', 0.5],
+    speed: 3.6, walk: 1.3, radius: 0.36, sight: 4.6, leash: 12, act: bite(0.5, 3.6, 0.55, 0.36), rest: [1, 1.9], light: 1,
+    sound: { attack: 'rabbit_hurt', hurt: 'rabbit_hurt', die: 'rabbit_die' },
+  },
+  field_rat: {
+    name: '밭쥐', sheet: 'field_rat', level: [3, 6], hp: 45, damage: 12, exp: 5, gold: [34, 54], loot: ['밭쥐 꼬리', 0.6],
+    speed: 3.7, walk: 1.2, radius: 0.42, sight: 2.6, leash: 9, act: bite(0.45, 1.9, 0.62), rest: [0.6, 1.2], light: 1, hides: true,
+    sound: { attack: 'rat_attack', hurt: 'rat_hurt', die: 'rat_die' },
+  },
+  stray_dog: {
+    name: '들개', sheet: 'stray_dog', level: [5, 8], hp: 90, damage: 15, exp: 6, gold: [70, 110], loot: ['들개 가죽', 0.45],
+    speed: 4.1, walk: 1.4, radius: 0.46, sight: 6.2, leash: 14, act: bite(0.45, 2.2, 0.66), rest: [0.8, 1.6], light: 0.4, pack: true,
+    sound: { attack: 'dog_bark', hurt: 'dog_hurt', die: 'dog_hurt' },
+  },
+  scarecrow: {
+    name: '허수아비 도깨비', sheet: 'scarecrow', lpc: true, level: [7, 10], hp: 160, damage: 22, exp: 9, gold: [130, 190], loot: ['타다 만 짚', 0.5],
+    speed: 2.6, walk: 1.1, radius: 0.36, sight: 7.5, leash: 12, act: { windup: 0.6, strike: 0.25, lunge: 0, reach: 6.5, shape: 'shot', mult: 1 }, rest: [1.3, 2.2], light: 0.4,
+    sound: { attack: 'scarecrow_laugh', hurt: 'hit_dummy', die: 'scarecrow_die' },
+  },
+  black_boar: {
+    name: '검은 갈기 멧돼지', sheet: 'black_boar', level: [10, 10], hp: 4800, damage: 42, exp: 60, gold: [1500, 1500], loot: ['멧돼지 엄니', 1],
+    speed: 3, walk: 1.2, radius: 0.95, sight: 7, leash: 15, act: { windup: 0.6, strike: 0.2, lunge: 0.5, reach: 2.5, shape: 'fan', mult: 0.8 }, rest: [0.9, 1.4], light: 0, boss: true,
+    sound: { attack: 'boar_grunt', hurt: 'boar_grunt', die: 'boar_die' },
+  },
+};
+
+/** 멧돼지의 큰 기술. 돌진은 세 번 이어지고 끝나면 땅에 박힌다 (12장 ②) */
+export const BOAR = {
+  charge: [0.9, 0.55, 0.55].map((windup): Act => ({ windup, strike: 0.75, lunge: 8.5, reach: 1.15, shape: 'lane', mult: 1.2 })),
+  stomp: { windup: 1.1, strike: 0.2, lunge: 0, reach: 3.4, shape: 'ring', mult: 1 } as Act,
+  /** 박혀 있는 시간. 만묘농이 간 땅이면 더 깊이 박힌다 */
+  stuck: 2, stuckInSoil: 4,
 };

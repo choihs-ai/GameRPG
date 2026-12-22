@@ -5,15 +5,16 @@ const wall = (from: number, to: number, y: number) =>
   Array.from({ length: to - from }, (_, i) => p('city_wall', from + i + 0.5, y));
 
 /** SPEC 12장 ① 린데. 북쪽이 위다 */
-export const linde: Area = {
-  name: '린데', w: 60, h: 45, base: 'grass',
+export const linde: Omit<Area, 'name' | 'w' | 'h' | 'base'> = {
+  regions: [{ name: '린데', x: 0, y: 0, w: 60, h: 45 }],
+  sideWalls: [[0, 3, 45], [59, 3, 45]],
   layers: [
     ['meadow', [41, 11, 3, 4], [54, 4, 4, 4], [2, 27, 4, 4], [22, 37, 5, 4], [55, 15, 4, 4], [12, 5, 4, 3]],
     ['path', [37, 33, 20, 8]],
     ['path_dark', [3, 37, 14, 4], [4, 4, 9, 6]],
     ['cobble_worn', [44, 6, 10, 7]],
     ['stones',
-      [22, 20, 17, 10], [28, 15, 5, 30], [3, 23, 54, 3], [22, 14, 17, 4],
+      [22, 20, 17, 10], [28, 15, 5, 34], [3, 23, 54, 3], [22, 14, 17, 4],
       [21, 9, 3, 13], [10, 9, 13, 3], [38, 8, 3, 14], [38, 8, 7, 3],
       [4, 34, 25, 3], [32, 35, 6, 3]],
   ],

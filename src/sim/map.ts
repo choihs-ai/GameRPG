@@ -12,7 +12,8 @@ export interface Prop {
   cell?: [number, number];
   /** 앞뒤 순서를 y 대신 이 값으로 정한다 */
   sort?: number;
-  flip?: boolean;
+  /** 자라는 단계처럼 옆으로 이어 붙인 그림 가운데 몇 번째인지 */
+  frame?: number;
 }
 export interface Layer { ground: string; cells: Set<number> }
 export interface Area {
@@ -21,6 +22,19 @@ export interface Area {
   props: Prop[];
   fences: { name: string; path: [number, number][] }[];
   solids: Rect[];
+  /** 이름이 뜨는 구역 */
+  regions: (Rect & { name: string })[];
+  /** 옆에서 본 성벽. x 줄을 y0 부터 y1 까지 돌길 모양으로 세운다 */
+  sideWalls: [x: number, y0: number, y1: number][];
+}
+
+/** 구역들을 한 좌표계에 이어 붙인다. 경계에서 불러오기가 없게 하려는 것 (2-4) */
+export function join(name: string, w: number, h: number, base: string, ...parts: Omit<Area, 'name' | 'w' | 'h' | 'base'>[]): Area {
+  return {
+    name, w, h, base,
+    layers: parts.flatMap((a) => a.layers), props: parts.flatMap((a) => a.props), fences: parts.flatMap((a) => a.fences),
+    solids: parts.flatMap((a) => a.solids), regions: parts.flatMap((a) => a.regions), sideWalls: parts.flatMap((a) => a.sideWalls),
+  };
 }
 
 /** 발치 크기 [너비, 깊이]. 여기 없으면 그림 너비의 80% 에 깊이 0.5 */
@@ -30,37 +44,45 @@ const FOOT: Record<string, [number, number]> = {
   fountain_1: [2, 1.5], well: [1.8, 1.1], stall_green: [2.1, 1.7], stall_orange: [2.1, 1.7], junk_heap: [3.6, 1.5], steps: [2.5, 1.7],
   bench: [1.9, 0.5], table: [1.9, 1], tower: [2, 1.6], cart: [1.8, 0.8], barrow: [2.4, 0.8], sewer_gate: [2, 0.6], sewer_open: [2, 0.6],
   campfire_1: [0.8, 0.5], hedge: [2, 0.6], bush_a: [1.5, 0.7], bush_b: [1.5, 0.7], logs: [1.8, 0.8], city_wall: [1, 3.6],
+  scarecrow: [0.4, 0.3], hives: [3.4, 0.8], hay_round: [1.4, 1], haystack: [1.6, 0.9], hay_pile: [1.6, 0.8], hay_bales: [2.7, 0.9], hay_cart: [2.4, 0.8], plough: [2.8, 0.5], outhouse: [1.5, 1.2], stump: [0.6, 0.4],
 };
 /** 밟고 지나가는 것 */
-const FLAT = /^(flowers|weeds|poppies|scrap|lily|lantern|torch|banner|laundry|saws|wheel_broken|statue_broken|sunflower|dummy)/;
+const FLAT = /^(flowers|weeds|poppies|scrap|lily|lantern|torch|banner|laundry|saws|wheel_broken|statue_broken|sunflower|dummy|crop|sprout|reeds)/;
 const BUILDING = /^(manor|guild|inn|bookstore|house|barracks|exchange|shop|farm|shed|windmill|barn)/;
 
 const STONE = /^(cobble|stones)/;
+/** 들어가면 다리가 가려지는 키 큰 풀 */
+const TALL = /^(wheat|tallgrass)/;
+const WATER = /water/;
+/** 괭이가 들어가는 땅 */
+const LOOSE = /^(grass|meadow|field_grass|field_meadow|soil|field_soil)$/;
 const BUCKET = 4;
 
 export class GameMap {
   readonly layers: Layer[];
   readonly props: Prop[];
   readonly solids: Rect[];
-  private stone: Uint8Array;
+  /** 칸마다 맨 위에 깔린 바닥. 0 은 기본 바닥 */
+  private top: Uint8Array;
   private grid = new Map<number, Rect[]>();
 
   constructor(readonly area: Area, readonly tiles: TileSet) {
     const { w, h } = area;
-    this.stone = new Uint8Array(w * h);
-    this.layers = area.layers.map(([ground, ...rects]) => {
+    this.top = new Uint8Array(w * h);
+    this.layers = area.layers.map(([ground, ...rects], n) => {
       if (!tiles.ground[ground]) throw new Error(`없는 바닥: ${ground}`);
       const cells = new Set<number>();
       for (const [rx, ry, rw, rh] of rects)
         for (let y = Math.max(0, ry); y < Math.min(h, ry + rh); y++)
           for (let x = Math.max(0, rx); x < Math.min(w, rx + rw); x++) cells.add(y * w + x);
-      for (const c of cells) this.stone[c] = STONE.test(ground) ? 1 : 0;
+      for (const c of cells) this.top[c] = n + 1;
       return { ground, cells };
     });
 
     this.props = [...area.props];
     this.solids = [...area.solids];
     for (const f of area.fences) this.fence(f.name, f.path);
+    this.water();
     for (const p of area.props) {
       const def = tiles.props[p.name];
       if (!def) throw new Error(`없는 소품: ${p.name}`);
@@ -101,10 +123,29 @@ export class GameMap {
     }
   }
 
-  isStone(x: number, y: number) {
-    const { w, h } = this.area;
-    return this.stone[clamp(Math.floor(y), 0, h - 1) * w + clamp(Math.floor(x), 0, w - 1)] === 1;
+  /** 물 칸을 가로로 이어 벽으로 만든다. 둑이 그려진 가장자리는 조금 밟을 수 있다 */
+  private water() {
+    const { w, h } = this.area, wet = (x: number, y: number) => x < 0 || y < 0 || x >= w || y >= h || WATER.test(this.groundAt(x, y));
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        if (!wet(x, y) || (x > 0 && wet(x - 1, y))) continue;
+        let to = x;
+        while (to < w && wet(to, y)) to++;
+        // 위아래가 뭍인 칸은 그만큼 얇다
+        const up = wet(x, y - 1) && wet(to - 1, y - 1) ? 0 : 0.4, down = wet(x, y + 1) && wet(to - 1, y + 1) ? 0 : 0.35;
+        this.solids.push({ x: x + 0.2, y: y + up, w: to - x - 0.4, h: 1 - up - down });
+      }
   }
+
+  groundAt(x: number, y: number) {
+    const { w, h, base } = this.area, n = this.top[clamp(Math.floor(y), 0, h - 1) * w + clamp(Math.floor(x), 0, w - 1)];
+    return n ? this.layers[n - 1].ground : base;
+  }
+  isStone(x: number, y: number) { return STONE.test(this.groundAt(x, y)); }
+  isTall(x: number, y: number) { return TALL.test(this.groundAt(x, y)); }
+  /** 갈 수 있는 땅인지 */
+  isLoose(x: number, y: number) { return LOOSE.test(this.groundAt(x, y)) && !this.blocked(x, y, 0.3); }
+  regionAt(x: number, y: number) { return this.area.regions.find((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)?.name ?? ''; }
 
   private near(x: number, y: number) {
     return this.grid.get(Math.floor(y / BUCKET) * 1000 + Math.floor(x / BUCKET)) ?? [];

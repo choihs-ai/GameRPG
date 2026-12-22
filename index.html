@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>아스테리아</title>
-<meta name="claude:search" content="아스테리아. 브라우저에서 하는 탑다운 도트 액션 RPG. 가상현실 게임 속 도시 린데를 걸어 다니며 허수아비를 치고 하수도 쥐와 싸우고 마을 사람들과 이야기한다. 터치 스틱과 버튼, 키보드로 조작한다.">
+<meta name="claude:search" content="아스테리아. 브라우저에서 하는 탑다운 도트 액션 RPG. 가상현실 게임 속 도시 린데를 걸어 다니며 허수아비를 치고 하수도 쥐와 싸우고 마을 사람들과 이야기한다. 보리목 들녘에서 토끼와 들개를 사냥하고 밭을 갈고, 접속을 마치면 휴대폰과 장부로 하루를 정산한다. 터치 스틱과 버튼, 키보드로 조작한다.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,31 +17,39 @@
 
 <section id="hud" hidden>
   <div id="vital" class="glass">
-    <div class="who"><b id="lv"></b><span id="nick"></span></div>
+    <div class="who"><b id="lv"></b><span id="nick"></span><span id="gold"></span></div>
     <div class="bar hp"><i></i><em></em></div>
     <div class="bar mp"><i></i><em></em></div>
     <div class="bar xp"><i></i></div>
   </div>
+  <ul id="state"></ul>
+  <canvas id="map" class="glass" aria-hidden="true"></canvas>
+  <div id="boss" hidden><b></b><div class="bar hp"><i></i></div></div>
   <div id="clock" class="glass"><b id="real"></b><span id="phase"></span></div>
   <button id="open" class="glass" type="button">상태창</button>
   <ol id="log" aria-live="polite"></ol>
+  <p id="region"></p>
   <div id="stickzone"></div>
   <div id="stick"><i></i></div>
   <div id="pads">
     <button id="talk" type="button" hidden>대화</button>
+    <button id="till" type="button" hidden><canvas></canvas><span id="till-label">밭갈이</span></button>
     <button id="roll" type="button"><canvas></canvas><span>구르기</span></button>
-    <button id="attack" type="button"><canvas></canvas><span>공격</span></button>
+    <button id="attack" type="button"><canvas></canvas><span id="attack-label">공격</span></button>
   </div>
 </section>
+<div id="notice" hidden><span></span></div>
 <div id="bark" hidden></div>
 
-<section id="dialog" hidden><div class="box"><b></b><p></p><i></i></div></section>
+<section id="dialog" hidden><div class="box"><b id="who"></b><p id="line"></p><div class="choices"></div><i></i></div></section>
+
+<section id="settle" hidden></section>
 
 <section id="status" hidden>
   <div class="win" role="dialog" aria-label="상태창">
     <header><h2>[ 상태창 ]</h2><button id="close" type="button" aria-label="닫기">닫기</button></header>
     <nav>
-      <button type="button" data-tab="stat" aria-pressed="true">상태</button><button type="button" data-tab="skill">스킬</button><button type="button" data-tab="title">칭호</button><button type="button" data-tab="gear">장비</button><button type="button" data-tab="opt">설정</button>
+      <button type="button" data-tab="stat" aria-pressed="true">상태</button><button type="button" data-tab="skill">스킬</button><button type="button" data-tab="title">칭호</button><button type="button" data-tab="bag">가방</button><button type="button" data-tab="gear">장비</button><button type="button" data-tab="opt">설정</button>
     </nav>
     <div id="page"></div>
   </div>
@@ -49,12 +57,18 @@
 
 <section id="title">
   <div class="mast"><h1>아스테리아</h1><p>오스윈 남작령</p></div>
-  <div id="menu"><button id="resume" type="button" hidden>이어하기</button><button id="fresh" type="button">새로 시작</button></div>
+  <div id="menu"><button id="resume" type="button" hidden>이어하기</button><button id="fresh" type="button">새로 시작</button><button id="restore" type="button" class="plain">백업 코드로 불러오기</button><p id="home" hidden></p></div>
+  <div id="paste" hidden>
+    <label for="codein">백업 코드</label>
+    <textarea id="codein" rows="4" placeholder="AST로 시작하는 글자를 붙여 넣는다" autocomplete="off" spellcheck="false"></textarea>
+    <p id="codebad"></p>
+    <div class="row"><button id="unpaste" type="button" class="off">뒤로</button><button id="load-code" type="button">불러오기</button></div>
+  </div>
   <div id="make" hidden>
     <div id="looks"></div>
     <label for="name">닉네임</label>
     <input id="name" maxlength="10" placeholder="열 글자까지" enterkeyhint="done" autocomplete="off">
-    <div class="row"><button id="back" type="button">뒤로</button><button id="go" type="button">접속하기</button></div>
+    <div class="row"><button id="back" type="button" class="off">뒤로</button><button id="go" type="button">접속하기</button></div>
   </div>
   <p id="load">불러오는 중</p>
 </section>

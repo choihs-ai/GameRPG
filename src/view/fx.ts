@@ -115,9 +115,25 @@ export class Fx {
       this.add(this.dot, x + (Math.random() - 0.5) * 34, y + (Math.random() - 0.5) * 12, { vz: 40 + Math.random() * 90, life: 0.6 + Math.random() * 0.7, tint: [0x9fe3ff, 0xffffff, 0x5fb8f0][i % 3], size: 1 + (i % 3), fade: true, high: true });
   }
 
-  number(x: number, y: number, value: number, kind: 'deal' | 'crit' | 'hurt') {
-    const color = kind === 'hurt' ? '#ff6b5a' : kind === 'crit' ? '#ffd23f' : '#ffffff';
-    const s = new Sprite(textTexture(String(value), color, '#1a1420', true));
+  /** 괭이 끝에서 튀는 흙덩이 */
+  dig(x: number, y: number, good: boolean) {
+    for (let i = 0, n = good ? 12 : 7; i < n; i++)
+      this.add(this.dot, x + (Math.random() - 0.5) * 12, y, {
+        z: 2, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 24, vz: 50 + Math.random() * (good ? 90 : 50), g: 300, drag: 1.5, floor: true, fade: true,
+        life: 0.4 + Math.random() * 0.3, tint: [0x6b4226, 0x8a5a34, 0x4f2f1b][i % 3], size: 2 + (i % 2),
+      });
+  }
+  /** 이삭이 흔들려 날리는 지푸라기 */
+  straw(x: number, y: number, count: number) {
+    for (let i = 0; i < count; i++)
+      this.add(this.dot, x + (Math.random() - 0.5) * 18, y, { z: 8 + Math.random() * 8, vx: (Math.random() - 0.5) * 70, vy: (Math.random() - 0.5) * 26, vz: 30 + Math.random() * 60, g: 150, drag: 2.5, floor: true, fade: true, life: 0.5 + Math.random() * 0.4, tint: [0xe6c65c, 0xc99a36, 0xf4e08e][i % 3], size: 2 });
+  }
+  /** 날아가는 불에서 떨어지는 불티 */
+  ember(x: number, y: number) { this.add(this.dot, x + (Math.random() - 0.5) * 6, y + (Math.random() - 0.5) * 6, { vz: 18, life: 0.3, tint: Math.random() < 0.5 ? 0xffb03a : 0xff6a2a, size: 2, fade: true, high: true }); }
+
+  number(x: number, y: number, value: number, kind: 'deal' | 'crit' | 'hurt' | 'heal' | 'gold') {
+    const color = { hurt: '#ff6b5a', crit: '#ffd23f', deal: '#ffffff', heal: '#8dea7a', gold: '#ffe27a' }[kind];
+    const s = new Sprite(textTexture(kind === 'gold' ? `+${value}G` : String(value), color, '#1a1420', true));
     s.anchor.set(0.5, 1);
     s.scale.set(this.textScale * 1.5); s.position.set(x, y);
     this.high.addChild(s);

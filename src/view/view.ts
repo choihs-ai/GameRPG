@@ -1,15 +1,18 @@
 import 'pixi.js/unsafe-eval';
-import { Application, Container, Graphics, Sprite, Texture, type WebGLRenderer } from 'pixi.js';
+import { Application, Container, Graphics, ImageSource, Sprite, Texture, type WebGLRenderer } from 'pixi.js';
+import { STRIP_LEN } from '../content/borimok';
+import { ENEMIES } from '../content/enemies';
 import { clamp, DIR_X, DIR_Y, DOWN, lerp } from '../core/math';
 import { loadSheet, type Sheet } from '../core/assets';
 import type { SimEvent } from '../sim/events';
-import type { Enemy } from '../sim/enemy';
+import type { Enemy, Shot } from '../sim/enemy';
 import type { Npc } from '../sim/npc';
 import { CHARGED, CHARGE_TIME, COMBO, ROLL } from '../sim/player';
 import type { World } from '../sim/world';
 import { Actor, type WeaponSheets } from './actor';
 import { Fx } from './fx';
 import { Ground } from './ground';
+import { Soil } from './soil';
 import { textTexture } from './text';
 import type { LpcFile, MonsterFile } from './types';
 
@@ -28,7 +31,19 @@ function lightAt(h: number) {
   return mix(16) | mix(8) | mix(0);
 }
 
-interface EnemyArt { view: Container; body: Sprite; bar: Graphics; label: Sprite; shadow: Sprite }
+/** 사람 몸을 쓰는 허수아비의 동작 길이를 몬스터 표처럼 */
+const SCARECROW: MonsterFile[string] = { name: '', w: 64, h: 64, foot: 62, anims: { idle: { row: 0, frames: 2, dirs: 4 }, walk: { row: 0, frames: 8, dirs: 4 }, attack: { row: 0, frames: 6, dirs: 4 }, die: { row: 0, frames: 6, dirs: 1 } } };
+
+/** 바닥 그림에서 한 줌 떼어 위쪽을 들쭉날쭉하게 자른다 */
+function tuft(sheet: CanvasImageSource, gx: number, gy: number) {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!;
+  c.width = 30; c.height = 17;
+  g.drawImage(sheet, gx + 33, gy + 96, 30, 17, 0, 0, 30, 17);
+  for (let x = 0; x < 30; x++) { const edge = Math.abs(x - 14.5) / 14.5; g.clearRect(x, 0, 1, Math.round(((x * 7) % 5) + 1 + edge ** 3 * 9)); }
+  return new Texture({ source: new ImageSource({ resource: c, scaleMode: 'nearest' }) });
+}
+
+interface EnemyArt { view: Container; body: Sprite; bar: Graphics; label: Sprite; shadow: Sprite; age: number; doll?: Actor }
 
 export class View {
   readonly app = new Application();
@@ -47,6 +62,14 @@ export class View {
   private lamps = new Container();
   private dark = new Sprite(Texture.WHITE);
   private ground!: Ground;
+  private soil!: Soil;
+  private mills: { s: Sprite; frames: Texture[]; at: number }[] = [];
+  /** 키 큰 풀에 들어가면 다리를 가리는 풀포기 */
+  private tufts = new Map<string, Texture>();
+  private tuftOf = new Map<unknown, Sprite>();
+  private bolts = new Map<Shot, Container>();
+  private gauge = new Graphics();
+  private post!: Texture;
   private props: { s: Sprite; x0: number; x1: number; y0: number; y1: number }[] = [];
   private fountain?: { s: Sprite; frames: Texture[] };
   private hero!: Actor;
@@ -61,6 +84,7 @@ export class View {
   private time = 0;
   private monsterSheets = new Map<string, Sheet>();
   private weapons = new Map<string, WeaponSheets>();
+  private hoe!: WeaponSheets;
 
   constructor(private sim: World, private lpc: LpcFile, private monsters: MonsterFile) {}
 
@@ -71,17 +95,21 @@ export class View {
     host.appendChild(this.app.canvas);
     this.decals.addChild(this.shadows, this.warn, this.fx.low);
     this.dark.blendMode = 'multiply';
-    this.above.addChild(this.fx.high, this.tags);
+    this.above.addChild(this.fx.high, this.gauge, this.tags);
     this.app.stage.addChild(this.world, this.dark, this.lamps, this.above);
     const { area, tiles, props } = this.sim.map;
     const ground = await loadSheet('tiles/ground.png');
     this.ground = new Ground(this.sim.map, ground.image);
-    this.world.addChild(this.ground.view, this.decals, this.actors);
     const sheets = { town: await loadSheet('tiles/town.png'), field: await loadSheet('tiles/field.png') };
+    this.soil = new Soil(this.sim, ground, sheets.field, this.actors);
+    this.world.addChild(this.ground.view, this.soil.view, this.decals, this.actors);
+    for (const name of ['wheat', 'tallgrass']) this.tufts.set(name, tuft(ground.image, ...tiles.ground[name]));
+    const doll = tiles.props.scarecrow;
+    this.post = sheets.town.get(doll.x, doll.y, doll.w, doll.h);
 
     // 동서 성벽은 위에서 본 돌길 모양으로 세운다
     const wall = tiles.props.city_wall;
-    for (let y = 3; y < area.h; y++) for (const x of [0, area.w - 1]) {
+    for (const [x, y0, y1] of area.sideWalls) for (let y = y0; y < y1; y++) {
       const s = new Sprite(sheets.town.get(wall.x, wall.y + 32, 32, 32));
       s.position.set(x * T, y * T); s.tint = 0xd8d2cc; s.zIndex = 0;
       this.actors.addChild(s);
@@ -89,12 +117,19 @@ export class View {
     }
     for (const p of props) {
       const d = tiles.props[p.name], w = p.cell ? 32 : d.w, h = p.cell ? 32 : d.h;
-      const s = new Sprite(sheets[d.sheet].get(d.x + (p.cell ? p.cell[0] * 32 : 0), d.y + (p.cell ? p.cell[1] * 32 : 0), w, h));
+      const s = new Sprite(sheets[d.sheet].get(d.x + (p.cell ? p.cell[0] : p.frame ?? 0) * 32, d.y + (p.cell ? p.cell[1] * 32 : 0), w, h));
       s.position.set(Math.round(p.x * T - w / 2), Math.round(p.y * T - h));
       s.zIndex = (p.sort ?? p.y) * T;
       this.actors.addChild(s);
       this.props.push({ s, x0: s.x, x1: s.x + w, y0: s.y, y1: s.y + h });
       if (p.name === 'fountain_1') this.fountain = { s, frames: [1, 2, 3].map((n) => { const f = tiles.props[`fountain_${n}`]; return sheets.town.get(f.x, f.y, f.w, f.h); }) };
+      if (p.name === 'windmill') {
+        const b = tiles.props.mill_blade, frames = Array.from({ length: b.frames! }, (_, i) => sheets.field.get(b.x + i * b.w, b.y, b.w, b.h)), blade = new Sprite(frames[0]);
+        blade.position.set(s.x - 5, s.y + 8); blade.zIndex = s.zIndex + 1;
+        this.actors.addChild(blade);
+        this.mills.push({ s: blade, frames, at: p.x % 8 });
+        this.props.push({ s: blade, x0: blade.x, x1: blade.x + b.w, y0: blade.y, y1: blade.y + b.h });
+      }
       if (/^(lamp|lantern)/.test(p.name)) {
         const l = new Sprite(this.fx.glow);
         l.anchor.set(0.5); l.blendMode = 'add'; l.position.set(p.x * T, p.y * T - 14);
@@ -102,7 +137,7 @@ export class View {
       }
     }
     // 창문에서 새는 불빛
-    for (const p of props) if (/^(inn|guild|manor|house|bookstore|shop|barracks|exchange)/.test(p.name)) {
+    for (const p of props) if (/^(inn|guild|manor|house|bookstore|shop|barracks|exchange|farm_)/.test(p.name)) {
       const l = new Sprite(this.fx.glow);
       l.anchor.set(0.5); l.blendMode = 'add'; l.position.set(p.x * T, p.y * T - 24); l.scale.set(1.6, 0.8);
       this.lamps.addChild(l);
@@ -124,7 +159,8 @@ export class View {
       this.actors.addChild(a.view);
       this.npcs.set(n, { a, shadow: this.addShadow(), tag });
     }));
-    for (const id of new Set(this.sim.enemies.map((e) => e.kind.sheet))) this.monsterSheets.set(id, await loadSheet(`monsters/${id}.png`));
+    await Promise.all(Object.values(ENEMIES).map(async ({ sheet, lpc }) => { this.monsterSheets.set(sheet, await loadSheet(`${lpc ? 'chars' : 'monsters'}/${sheet}.png`)); }));
+    this.hoe = await this.weapon('hoe');
     this.heroShadow = this.addShadow();
     await this.dress();
     this.resize();
@@ -161,6 +197,8 @@ export class View {
     this.dark.width = this.width; this.dark.height = this.height;
     this.fx.textScale = Math.max(1, this.scale - 1) / this.scale;
   }
+  /** 불러오거나 하루가 지나 밭이 통째로 바뀌었을 때 */
+  refresh() { this.soil.refresh(); }
   /** 카메라를 주인공에게 바로 붙인다 */
   snap() { const p = this.sim.player; this.cam = { x: p.x, y: p.y - 0.7, lx: 0, ly: 0 }; }
 
@@ -169,6 +207,11 @@ export class View {
     switch (e.t) {
       case 'hit': fx.hit(e.x * T, e.y * T - (e.what === 'straw' ? 30 : 14), e.angle, e.heavy, e.what === 'straw'); break;
       case 'number': fx.number(e.x * T, e.y * T - (e.kind === 'hurt' ? 50 : 30), e.value, e.kind); break;
+      case 'gold': fx.number(e.x * T, e.y * T - 34, e.value, 'gold'); break;
+      case 'dig': fx.dig(e.x * T, e.y * T, e.good); break;
+      case 'straw': fx.straw(e.x * T, e.y * T, e.count); break;
+      case 'soil': this.soil.refresh(e.x, e.y); break;
+      case 'dress': void this.dress(); break;
       case 'shake': this.shake = Math.max(this.shake, e.power); this.shakeT = 0; break;
       case 'dust': fx.dust(e.x * T, e.y * T, e.angle, e.count, this.sim.map.isStone(e.x, e.y) ? 0xb9b3ab : 0xcdb58a); break;
       case 'justDodge': fx.ring(e.x * T, e.y * T - 20, 0x9fe3ff, 18, 130); break;
@@ -186,7 +229,10 @@ export class View {
     this.shadows.visible = true;
     this.drawHero(ix, iy, still);
     this.drawNpcs(alpha);
-    this.drawEnemies(alpha, still);
+    this.drawEnemies(alpha, still, dt);
+    this.drawShots(alpha);
+    this.drawField();
+    for (const [k, s] of this.tuftOf) if (k instanceof Object && 'type' in k && !this.foes.has(k as Enemy)) { s.destroy(); this.tuftOf.delete(k); }
     sim.dummies.forEach((d, i) => {
       const s = this.dummies[i], fresh = sim.newDummy, flash = d.sinceHit < 0.02;
       s.texture = this.dummyArt[`${fresh ? 'new' : 'old'}${flash ? 'White' : ''}`];
@@ -195,6 +241,7 @@ export class View {
       s.skew.x = Math.sin(d.angle) * swing * 0.06;
       s.x = d.x * T + (still && d.sinceHit < 0.02 ? (Math.floor(this.time * 60) % 2) * 2 - 1 : 0);
     });
+    for (const m of this.mills) m.s.texture = m.frames[Math.floor(this.time * 5 + m.at) % m.frames.length];
     if (this.fountain) this.fountain.s.texture = this.fountain.frames[Math.floor(this.time * 6) % 3];
     for (let i = this.ghosts.length - 1; i >= 0; i--) {
       const g = this.ghosts[i];
@@ -230,10 +277,21 @@ export class View {
       case 'roll': anim = 'roll'; frame = Math.min(5, Math.floor((p.t / ROLL.time) * 6)); armed = false; break;
       case 'dead': anim = 'hurt'; frame = Math.min(5, Math.floor(p.t / 0.13)); break;
       case 'talk': break;
+      case 'hoe': case 'till': {
+        // 내리친 순간부터 다시 들어 올릴 때까지. 0 이 다 든 자세고 5 가 땅에 박힌 자세다
+        const beat = p.state === 'till' ? 0.8 : Math.min(this.sim.farm.beat, 1.3), k = p.t / beat;
+        anim = 'thrust'; armed = true;
+        frame = p.t < 0.035 ? 3 : k < 0.24 ? 5 : Math.max(0, 4 - Math.floor(((k - 0.24) / 0.5) * 5));
+        break;
+      }
     }
-    if (p.safe > 0 && p.state !== 'dead') { white = white || p.safe > 0.52; if (Math.floor(this.time * 18) % 2) alpha = 0.55; }
+    const digging = p.state === 'hoe' || p.state === 'till';
+    if (digging !== (a.weapon === 'hoe')) { if (digging) a.setWeapon('hoe', this.hoe); else a.setWeapon(p.weapon.sheet, this.weapons.get(p.weapon.sheet)); }
+    if (p.safe > 0 && p.state !== 'dead') { white = white || this.sim.sinceHurt < 0.08; if (Math.floor(this.time * 18) % 2) alpha = 0.55; }
     a.pose(anim, frame, p.state === 'dead' ? DOWN : p.face, Math.round(x * T * this.scale) / this.scale, Math.round(y * T * this.scale) / this.scale, { white, alpha, armed });
     this.heroShadow.position.set(x * T, y * T - 2);
+    this.wade('hero', x, y, p.state !== 'dead', this.heroShadow);
+    this.beatGauge(x * T, y * T - 66);
     const trail = p.state === 'roll' && this.sim.slow > 0;
     if (trail && !still && (!this.ghosts.length || this.ghosts[this.ghosts.length - 1].t > 0.035)) {
       const c = a.ghost(); c.tint = 0x7fd0ff; this.actors.addChild(c); this.ghosts.push({ c, t: 0 });
@@ -242,6 +300,62 @@ export class View {
     this.swept = p.state === 'release' && p.struck;
   }
   private swept = false;
+
+  /** 키 큰 풀 속이면 다리를 풀로 덮고 그림자를 지운다 */
+  private wade(who: unknown, x: number, y: number, on: boolean, shadow: Sprite) {
+    const tex = on ? this.tufts.get(this.sim.map.groundAt(x, y - 0.1)) : undefined;
+    let s = this.tuftOf.get(who);
+    if (!s) {
+      if (!tex) return;
+      s = new Sprite(); s.anchor.set(0.5, 1);
+      this.actors.addChild(s); this.tuftOf.set(who, s);
+    }
+    s.visible = !!tex;
+    if (!tex) return;
+    s.texture = tex; shadow.visible = false;
+    s.position.set(Math.round(x * T), Math.round(y * T) + 3); s.zIndex = y * T + 0.5;
+  }
+
+  /** 괭이를 내리칠 때를 알려 주는 막대. 차오르다가 밝은 칸에 들어왔을 때 누른다 */
+  private beatGauge(x: number, y: number) {
+    const { farm, player } = this.sim, g = this.gauge.clear();
+    if (player.state !== 'hoe' || !farm.taught) return;
+    const w = 52, all = farm.beat + farm.window * 2, at = (t: number) => Math.round((clamp(t / all, 0, 1) * w)), z0 = at(farm.beat - farm.window), z1 = at(farm.beat + farm.window), now = at(farm.t), hot = now >= z0 && now <= z1;
+    const left = Math.round(x - w / 2), top = Math.round(y);
+    g.rect(left - 2, top - 2, w + 4, 9).fill(0x1a1420).rect(left, top, w, 5).fill(0x4a3a2c).rect(left + z0, top, z1 - z0, 5).fill(hot ? 0xfff2a8 : 0xc58a3a);
+    g.rect(left + Math.min(w - 2, now), top - 1, 2, 7).fill(0xffffff);
+    if (farm.last && player.t < 0.18) g.rect(left - 2, top - 2, w + 4, 9).stroke({ color: farm.last === 'good' ? 0xffe27a : farm.last === 'early' ? 0xff6b5a : 0x9a8a78, width: 1 });
+  }
+
+  /** 손이 닿는 이랑을 바닥에 표시한다 */
+  private drawField() {
+    const near = this.attract ? undefined : this.sim.near;
+    if (!near || near.what === 'talk') return;
+    const i = near.what === 'hoe' ? near.spot.i : near.i, s = this.sim.farm.strips[i], a = 0.55 + Math.sin(this.time * 5) * 0.2, color = near.what === 'reap' ? 0xffe27a : near.what === 'sow' ? 0x9fe38a : 0xffffff;
+    this.warn.rect(s.x * T + 1, s.y * T + 1, STRIP_LEN * T - 2, T - 2).stroke({ color, alpha: a, width: 1 });
+    if (near.what !== 'hoe') return;
+    // 어느 쪽으로 갈지 화살표로
+    const [x, y] = this.sim.farm.stand(near.spot), d = near.spot.dir;
+    for (const k of [0, 1]) { const ax = (x + d * (0.75 + k * 0.3)) * T, ay = (y - 0.16) * T; this.warn.poly([ax, ay - 4, ax + d * 5, ay, ax, ay + 4]).fill({ color, alpha: a }); }
+  }
+
+  private drawShots(alpha: number) {
+    for (const [s, c] of this.bolts) if (!this.sim.shots.includes(s)) { c.destroy({ children: true }); this.bolts.delete(s); }
+    for (const s of this.sim.shots) {
+      let c = this.bolts.get(s);
+      if (!c) {
+        c = new Container();
+        const glow = new Sprite(this.fx.glow);
+        glow.anchor.set(0.5); glow.blendMode = 'add'; glow.scale.set(0.55);
+        const ball = new Graphics().circle(0, 0, 4).fill(0xff7a2a).circle(0, 0, 2).fill(0xfff0a8);
+        c.addChild(glow, ball);
+        this.above.addChildAt(c, 0); this.bolts.set(s, c);
+      }
+      const x = lerp(s.px, s.x, alpha) * T, y = lerp(s.py, s.y, alpha) * T - 18;
+      c.position.set(Math.round(x), Math.round(y));
+      if (Math.floor(s.t * 30) % 2) this.fx.ember(x, y);
+    }
+  }
 
   private tagAt(s: Sprite, x: number, y: number, on: boolean) {
     s.visible = on;
@@ -257,55 +371,83 @@ export class View {
       let anim = 'idle', frame = Math.floor(this.time / 1.3 + n.x) % 2;
       if (n.def.pose) [anim, frame] = n.def.pose;
       if (n.moving) { anim = 'walk'; frame = 1 + (Math.floor((n.walked / 1.7) * 8) % 8); }
-      if (n.swing >= 0) { anim = 'slash'; frame = Math.min(5, Math.floor(n.swing * 7)); }
+      if (n.swing >= 0) {
+        if (n.def.weapon === 'hoe') { anim = 'thrust'; frame = n.swing < 0.5 ? 0 : n.swing < 0.6 ? 3 : n.swing < 0.8 ? 5 : Math.max(0, 4 - Math.floor((n.swing - 0.8) * 25)); }
+        else if (n.def.weapon === 'watering_can') { anim = 'thrust'; frame = n.swing < 0.3 ? Math.floor(n.swing * 13) : n.swing < 0.85 ? 4 + (Math.floor(n.swing * 12) % 2) : 2; }
+        else { anim = 'slash'; frame = Math.min(5, Math.floor(n.swing * 7)); }
+      }
+      a.view.visible = shadow.visible = !n.gone;
+      this.wade(n, n.x, n.y, !n.gone, shadow);
       a.pose(anim, frame, n.face, Math.round(x * this.scale) / this.scale, Math.round(y * this.scale) / this.scale);
       shadow.position.set(x, y - 2);
-      this.tagAt(tag, x, y - (n.def.pose?.[0] === 'sit' ? 46 : 54), this.attract ? false : Math.hypot(n.x - p.x, n.y - p.y) < 7);
+      this.tagAt(tag, x, y - (n.def.pose?.[0] === 'sit' ? 46 : 54), !this.attract && !n.gone && Math.hypot(n.x - p.x, n.y - p.y) < 7);
     }
   }
 
-  private drawEnemies(alpha: number, still: boolean) {
+  private drawEnemies(alpha: number, still: boolean, dt: number) {
     this.warn.clear();
     for (const [e, art] of this.foes) if (!this.sim.enemies.includes(e)) { art.view.destroy({ children: true }); art.shadow.destroy(); art.label.destroy(); this.foes.delete(e); }
     const p = this.sim.player, near = this.sim.enemies.filter((e) => e.alive && e.angry).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     for (const e of this.sim.enemies) {
-      const m = this.monsters[e.kind.sheet], sheet = this.monsterSheets.get(e.kind.sheet);
+      const m = this.monsters[e.kind.sheet] ?? SCARECROW, sheet = this.monsterSheets.get(e.kind.sheet);
       if (!sheet) continue;
       let art = this.foes.get(e);
       if (!art) {
         const view = new Container(), body = new Sprite(), bar = new Graphics(), label = new Sprite(textTexture(`Lv.${e.level} ${e.kind.name}`, '#ffc9b8'));
         body.position.set(-m.w / 2, -m.foot); label.anchor.set(0.5, 1);
         view.addChild(body, bar); this.actors.addChild(view); this.tags.addChild(label);
-        this.foes.set(e, (art = { view, body, bar, label, shadow: this.addShadow() }));
+        this.foes.set(e, (art = { view, body, bar, label, shadow: this.addShadow(), age: 0 }));
         art.shadow.scale.set(e.kind.radius / 0.36);
+        if (e.kind.lpc) { art.doll = new Actor(this.lpc, e.kind.sheet, sheet); view.addChildAt(art.doll.view, 0); }
       }
+      art.age += dt;
       let x = lerp(e.px, e.x, alpha) * T; const y = lerp(e.py, e.y, alpha) * T;
       let anim = 'idle', f = Math.floor(this.time / 0.5 + e.id) % m.anims.idle.frames;
-      const last = (n: string) => m.anims[n].frames - 1;
+      const last = (n: string) => m.anims[n].frames - 1, charging = e.act.lunge > 5;
       if (e.state === 'dead') { anim = 'die'; f = Math.min(last('die'), Math.floor(e.t / 0.11)); }
-      else if (e.state === 'windup') { anim = 'attack'; f = 0; if (e.t > 0.12) x += ((Math.floor(this.time * 30) % 2) * 2 - 1) * 0.5; }
-      else if (e.state === 'strike') { anim = 'attack'; f = 1 + Math.min(last('attack') - 1, Math.floor((e.t / e.kind.strike) * last('attack'))); }
-      else if (e.state === 'chase' || e.state === 'wander' || e.state === 'return') { anim = 'walk'; f = Math.floor(e.walked * 3.2) % m.anims.walk.frames; }
+      else if (e.state === 'windup') {
+        anim = 'attack'; f = 0;
+        if (e.t > 0.12) x += ((Math.floor(this.time * 30) % 2) * 2 - 1) * 0.5;
+        if (charging && Math.floor(e.t * 9) !== Math.floor((e.t - dt) * 9)) this.fx.dust(x - Math.cos(e.aim) * 26, y, e.aim + Math.PI, 3);
+      } else if (e.state === 'strike' && charging) { anim = 'walk'; f = Math.floor(this.time * 18) % m.anims.walk.frames; }
+      else if (e.state === 'strike') { anim = 'attack'; f = 1 + Math.min(last('attack') - 1, Math.floor((e.t / e.act.strike) * last('attack'))); }
+      else if (e.state === 'stuck') { anim = 'attack'; f = last('attack'); x += (Math.floor(this.time * 12) % 2) - 0.5; }
+      else if (e.state === 'chase' || e.state === 'wander' || e.state === 'return') { anim = e.state === 'chase' && 'run' in m.anims && Math.hypot(e.x - e.px, e.y - e.py) > 0.045 ? 'run' : 'walk'; f = Math.floor(e.walked * (anim === 'run' ? 2.2 : 3.2)) % m.anims[anim].frames; }
+      else if (e.state === 'idle' && 'eat' in m.anims && e.id % 3) { anim = 'eat'; f = Math.floor(this.time * 3 + e.id) % m.anims.eat.frames; }
       if (still && e.sinceHit < 0.02) x += (Math.floor(this.time * 60) % 2) * 2 - 1;
       const white = (e.sinceHit < 0.07 && e.state !== 'dead') || (e.state === 'windup' && e.t < 0.08);
-      art.body.texture = sheet.get(f * m.w, (m.anims[anim].row + e.face) * m.h, m.w, m.h, white);
+      if (art.doll) {
+        const asleep = e.state === 'post';
+        art.doll.view.visible = !asleep; art.body.visible = asleep;
+        if (asleep) { art.body.texture = this.post; art.body.position.set(-16, -62); }
+        else art.doll.pose({ die: 'hurt', attack: 'spellcast' }[anim] ?? anim, anim === 'walk' ? 1 + (Math.floor(e.walked * 4.5) % 8) : anim === 'attack' ? (e.state === 'windup' ? Math.min(4, Math.floor((e.t / e.act.windup) * 5)) : 5) : f, e.face, 0, 0, { white });
+      } else art.body.texture = sheet.get(f * m.w, (m.anims[anim].row + e.face) * m.h, m.w, m.h, white);
       art.view.position.set(Math.round(x * this.scale) / this.scale, Math.round(y * this.scale) / this.scale);
       art.view.zIndex = e.state === 'dead' ? y - 12 : y;
-      art.view.alpha = e.state === 'dead' ? clamp((1.6 - e.t) / 0.5, 0, 1) : 1;
-      art.shadow.position.set(x, y - 2); art.shadow.visible = e.state !== 'dead';
-      const hurt = e.alive && e.hp < e.maxHp, top = -e.kind.radius * 32 - 26;
+      art.view.alpha = e.state === 'dead' ? clamp((1.6 - e.t) / 0.5, 0, 1) : clamp(art.age / 0.4, 0, 1);
+      art.view.visible = e.state !== 'hidden';
+      art.shadow.position.set(x, y - 2); art.shadow.visible = e.solid;
+      this.wade(e, x / T, y / T, e.solid && !e.kind.boss, art.shadow);
+      const hurt = e.alive && e.hp < e.maxHp && !e.kind.boss, top = art.doll ? -58 : -e.kind.radius * 32 - 26;
       art.bar.clear();
       if (hurt) art.bar.rect(-14, top, 28, 4).fill(0x1a1420).rect(-13, top + 1, Math.max(1, Math.round((26 * e.hp) / e.maxHp)), 2).fill(0xe2503c);
-      this.tagAt(art.label, x, y + top - 1, e === near && !this.attract);
+      this.tagAt(art.label, x, y + top - 1, e === near && !e.kind.boss && !this.attract);
       if (e.state === 'windup') this.telegraph(e, x, y);
     }
   }
 
   /** 덤빌 자리를 바닥에 붉게 깐다. 다 차면 덤빈다 */
   private telegraph(e: Enemy, x: number, y: number) {
-    const k = clamp(e.t / e.kind.windup, 0, 1), long = (e.kind.lunge + e.kind.reach) * T, half = (e.kind.reach + 0.05) * T * 0.8, c = Math.cos(e.aim), s = Math.sin(e.aim);
+    const { act } = e, k = clamp(e.t / act.windup, 0, 1), g = this.warn, red = 0xff3b2f, line = { color: 0xff7a5c, alpha: 0.7, width: 1 };
+    if (act.shape === 'ring') { const r = (act.reach + 0.2) * T; g.circle(x, y, r).fill({ color: red, alpha: 0.18 }).circle(x, y, r * k).fill({ color: red, alpha: 0.28 }).circle(x, y, r).stroke(line); return; }
+    if (act.shape === 'fan') {
+      const r = (act.reach + 0.2) * T, wedge = (l: number) => [x, y, ...Array.from({ length: 13 }, (_, i) => { const a = e.aim - 1 + i / 6; return [x + Math.cos(a) * l, y + Math.sin(a) * l]; }).flat()];
+      g.poly(wedge(r)).fill({ color: red, alpha: 0.2 }).poly(wedge(r * k)).fill({ color: red, alpha: 0.3 }).poly(wedge(r)).stroke(line);
+      return;
+    }
+    const shot = act.shape === 'shot', long = (shot ? act.reach + 1 : act.lunge + act.reach) * T, half = shot ? 5 : (act.reach + 0.05) * T * 0.8, c = Math.cos(e.aim), s = Math.sin(e.aim);
     const quad = (l: number) => [[0, -half], [l, -half], [l, half], [0, half]].flatMap(([a, b]) => [x + a * c - b * s, y - 6 + a * s + b * c]);
-    this.warn.poly(quad(long)).fill({ color: 0xff3b2f, alpha: 0.2 }).poly(quad(long * k)).fill({ color: 0xff3b2f, alpha: 0.3 }).poly(quad(long)).stroke({ color: 0xff7a5c, alpha: 0.7, width: 1 });
+    g.poly(quad(long)).fill({ color: red, alpha: 0.2 }).poly(quad(long * k)).fill({ color: red, alpha: 0.3 }).poly(quad(long)).stroke(line);
   }
 
   private moveCamera(x: number, y: number, dt: number) {
@@ -328,7 +470,7 @@ export class View {
     const ox = Math.round(this.width / 2 - cx * this.scale), oy = Math.round(this.height / 2 - cy * this.scale);
     for (const c of [this.world, this.lamps, this.above]) c.position.set(ox, oy);
     const x0 = -ox / this.scale, y0 = -oy / this.scale, x1 = x0 + vw, y1 = y0 + vh;
-    this.ground.show(x0, y0, x1, y1);
+    this.ground.show(x0, y0, x1, y1); this.soil.show(x0, y0, x1, y1);
     for (const q of this.props) q.s.visible = q.x1 > x0 && q.x0 < x1 && q.y1 > y0 && q.y0 < y1;
     const h = this.sim.clock.asteria, tint = lightAt(this.attract ? 17.4 : h);
     this.dark.tint = tint; this.dark.visible = tint !== 0xffffff;

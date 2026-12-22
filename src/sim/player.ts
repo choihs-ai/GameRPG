@@ -1,4 +1,5 @@
 import { DOWN, type Dir } from '../core/math';
+import { WEAPONS } from '../content/items';
 import { newStats, type Stats } from './stats';
 
 /** SPEC 10-3. time 전체 시간, hitAt 판정 순간, push 앞으로 내딛는 거리, stop 히트스톱 */
@@ -22,7 +23,7 @@ export const ROLL = { distance: 3, time: 0.35, safeFrom: 0.05, safeTo: 0.27, jus
 export const HURT_SAFE = 0.6;
 export const PLAYER_R = 0.28;
 
-export type PlayerState = 'move' | 'attack' | 'charge' | 'release' | 'roll' | 'talk' | 'dead';
+export type PlayerState = 'move' | 'attack' | 'charge' | 'release' | 'roll' | 'talk' | 'dead' | 'hoe' | 'till';
 
 export class Player {
   x = 0; y = 0; px = 0; py = 0;
@@ -53,7 +54,16 @@ export class Player {
   level = 1; exp = 0; points = 0;
   stats: Stats = newStats();
   hp = 1; mp = 1;
-  weapon = { name: '목검', sheet: 'sword_wood', power: 8 };
+  weapon = WEAPONS.목검;
+  weapons = ['목검'];
+  /** 가진 골드와 가방 */
+  gold = 0; bag: Record<string, number> = {};
+  job: '무직' | '만묘농' = '무직'; grade = 0;
+  /** 숨은 스탯. 열리기 전에는 줄 자체가 없다 (5-4) */
+  hidden: { 인내?: number } = {};
+  /** 먹은 것과 남은 시간 */
+  fed: { name: string; left: number }[] = [];
+  tillCd = 0;
   dummyHits = 0; kills = 0; dodges = 0; hurtSum = 0;
   /** 행동으로 오른 오늘 치 */
   grown: Partial<Record<keyof Stats, number>> = {};

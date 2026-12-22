@@ -1,17 +1,23 @@
 import { angleGap, clamp, dirOf, dist, DIR_X, DIR_Y, Rng } from '../core/math';
-import { DUMMIES, LINDE_START, RAT_NEST, linde } from '../content/linde';
+import { DUMMIES, LINDE_START } from '../content/linde';
+import { NESTS, realm } from '../content/realm';
 import { ENEMIES } from '../content/enemies';
+import { ITEMS, WEAPONS } from '../content/items';
 import { NPCS } from '../content/npcs';
-import { Clock } from './clock';
-import { Enemy, bites, stepEnemy } from './enemy';
+import { Clock, SESSION } from './clock';
+import { Enemy, alert, stepEnemy, type Blow, type Shot } from './enemy';
 import type { SimEvent } from './events';
+import type { HoeSpot } from './farm';
+import { Life } from './life';
 import { GameMap, type TileSet } from './map';
 import { Npc } from './npc';
+import type { Speech } from './speech';
+import { Work } from './work';
 import {
   BUFFER, CHAIN_FROM, CHARGED, CHARGE_TIME, COMBO, COMBO_KEEP, HURT_SAFE, PLAYER_R, Player, ROLL, type Swing,
 } from './player';
 import {
-  JOBLESS_CAP, attackPower, attackSpeed, critRate, defense, levelGap, maxHp, maxMp, moveSpeed, needExp, rollCooldown, taken, type Stat,
+  JOBLESS_CAP, LEVEL_CAP, attackPower, attackSpeed, critRate, defense, levelGap, maxHp, maxMp, moveSpeed, needExp, rollCooldown, taken, type Stat,
 } from './stats';
 
 /** 스틱은 -1~1, attack 은 누르고 있는지, 나머지는 이번에 새로 눌렀는지 */
@@ -21,8 +27,9 @@ export const NO_INPUT: Input = { x: 0, y: 0, attack: false, attackHit: false, ro
 export interface Dummy { x: number; y: number; sinceHit: number; angle: number }
 interface Target { x: number; y: number; r: number; enemy?: Enemy; dummy?: Dummy }
 
-const RAT_COUNT = 4, RAT_BACK = 18;
-export const TITLE_DUMMY = '허수아비의 단짝';
+export const TITLE_DUMMY = '허수아비의 단짝', TITLE_HOE = '괭이질 입문', TITLE_BOAR = '멧돼지보다 센 고집';
+/** 죽었을 때 가방에서 사라지는 비율 (5-10) */
+const BAG_LOSS: [number, number] = [0.1, 0.2];
 
 export class World {
   readonly map: GameMap;
@@ -31,7 +38,10 @@ export class World {
   readonly dummies: Dummy[] = DUMMIES.map(([x, y]) => ({ x, y, sinceHit: 9, angle: 0 }));
   readonly clock = new Clock();
   readonly rng: Rng;
+  readonly work: Work;
+  readonly life: Life;
   enemies: Enemy[] = [];
+  shots: Shot[] = [];
   events: SimEvent[] = [];
   /** 히트스톱으로 멈춘 시간 */
   freeze = 0;
@@ -40,36 +50,54 @@ export class World {
   /** 상태창을 열었는지. 전투 중이면 0.2배속이 된다 */
   menu = false;
   sinceHurt = 99;
-  private respawns: number[] = [];
+  region = '';
+  /** 오늘 접속이 끝났는지. 정산 화면이 닫힐 때까지 멈춰 있는다 */
+  over = false;
+  private respawns: { nest: number; post?: [number, number]; left: number }[] = [];
   private nextId = 1;
 
   constructor(tiles: TileSet, seed = 1) {
     this.rng = new Rng(seed);
-    this.map = new GameMap(linde, tiles);
+    this.life = new Life(seed);
+    this.map = new GameMap(realm, tiles);
+    this.work = new Work(this);
     const p = this.player;
     [p.x, p.y] = LINDE_START; p.px = p.x; p.py = p.y;
+    this.region = this.map.regionAt(p.x, p.y);
     this.heal();
-    for (let i = 0; i < RAT_COUNT; i++) this.spawnRat();
+    this.populate();
   }
 
-  get maxHp() { return maxHp(this.player.stats, this.player.level); }
+  get farm() { return this.work.farm; }
+  get night() { return this.clock.phase === '밤'; }
+  get maxHp() { return Math.round(maxHp(this.player.stats, this.player.level) * (1 + this.fed('hp'))); }
   get maxMp() { return maxMp(this.player.stats, this.player.level); }
   get inCombat() { return this.enemies.some((e) => e.angry); }
+  /** 먹은 것들의 효과를 더한 값 */
+  fed(what: 'hp' | 'defense' | 'attack' | 'regen') { return this.player.fed.reduce((sum, f) => sum + (ITEMS[f.name]?.food?.[what] ?? 0), 0); }
   heal() { this.player.hp = this.maxHp; this.player.mp = this.maxMp; }
-  private emit(e: SimEvent) { this.events.push(e); }
-  private sound(id: string, x: number, y: number, gain?: number) { this.emit({ t: 'sound', id, x, y, gain }); }
-  private message(text: string, kind: 'normal' | 'gain' | 'warn' = 'normal') { this.emit({ t: 'message', text, kind }); }
+  emit(e: SimEvent) { this.events.push(e); }
+  sound(id: string, x: number, y: number, gain?: number) { this.emit({ t: 'sound', id, x, y, gain }); }
+  message(text: string, kind: 'normal' | 'gain' | 'warn' = 'normal') { this.emit({ t: 'message', text, kind }); }
 
-  /** 죽은 쥐의 빈자리는 하수도 입구에서 기어 나온 쥐가 채운다 */
-  spawnRat(crawl = false) {
-    const [lo, hi] = ENEMIES.sewer_rat.level;
-    for (let i = 0; i < 20; i++) {
-      const x = RAT_NEST.x + this.rng.range(-1, 1) * RAT_NEST.spread, y = RAT_NEST.y + this.rng.range(-0.6, 0.6) * RAT_NEST.spread;
-      if (this.map.blocked(x, y, 0.5)) continue;
-      const e = new Enemy(this.nextId++, 'sewer_rat', lo + Math.floor(this.rng.next() * (hi - lo + 1)), x, y);
-      if (crawl) { [e.x, e.y] = RAT_NEST.mouth; e.to('return', 6); }
+  /** 새 날의 몬스터를 전부 제자리에 놓는다 */
+  private populate() {
+    this.enemies = []; this.shots = []; this.respawns = [];
+    NESTS.forEach((n, i) => { if (n.posts) for (const post of n.posts) this.spawn(i, false, post); else for (let k = 0; k < n.count; k++) this.spawn(i); });
+  }
+
+  /** 죽은 놈의 빈자리는 구멍에서 기어 나오거나 근처에서 새로 나온 놈이 채운다 */
+  spawn(nest: number, back = false, post?: [number, number]) {
+    const n = NESTS[nest], kind = ENEMIES[n.kind], [lo, hi] = kind.level, level = lo + Math.floor(this.rng.next() * (hi - lo + 1));
+    for (let i = 0; i < 30; i++) {
+      const x = post ? post[0] : n.area.x + this.rng.next() * n.area.w, y = post ? post[1] : n.area.y + this.rng.next() * n.area.h;
+      if (!post && (this.map.blocked(x, y, kind.radius) || (kind.hides && !this.map.isTall(x, y)))) continue;
+      if (back && !n.mouth && dist(x, y, this.player.x, this.player.y) < 5) continue;
+      const e = new Enemy(this.nextId++, n.kind, level, x, y, nest);
+      if (post) { e.state = this.night && back ? 'idle' : 'post'; e.face = 2; }
+      if (back && n.mouth) { [e.x, e.y] = n.mouth; e.to('return', 6); }
       this.enemies.push(e);
-      return;
+      return e;
     }
   }
 
@@ -77,28 +105,133 @@ export class World {
     const p = this.player;
     if (input.attackHit) p.wantAttack = BUFFER;
     if (input.rollHit) p.wantRoll = BUFFER;
-    if (this.freeze > 0 && (this.freeze -= dtReal) > 0) return;
+    if (this.over || (this.freeze > 0 && (this.freeze -= dtReal) > 0)) return;
     if (this.slow > 0) this.slow -= dtReal;
     const menu = this.menu && this.inCombat ? 0.2 : 1;
     const dt = dtReal * menu, mine = dt * (this.slow > 0 ? 0.85 : 1), theirs = dt * (this.slow > 0 ? 0.25 : 1);
 
-    this.clock.step(dt);
+    const was = this.clock.t;
+    if (this.clock.step(dt)) { this.endDay(); return; }
+    if (was < SESSION - 60 && this.clock.t >= SESSION - 60) this.message('[기기 권장 사용 시간이 20분 남았습니다.]', 'warn');
     this.stepPlayer(mine, this.menu ? NO_INPUT : input);
+    this.work.step(dt);
     for (const e of this.enemies) stepEnemy(e, this, theirs);
+    this.stepShots(theirs);
     this.enemies = this.enemies.filter((e) => e.alive || e.t < 1.6);
-    for (let i = this.respawns.length - 1; i >= 0; i--)
-      if ((this.respawns[i] -= dt) <= 0) { this.respawns.splice(i, 1); this.spawnRat(true); }
+    for (let i = this.respawns.length - 1; i >= 0; i--) {
+      const q = this.respawns[i];
+      // 눈앞에서 솟아나지 않게 주인공이 물러날 때까지 기다린다
+      if ((q.left -= dt) > 0) continue;
+      if (this.spawn(q.nest, true, q.post)) this.respawns.splice(i, 1); else q.left = 3;
+    }
     for (const d of this.dummies) d.sinceHit += dt;
-    for (const n of this.npcs)
-      if (n.update(dt, p)) {
-        const d = this.dummies.reduce((a, b) => (dist(a.x, a.y, n.x, n.y) < dist(b.x, b.y, n.x, n.y) ? a : b));
-        d.sinceHit = 0; d.angle = Math.atan2(d.y - n.y, d.x - n.x);
-        this.sound('hit_dummy', d.x, d.y, 0.7);
-      }
+    this.stepNpcs(dt);
+    const region = this.map.regionAt(p.x, p.y);
+    if (region && region !== this.region) { this.region = region; this.emit({ t: 'region', name: region }); }
+    for (let i = p.fed.length - 1; i >= 0; i--) if ((p.fed[i].left -= dt) <= 0) { this.message(`[「${p.fed[i].name}」의 효과가 끝났습니다.]`); p.fed.splice(i, 1); p.hp = Math.min(p.hp, this.maxHp); }
+    const regen = this.fed('regen');
+    if (regen && p.state !== 'dead') p.hp = Math.min(this.maxHp, p.hp + this.maxHp * regen * dt);
     this.sinceHurt += dt;
     // 싸움이 끝나고 5초가 지나면 천천히 숨을 고른다
     if (this.sinceHurt > 5 && !this.inCombat && p.state !== 'dead' && p.hp < this.maxHp) p.hp = Math.min(this.maxHp, p.hp + this.maxHp * 0.03 * dt);
   }
+
+  private stepNpcs(dt: number) {
+    const p = this.player, { phase } = this.clock;
+    for (const n of this.npcs) {
+      if (n.update(dt, p, phase)) {
+        if (n.def.weapon === 'hoe') { const s = n.face === 1 ? -0.8 : n.face === 3 ? 0.8 : 0; this.sound('hoe', n.x, n.y, 0.35); this.emit({ t: 'dust', x: n.x + s, y: n.y + 0.1, angle: -1.5, count: 2 }); }
+        else if (n.def.weapon === 'watering_can') this.sound('water', n.x, n.y, 0.3);
+        else {
+          const d = this.dummies.reduce((a, b) => (dist(a.x, a.y, n.x, n.y) < dist(b.x, b.y, n.x, n.y) ? a : b));
+          d.sinceHit = 0; d.angle = Math.atan2(d.y - n.y, d.x - n.x);
+          this.sound('hit_dummy', d.x, d.y, 0.7);
+        }
+      }
+      // 정해진 시각에 나가는 유저 (1-5). 가까이에 있으면 인사가 들린다
+      const { leaves } = n.def;
+      if (leaves && !n.gone && this.clock.t >= leaves.at) {
+        if (!n.tags.has('나가는 중')) { n.tags.add('나가는 중'); if (dist(n.x, n.y, p.x, p.y) < 10) this.emit({ t: 'bark', npc: n.def.id, text: leaves.say }); }
+        if (this.clock.t >= leaves.at + 4 && !n.talking) { n.gone = true; n.tags.delete('나가는 중'); this.emit({ t: 'charged', x: n.x, y: n.y }); }
+      }
+      if (n.def.mutters && !n.gone && !n.talking && p.state !== 'talk' && dist(n.x, n.y, p.x, p.y) < 6 && (n.mutter -= dt) <= 0) {
+        n.mutter = this.rng.range(14, 24);
+        const lines = n.def.mutters(this);
+        if (lines.length) this.emit({ t: 'bark', npc: n.def.id, text: this.rng.pick(lines) });
+      }
+    }
+  }
+
+  private stepShots(dt: number) {
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const s = this.shots[i];
+      s.px = s.x; s.py = s.y; s.t += dt;
+      s.x += Math.cos(s.aim) * s.speed * dt; s.y += Math.sin(s.aim) * s.speed * dt;
+      const hit = this.strikePlayer(s, (x, y) => dist(x, y - 0.1, s.x, s.y) < 0.5);
+      if (hit || s.t > s.life || this.map.blocked(s.x, s.y, 0.1)) { this.emit({ t: 'hit', x: s.x, y: s.y, angle: s.aim, heavy: false, what: 'straw' }); this.shots.splice(i, 1); }
+    }
+  }
+
+  // ---- 하루의 끝과 시작 ----
+
+  /** 시간이 다 됐거나 직접 나갈 때 */
+  endDay() {
+    if (this.over) return;
+    this.over = true;
+    this.life.close(this.clock.day);
+    this.emit({ t: 'dayOver' });
+  }
+  logout() {
+    if (this.inCombat) { this.message('[전투 중에는 접속을 끊을 수 없습니다.]', 'warn'); return false; }
+    this.endDay();
+    return true;
+  }
+  /** 정산 화면에서 고른 것을 들고 다음 날 접속한다 */
+  nextDay(picks: { exchange: number; pay: number; job: boolean }) {
+    const p = this.player;
+    p.gold -= this.life.leave(p.gold, picks);
+    this.clock.next(this.life.jobToday);
+    this.over = false; this.freeze = this.slow = 0; this.menu = false;
+    p.fed = []; p.tillCd = p.rollCd = 0; p.boost = false; p.kx = p.ky = p.flinch = 0; p.calm = 99; p.safe = 2; this.sinceHurt = 99;
+    if (p.state === 'dead') [p.x, p.y] = LINDE_START;
+    p.state = 'move'; p.t = 0; p.px = p.x; p.py = p.y;
+    this.heal();
+    for (const n of this.npcs) n.reset();
+    this.farm.newDay();
+    this.populate();
+    // 몬스터 한가운데서 눈뜨지 않는다
+    this.enemies = this.enemies.filter((e) => e.kind.boss || e.state === 'post' || dist(e.x, e.y, p.x, p.y) > 7);
+    this.emit({ t: 'soil' });
+  }
+
+  // ---- 가방과 골드 ----
+
+  gainGold(n: number, x: number, y: number, sound = 'pickup') { this.player.gold += n; this.life.today.gold += n; this.emit({ t: 'gold', x, y, value: n }); this.sound(sound, x, y, 0.7); }
+  gainItem(name: string, n = 1) { const { bag } = this.player; bag[name] = (bag[name] ?? 0) + n; this.message(`[${name}${n > 1 ? ` ${n}개` : ''} 획득]`); }
+  takeItem(name: string, n = 1) { const { bag } = this.player; bag[name] -= n; if (!(bag[name] > 0)) delete bag[name]; }
+  bagWorth(food = true) { return Object.entries(this.player.bag).reduce((sum, [k, n]) => sum + (food || !ITEMS[k].food ? ITEMS[k].price * n : 0), 0); }
+  eat(name: string) {
+    const p = this.player, food = ITEMS[name]?.food;
+    if (!food || !p.bag[name] || p.state === 'dead') return;
+    this.takeItem(name);
+    const had = p.fed.find((f) => f.name === name), top = this.maxHp;
+    if (had) had.left = food.seconds; else p.fed.push({ name, left: food.seconds });
+    p.hp += Math.max(0, this.maxHp - top);
+    this.sound('harvest', p.x, p.y);
+    this.message(`[「${name}」을 먹었습니다.]`);
+  }
+  buyWeapon(id: string) {
+    const p = this.player, w = WEAPONS[id];
+    if (p.gold < w.price || p.weapons.includes(id)) return false;
+    p.gold -= w.price; p.weapons.push(id);
+    this.wield(id); this.sound('coins_many', p.x, p.y);
+    this.message(`[${w.name} 획득]`, 'gain');
+    return true;
+  }
+  wield(id: string) { if (this.player.weapons.includes(id)) { this.player.weapon = WEAPONS[id]; this.emit({ t: 'dress' }); } }
+
+  /** 내가 간 땅 위에 서 있는지. 만묘농에게만 뜻이 있다 (8-4) */
+  isTilled = (x: number, y: number) => this.player.job === '만묘농' && this.farm.tilled(x, y);
 
   // ---- 주인공 ----
 
@@ -109,6 +242,7 @@ export class World {
     p.rollCd = Math.max(0, p.rollCd - dt);
     p.safe = Math.max(0, p.safe - dt);
     p.flinch = Math.max(0, p.flinch - dt);
+    p.tillCd = Math.max(0, p.tillCd - dt);
     let vx = p.kx, vy = p.ky;
     const drag = Math.exp(-dt * 12);
     p.kx *= drag; p.ky *= drag;
@@ -116,7 +250,9 @@ export class World {
     const power = Math.min(1, Math.hypot(input.x, input.y)), steer = power > 0.2;
     const free = p.state !== 'dead' && p.state !== 'talk' && p.state !== 'roll';
 
+    if (p.state === 'hoe' && (p.wantRoll > 0 || (power > 0.4 && p.t > 0.15))) this.work.stop();
     if (free && p.wantRoll > 0 && p.rollCd <= 0) this.startRoll(input, steer);
+    else if (p.state === 'move' && p.wantAttack > 0 && !steer && this.work.goOn()) p.wantAttack = 0;
     else if (p.state === 'move' && p.wantAttack > 0 && p.flinch <= 0) this.startSwing(input, steer);
 
     switch (p.state) {
@@ -158,6 +294,8 @@ export class World {
         if (p.t > 3.2) this.respawn();
         break;
       case 'talk': vx = vy = 0; break;
+      case 'hoe': [vx, vy] = this.work.hoe(dt, input); break;
+      case 'till': vx = vy = 0; p.calm = 99; if (p.t >= 0.4) this.enter('move'); break;
     }
     if (p.wantAttack > 0 && p.state !== 'attack') p.wantAttack -= dt;
     else if (p.state === 'attack') {
@@ -184,7 +322,7 @@ export class World {
     }
   }
 
-  private enter(state: Player['state']) { this.player.state = state; this.player.t = 0; }
+  enter(state: Player['state']) { this.player.state = state; this.player.t = 0; }
 
   /** 사람과 허수아비, 적은 통과하지 못하고 비켜난다 */
   private pushBodies(x: number, y: number): [number, number] {
@@ -192,15 +330,16 @@ export class World {
       const d = dist(x, y, ox, oy);
       if (d < r && d > 1e-4) { x = ox + ((x - ox) / d) * r; y = oy + ((y - oy) / d) * r; }
     };
-    for (const n of this.npcs) away(n.x, n.y, 0.55);
+    if (this.player.state === 'hoe') return [x, y];
+    for (const n of this.npcs) if (!n.gone) away(n.x, n.y, 0.55);
     for (const d of this.dummies) away(d.x, d.y - 0.1, 0.8);
-    for (const e of this.enemies) if (e.alive && e.state !== 'strike') away(e.x, e.y, PLAYER_R + e.kind.radius * 0.8);
+    for (const e of this.enemies) if (e.solid && e.state !== 'strike') away(e.x, e.y, PLAYER_R + e.kind.radius * 0.8);
     return [x, y];
   }
 
   private targets(): Target[] {
     return [
-      ...this.enemies.filter((e) => e.alive).map((enemy) => ({ x: enemy.x, y: enemy.y, r: enemy.kind.radius, enemy })),
+      ...this.enemies.filter((e) => e.solid).map((enemy) => ({ x: enemy.x, y: enemy.y, r: enemy.kind.radius, enemy })),
       ...this.dummies.map((dummy) => ({ x: dummy.x, y: dummy.y - 0.1, r: 0.3, dummy })),
     ];
   }
@@ -272,7 +411,8 @@ export class World {
     const p = this.player, crit = this.rng.next() < critRate(p.stats);
     const [give] = levelGap(p.level, e.level);
     const raw = attackPower(p.stats, p.weapon.power) * s.mult * boost * give * (crit ? 1.5 : 1) * this.rng.range(0.94, 1.06);
-    const dmg = Math.max(1, Math.round(raw * (p.titles.includes(TITLE_DUMMY) ? 1.03 : 1)));
+    const more = (p.titles.includes(TITLE_DUMMY) ? 1.03 : 1) * (e.kind.boss && p.titles.includes(TITLE_BOAR) ? 1.03 : 1) * (1 + this.fed('attack')) * (this.isTilled(p.x, p.y) ? this.work.power[0] : 1);
+    const dmg = Math.max(1, Math.round(raw * more));
     e.hp -= dmg; e.sinceHit = 0;
     const push = s.knock * e.kind.light * 11;
     e.kx = Math.cos(angle) * push; e.ky = Math.sin(angle) * push;
@@ -282,20 +422,37 @@ export class World {
     if (e.hp <= 0) {
       e.hp = 0; e.to('dead');
       this.sound(e.kind.sound.die, e.x, e.y);
-      this.respawns.push(RAT_BACK);
-      p.kills++;
+      if (e.nest >= 0) this.respawns.push({ nest: e.nest, left: NESTS[e.nest].back, post: NESTS[e.nest].posts ? [e.homeX, e.homeY] : undefined });
+      p.kills++; this.life.today.kills++;
       this.gainExp(e.kind.exp * e.level);
+      this.gainGold(Math.round(this.rng.range(...e.kind.gold)), e.x, e.y);
+      if (e.kind.loot && this.rng.next() < e.kind.loot[1] * (1 + p.stats.행운 * 0.005)) this.gainItem(e.kind.loot[0]);
+      if (e.kind.boss) this.felled(e);
     } else {
       this.sound(e.kind.sound.hurt, e.x, e.y, 0.7);
       if (e.kind.light > 0.5 && e.state !== 'strike') e.to('flinch', heavy ? 0.42 : 0.28);
+      else if (!e.angry) { e.to('chase'); e.bored = e.blocked = 0; }
+      alert(e, this);
     }
     return crit;
+  }
+
+  private felled(e: Enemy) {
+    const p = this.player;
+    this.freeze = 0.3; this.emit({ t: 'shake', power: 5 });
+    this.message(`[「${e.kind.name}」를 쓰러뜨렸습니다.]`, 'gain');
+    if (p.titles.includes(TITLE_BOAR)) return;
+    // 최초 달성 보상 (5-9)
+    this.gainTitle(TITLE_BOAR);
+    p.points += 2; this.message('[최초 달성 보상으로 스탯 포인트 2를 받았습니다.]', 'gain');
+    this.emit({ t: 'notice', text: `[월드 공지] 누군가 최초로 「${e.kind.name}」를 쓰러뜨렸습니다.` });
   }
 
   private countDummy(charged: boolean) {
     const p = this.player, bram = this.npcs.find((n) => n.def.id === 'bram')!;
     if (charged) return; // 기본 공격만 센다 (8-1)
     const n = ++p.dummyHits;
+    this.work.repeat('dummy');
     if (n === 1000) this.gainTitle(TITLE_DUMMY);
     if (n === 3000) {
       bram.face = dirOf(p.x - bram.x, p.y - bram.y, bram.face);
@@ -316,9 +473,10 @@ export class World {
 
   gainExp(n: number) {
     const p = this.player;
-    if (p.level >= JOBLESS_CAP) return;
+    const cap = p.job === '무직' ? JOBLESS_CAP : LEVEL_CAP;
+    if (p.level >= cap) return;
     p.exp += n;
-    while (p.exp >= needExp(p.level) && p.level < JOBLESS_CAP) {
+    while (p.exp >= needExp(p.level) && p.level < cap) {
       p.exp -= needExp(p.level);
       p.level++; p.points += 5;
       this.heal();
@@ -326,7 +484,7 @@ export class World {
       this.sound('level_up', p.x, p.y);
       this.message('[레벨이 올랐습니다.]');
     }
-    if (p.level >= JOBLESS_CAP) p.exp = 0;
+    if (p.level >= cap) p.exp = 0;
   }
 
   spend(stat: Stat) {
@@ -360,33 +518,31 @@ export class World {
     this.emit({ t: 'dust', x: p.x, y: p.y, angle: p.aim + Math.PI, count: 5 });
   }
 
-  /** 적의 돌진이 닿는지 보고 맞거나 피한 것을 처리한다 */
-  strikePlayer(e: Enemy) {
+  /** 공격이 닿는지 보고 맞거나 피한 것을 처리한다. 그 공격이 여기서 끝나면 true */
+  strikePlayer = (by: Blow, hits: (x: number, y: number) => boolean): boolean => {
     const p = this.player;
-    if (p.state === 'dead' || p.state === 'talk') return;
+    if (p.state === 'dead' || p.state === 'talk') return false;
     if (p.state === 'roll') {
       // 굴러서 이미 빠져나갔어도 원래 서 있던 자리가 물렸다면 피한 것으로 친다
-      if (!bites(e, p.x, p.y) && !bites(e, ...p.rollFrom)) return;
+      if (!hits(p.x, p.y) && !hits(...p.rollFrom)) return false;
       if (p.t >= ROLL.safeFrom && p.t <= ROLL.safeTo) {
-        e.spent = true;
         if (++p.dodges % 100 === 0) this.grow('민첩');
         if (p.t <= ROLL.justUntil) {
           this.slow = 0.4; p.boost = true;
           this.emit({ t: 'justDodge', x: p.x, y: p.y });
         }
-        return;
+        return true;
       }
     }
-    if (!bites(e, p.x, p.y)) return;
-    e.spent = true;
-    if (p.safe > 0) return;
-    const [, take] = levelGap(p.level, e.level);
-    const dmg = Math.max(1, Math.round(taken(e.damage * take * this.rng.range(0.92, 1.08), defense(p.stats))));
+    if (!hits(p.x, p.y)) return false;
+    if (p.safe > 0) return true;
+    const [, take] = levelGap(p.level, by.level), soil = this.isTilled(p.x, p.y) ? this.work.power[1] : 1;
+    const dmg = Math.max(1, Math.round(taken(by.damage * take * soil * this.rng.range(0.92, 1.08), defense(p.stats) + this.fed('defense'))));
     p.hp -= dmg; p.safe = HURT_SAFE; p.calm = 0; p.boost = false;
     this.sinceHurt = 0; this.freeze = 0.07;
-    p.kx = Math.cos(e.aim) * 5; p.ky = Math.sin(e.aim) * 5;
+    p.kx = Math.cos(by.aim) * 5; p.ky = Math.sin(by.aim) * 5;
     this.emit({ t: 'number', x: p.x, y: p.y, value: dmg, kind: 'hurt' });
-    this.emit({ t: 'hit', x: p.x, y: p.y, angle: e.aim, heavy: false, what: 'flesh' });
+    this.emit({ t: 'hit', x: p.x, y: p.y, angle: by.aim, heavy: false, what: 'flesh' });
     this.emit({ t: 'shake', power: 2.5 });
     this.sound('hurt', p.x, p.y);
     const before = Math.floor(p.hurtSum / (this.maxHp * 20));
@@ -396,8 +552,9 @@ export class World {
       p.hp = 0; this.enter('dead');
       this.emit({ t: 'dead' });
       this.message('[사망하였습니다.]', 'warn');
-    } else if (p.state !== 'roll') { this.enter('move'); p.flinch = 0.16; }
-  }
+    } else if (p.state !== 'roll') { this.work.stop(); this.enter('move'); p.flinch = 0.16; }
+    return true;
+  };
 
   private respawn() {
     const p = this.player, lost = Math.min(p.exp, Math.round(needExp(p.level) * 0.05));
@@ -407,6 +564,16 @@ export class World {
     this.enter('move'); p.safe = 2; p.calm = 99;
     this.emit({ t: 'respawn' });
     if (lost) this.message(`[경험치를 ${lost} 잃었습니다.]`, 'warn');
+    this.dropBag();
+  }
+
+  /** 가방에서 무작위로 10~20% 가 사라진다. 돌아가도 없다 (5-10) */
+  private dropBag() {
+    const { bag } = this.player, all = Object.entries(bag).flatMap(([k, n]) => Array<string>(n).fill(k));
+    const n = Math.min(all.length, Math.round(all.length * this.rng.range(...BAG_LOSS) + 0.3));
+    if (!n) return;
+    for (let i = 0; i < n; i++) { const [k] = all.splice(Math.floor(this.rng.next() * all.length), 1); this.life.today.lost += ITEMS[k].price; this.takeItem(k); }
+    this.message(`[가방에서 물건 ${n}개가 사라졌습니다.]`, 'warn');
   }
 
   // ---- 말 걸기 ----
@@ -414,30 +581,46 @@ export class World {
   /** 말을 걸 수 있는 가장 가까운 사람 */
   get nearNpc(): Npc | undefined {
     const p = this.player;
-    if (p.state !== 'move' || this.inCombat) return;
+    if (p.state !== 'move' || this.inCombat || this.over) return;
     let best: Npc | undefined, near = 1.5;
     for (const n of this.npcs) {
+      if (n.gone) continue;
       const d = dist(p.x, p.y, n.x, n.y) + angleGap(Math.atan2(n.y - p.y, n.x - p.x), Math.atan2(DIR_Y[p.face], DIR_X[p.face])) * 0.12;
       if (d < near) { near = d; best = n; }
     }
     return best;
   }
 
-  talk(n: Npc): string[] {
+  /** 손을 뻗으면 닿는 것. 상호작용 버튼이 이걸 따라 바뀐다 */
+  get near(): { what: 'talk'; npc: Npc } | { what: 'hoe'; spot: HoeSpot } | { what: 'sow' | 'reap'; i: number } | undefined {
+    const p = this.player, npc = this.nearNpc;
+    if (npc) return { what: 'talk', npc };
+    if (p.state !== 'move' || this.inCombat || this.over) return;
+    const spot = this.farm.spot(p.x, p.y), bed = this.farm.bed(p.x, p.y, this.clock.day);
+    if (bed?.ripe) return { what: 'reap', i: bed.i };
+    if (spot) return { what: 'hoe', spot };
+    if (bed) return { what: 'sow', i: bed.i };
+  }
+
+  /** 대화에 들어간다. 괭이질하던 중이면 끝나고 이어서 한다 */
+  private resume = false;
+  hush() { if (this.player.state !== 'talk') { this.resume = this.player.state === 'hoe'; this.enter('talk'); } }
+  unhush() { if (this.player.state === 'talk') { this.enter(this.resume && this.farm.at ? 'hoe' : 'move'); this.player.wantAttack = this.player.wantRoll = 0; } }
+
+  talk(n: Npc): Speech {
     const p = this.player;
-    this.enter('talk');
+    this.hush();
     n.talking = true;
     if (!n.def.pose) n.face = dirOf(p.x - n.x, p.y - n.y, n.face);
-    p.face = dirOf(n.x - p.x, n.y - p.y, p.face);
-    const lines = n.def.talk({
-      name: p.name, level: p.level, dummyHits: p.dummyHits, times: n.times, remembers: (t) => n.tags.has(t), phase: this.clock.phase,
+    if (!this.resume) p.face = dirOf(n.x - p.x, n.y - p.y, p.face);
+    const said = n.def.talk({
+      name: p.name, level: p.level, dummyHits: p.dummyHits, times: n.times, remembers: (t) => n.tags.has(t), remember: (t) => { n.tags.add(t); }, phase: this.clock.phase, w: this,
     });
     n.times++; n.tags.add('인사함');
-    return lines;
+    return Array.isArray(said) ? { lines: said } : said;
   }
-  endTalk(n: Npc) {
-    n.talking = false;
-    if (!n.def.routine && !n.def.pose) n.face = n.def.face;
-    if (this.player.state === 'talk') this.enter('move');
+  endTalk(n?: Npc) {
+    if (n) { n.talking = false; if (!n.routine() && !n.def.pose) n.face = n.def.face; }
+    this.unhush();
   }
 }

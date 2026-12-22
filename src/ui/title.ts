@@ -1,5 +1,6 @@
 import { loadImage } from '../core/assets';
-import type { Save } from '../core/save';
+import { fromCode, type Save } from '../core/save';
+import { canAddHome } from './settle';
 import type { LpcFile } from '../view/types';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -11,12 +12,22 @@ export function titleScreen(lpc: LpcFile, saved: Save | undefined, tap: () => vo
     let look = LOOKS[Math.floor(Math.random() * LOOKS.length)], live = true;
     const leave = (r: { save?: Save; name: string; look: string }) => { live = false; tap(); $('title').classList.add('gone'); setTimeout(() => $('title').remove(), 450); done(r); };
 
+    if (canAddHome()) { $('home').hidden = false; $('home').textContent = '공유 버튼에서 "홈 화면에 추가"를 누르고 거기서 시작하면 저장이 안 지워집니다.'; }
     if (saved) {
       $('resume').hidden = false;
-      $('resume').textContent = `이어하기 (Lv.${saved.level})`;
+      $('resume').textContent = `이어하기 (${saved.day}일째 Lv.${saved.level})`;
       $('resume').addEventListener('click', () => leave({ save: saved, name: saved.name, look: saved.look }));
     }
     $('fresh').addEventListener('click', () => { tap(); $('menu').hidden = true; $('make').hidden = false; });
+    $('restore').addEventListener('click', () => { tap(); $('menu').hidden = true; $('paste').hidden = false; });
+    $('unpaste').addEventListener('click', () => { tap(); $('menu').hidden = false; $('paste').hidden = true; });
+    $('load-code').addEventListener('click', () => {
+      const box = $<HTMLTextAreaElement>('codein');
+      void fromCode(box.value).then((save) => {
+        if (!save) { $('codebad').textContent = '코드가 맞지 않습니다. 처음부터 끝까지 복사됐는지 확인해 주세요.'; return; }
+        box.blur(); leave({ save, name: save.name, look: save.look });
+      });
+    });
     $('back').addEventListener('click', () => { tap(); $('menu').hidden = false; $('make').hidden = true; });
 
     const run = lpc.characters.hero_a.anims.walk, cards: { g: CanvasRenderingContext2D; img: HTMLImageElement; look: string }[] = [];

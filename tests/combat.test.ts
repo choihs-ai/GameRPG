@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dist, RIGHT } from '../src/core/math';
-import { DT, press, put, quiet, rat, run } from './helper';
+import { RIGHT } from '../src/core/math';
 import { World } from '../src/sim/world';
-import { tiles } from './helper';
+import { DT, hunter, press, put, quiet, rat, run, tiles } from './helper';
 
 /** 훈련장 밖 빈 땅 */
 const OPEN: [number, number] = [30.5, 38];
@@ -121,7 +120,7 @@ describe('구르기 (10-3)', () => {
     const w = quiet(3); put(w, 30.5, 36);
     const e = rat(w, 30.5 - 1.6, 36);
     e.to('windup'); e.aim = 0;
-    const strikeAt = e.kind.windup; let t = 0, rolled = false;
+    const strikeAt = e.kind.act.windup; let t = 0, rolled = false;
     w.step(DT, press({}));
     for (let i = 0; i < 60; i++) {
       t = e.state === 'windup' ? e.t : t + DT;
@@ -179,19 +178,10 @@ describe('적', () => {
 
 describe('사람처럼 싸우는 봇', () => {
   it('하수도 쥐를 잡아 3분 안에 3레벨이 되고 죽지 않는다', () => {
-    const w = new World(tiles, 11), p = w.player; put(w, 11, 10);
-    let deaths = 0, t3 = 0, wait = 0;
+    const w = new World(tiles, 11), p = w.player, bot = hunter(w, ['sewer_rat']); put(w, 11, 10);
+    let deaths = 0, t3 = 0;
     for (let i = 0; i < 60 * 240 && !t3; i++) {
-      const e = w.enemies.filter((o) => o.alive).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0];
-      let x = 0, y = 0, attackHit = false, rollHit = false;
-      const danger = w.enemies.find((o) => o.state === 'windup' && o.t > 0.3 && dist(o.x, o.y, p.x, p.y) < 2.2);
-      if (danger && --wait < 0) { const a = Math.atan2(p.y - danger.y, p.x - danger.x) + 1.4; x = Math.cos(a); y = Math.sin(a); rollHit = true; wait = 20; }
-      else if (e) {
-        const d = dist(e.x, e.y, p.x, p.y);
-        if (d > 1.3) { x = (e.x - p.x) / d; y = (e.y - p.y) / d; }
-        attackHit = d < 1.8 && i % 9 === 0;
-      }
-      w.step(DT, press({ x, y, attackHit, rollHit }));
+      w.step(DT, bot());
       deaths += w.events.filter((v) => v.t === 'dead').length; w.events = [];
       if (p.level >= 3) t3 = w.clock.t;
     }

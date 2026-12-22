@@ -5,11 +5,13 @@ export const PHASES = ['아침', '낮', '저녁', '밤'] as const;
 export class Clock {
   day = 1;
   t = 0;
+  /** 접속 시간이 다 됐으면 true. 거기서 멈춰 정산을 기다린다 */
   step(dt: number) {
-    this.t += dt;
-    // 정산 화면이 들어오기 전까지는 접속이 끝나면 다음 날 새벽으로 바로 넘어간다
-    if (this.t >= SESSION) { this.t -= SESSION; this.day++; }
+    this.t = Math.min(SESSION, this.t + dt);
+    return this.t >= SESSION;
   }
+  /** 다음 접속. 알바 간 날은 현실 18시부터다 */
+  next(late: boolean) { this.day++; this.t = late ? SESSION / 2 : 0; }
   /** 현실 시각 (시 단위 소수) */
   get real() { return 15 + (this.t * 20) / 3600; }
   /** 아스테리아 시각 (0~24) */

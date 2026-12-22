@@ -6,6 +6,8 @@ type Manifest = Record<string, { file: string; seconds: number }[]>;
 const LEVEL: Record<string, number> = {
   step_grass: 0.2, step_stone: 0.22, swing: 0.4, swing_heavy: 0.55, draw: 0.3, hit: 0.75, hit_heavy: 0.95, hit_dummy: 0.7, hurt: 0.7, roll: 0.5,
   tap: 0.4, window_open: 0.6, window_close: 0.5, system: 0.5, level_up: 0.8, rat_attack: 0.5, rat_hurt: 0.5, rat_die: 0.6,
+  hoe: 0.75, hoe_stone: 0.45, plant: 0.55, water: 0.3, harvest: 0.55, pickup: 0.45, coins: 0.4, coins_many: 0.55,
+  rabbit_hurt: 0.5, rabbit_die: 0.55, dog_bark: 0.5, dog_hurt: 0.5, boar_grunt: 0.7, boar_charge: 0.85, boar_die: 0.9, scarecrow_laugh: 0.45, scarecrow_die: 0.6,
 };
 /** 구역과 시간대에 깔리는 소리 */
 const AMBIENT: Record<string, Partial<Record<string, number>>> = { 아침: { amb_birds: 0.3 }, 낮: { amb_birds: 0.16, amb_wind: 0.1 }, 저녁: { amb_wind: 0.16 }, 밤: { amb_crickets: 0.22 } };
@@ -71,6 +73,7 @@ export class Audio {
     s.start();
   }
 
+  /** 빈 글자를 주면 게임 소리가 잦아든다 */
   ambient(phase: string) {
     const { ctx } = this;
     if (!ctx || ctx.state !== 'running') return;

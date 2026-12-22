@@ -9,13 +9,13 @@ export class Controls {
   private keys = new Set<string>();
   private stick = { id: -1, x: 0, y: 0, cx: 0, cy: 0 };
   private held = false; private attackHit = false; private rollHit = false;
-  onTalk = () => {}; onStatus = () => {}; onAny = () => {};
+  onTalk = () => {}; onSkill = () => {}; onStatus = () => {}; onAny = () => {};
   /** 대화창이나 상태창이 떠 있는지. 그동안은 싸움 입력을 받지 않는다 */
   blocked = false;
 
   constructor() {
     // 사파리의 확대, 끌어서 새로고침, 길게 눌러 고르기를 막는다. 상태창 안 스크롤만 남긴다
-    document.addEventListener('touchmove', (e) => { if (!(e.target as Element).closest?.('#page')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (!(e.target as Element).closest?.('#page,.scroll,textarea')) e.preventDefault(); }, { passive: false });
     for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, (e) => e.preventDefault());
 
     const zone = $('stickzone'), stick = $('stick'), knob = stick.firstElementChild as HTMLElement, s = this.stick;
@@ -50,18 +50,20 @@ export class Controls {
     pad('attack', () => { this.held = true; this.attackHit = true; }, () => { this.held = false; });
     pad('roll', () => { this.rollHit = true; });
     pad('talk', () => this.onTalk());
+    pad('till', () => this.onSkill());
     pad('open', () => this.onStatus());
 
     addEventListener('keydown', (e) => {
-      if ((e.target as Element).tagName === 'INPUT') return;
+      if (/INPUT|TEXTAREA/.test((e.target as Element).tagName)) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(e.code);
-      if (/^(Key[WASDJKEC]|Arrow)/.test(e.code)) document.body.classList.add('keys');
+      if (/^(Key[WASDJKECU]|Arrow)/.test(e.code)) document.body.classList.add('keys');
       this.onAny();
       if (e.code === 'KeyJ') this.attackHit = true;
       if (e.code === 'KeyK' || e.code === 'Space') this.rollHit = true;
       if (e.code === 'KeyE') this.onTalk();
+      if (e.code === 'KeyU') this.onSkill();
       if (e.code === 'KeyC' || e.code === 'Escape') this.onStatus();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));

@@ -2,8 +2,11 @@ import { clamp } from '../core/math';
 import { loadJson, pixels } from '../core/assets';
 import { hhmm } from '../sim/clock';
 import type { SimEvent } from '../sim/events';
-import type { Npc } from '../sim/npc';
-import { attackPower, critRate, defense, maxHp, needExp, STATS } from '../sim/stats';
+import { ITEMS, WEAPONS } from '../content/items';
+import { A_DAY, GRADES } from '../sim/farm';
+import { dateOf } from '../sim/life';
+import type { Choice, Speech } from '../sim/speech';
+import { attackPower, critRate, defense, needExp, STATS } from '../sim/stats';
 import type { World } from '../sim/world';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,7 +16,12 @@ const show = (el: HTMLElement, on: boolean) => { if (el.hidden === on) el.hidden
 const SWORD = ['..............WW', '.............WLW', '............WLW.', '...........WLW..', '..........WLW...', '.........WLW....', '........WLW.....', '.......WLW......', '..G...WLW.......', '..GG.WLW........', '...GGLW.........', '....GG..........', '...BGGG.........', '..BB..GG........', '.BB.............', 'BB..............'];
 const TUMBLE = ['....WWWWW...', '..WWW...WWW.', '.WW.......WW', '.W.........W', 'WW..........', 'W.......W...', 'W......WWW..', 'WW....WWWWW.', '.W.....WWW..', '.WW...WWW...', '..WWWWWW....', '....WW......'];
 
-interface Said { npc: Npc; lines: string[]; i: number; n: number; done: () => void }
+const HOE = ['.........BB.', '........BB..', '.WWW...BB...', 'WLLWW.BB....', 'WL.WLBB.....', 'W...BLW.....', '...BB.LW....', '..BB...W....', '.BB.........', 'BB..........'];
+const FURROW = ['............', '..W...W...W.', '.WGW.WGW.WGW', '..G...G...G.', 'BBBBBBBBBBBB', '.b.b.b.b.b.b', 'BBBBBBBBBBBB', 'b.b.b.b.b.b.', 'BBBBBBBBBBBB'];
+/** 작은 지도의 바닥 색 */
+const MAP: Record<string, string> = { path: '#c8a06a', path_dark: '#a8845a', field_path: '#c8a06a', cobble: '#a9a29a', cobble_worn: '#a9a29a', stones: '#9a948e', soil: '#7a5030', field_soil: '#7a5030', water: '#3f86b8', deep_water: '#3f86b8', field_water: '#3f86b8', wheat: '#e0c04a', wheat_young: '#a8b84a', tallgrass: '#4f8f3a', grass_dark: '#4a7a3a' };
+
+interface Said { speech: Speech; who: string; i: number; n: number; done: () => void; asked: number }
 interface Credit { title: string; url: string; authors: string; license: string }
 interface Credits { art: Credit[]; sound: Credit[]; lpc: string[] }
 
@@ -22,6 +30,7 @@ export interface UiHooks {
   spend: (stat: (typeof STATS)[number]) => void;
   volume: (v?: number) => number;
   opened: (on: boolean) => void;
+  logout: () => void;
 }
 
 export class Ui {
@@ -31,20 +40,30 @@ export class Ui {
   private tab = 'stat';
   private cache = new Map<string, string>();
   private barkFor?: { npc: string; left: number };
+  private band?: { t: number; time: number; after?: string };
+  private bands: { text: string; after?: string }[] = [];
+  private regionT = 9;
+  private leaving = false;
   private credits = false;
 
   constructor(private w: World, private hooks: UiHooks) {
     const icon = (id: string, art: string[]) => {
-      const c = $(id).querySelector('canvas')!, p = pixels(art, { W: '#ffffff', L: '#bfe6f7', G: '#e7c75a', B: '#b07a45' });
+      const c = $(id).querySelector('canvas')!, p = pixels(art, { W: '#ffffff', L: '#bfe6f7', G: '#e7c75a', B: '#b07a45', b: '#7a5030' });
       c.width = p.width; c.height = p.height; c.getContext('2d')!.drawImage(p, 0, 0);
     };
-    icon('attack', SWORD); icon('roll', TUMBLE);
-    $('dialog').addEventListener('pointerdown', () => this.next());
+    icon('attack', SWORD); icon('roll', TUMBLE); icon('till', FURROW);
+    this.icon = icon;
+    $('dialog').addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) this.next(); });
+    $('dialog').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) this.choose(Number(b.dataset.n)); });
+    this.drawMap();
     $('close').addEventListener('click', () => this.toggleStatus(false));
     $('status').addEventListener('pointerdown', (e) => { if (e.target === $('status')) this.toggleStatus(false); });
-    for (const b of document.querySelectorAll<HTMLElement>('#status nav button')) b.addEventListener('click', () => { this.tab = b.dataset.tab!; this.credits = false; hooks.sound('tap'); this.page(); });
+    for (const b of document.querySelectorAll<HTMLElement>('#status nav button')) b.addEventListener('click', () => { this.tab = b.dataset.tab!; this.credits = this.leaving = false; hooks.sound('tap'); this.page(); });
     $('page').addEventListener('click', (e) => this.act((e.target as HTMLElement).closest('button')?.dataset ?? {}));
   }
+
+  private icon: (id: string, art: string[]) => void;
+  private mapBase!: HTMLCanvasElement;
 
   get talking() { return !!this.said; }
   get statusOpen() { return !$('status').hidden; }
@@ -54,10 +73,41 @@ export class Ui {
     else if (e.t === 'bark') this.barkFor = { npc: e.npc, left: 4 }, this.set('bark', e.text);
     else if (e.t === 'dead') $('fade').classList.add('dead');
     else if (e.t === 'respawn') $('fade').classList.remove('dead');
+    else if (e.t === 'notice') this.bands.push(e);
+    else if (e.t === 'region') this.region(e.name);
   }
 
   // ---- 시스템 메시지 (4-3): 한 번에 셋까지 쌓인다 ----
   message(text: string, kind = 'normal') { this.queue.push({ text, kind }); }
+
+  region(name: string) { this.set('region', name); this.regionT = 0; }
+
+  /** 바닥 색과 지붕만 찍은 작은 지도. 한 칸이 한 도트 */
+  private drawMap() {
+    const { map } = this.w, { w, h } = map.area, c = document.createElement('canvas'), g = c.getContext('2d')!;
+    c.width = w; c.height = h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = MAP[map.groundAt(x, y)] ?? '#5f9a48'; g.fillRect(x, y, 1, 1); }
+    g.fillStyle = '#2f5a2c';
+    for (const p of map.props) if (/^(tree|pine|willow)/.test(p.name)) g.fillRect(Math.round(p.x - 1), Math.round(p.y - 2), 2, 2);
+    for (const p of map.props) {
+      const d = map.tiles.props[p.name];
+      if (/^(manor|guild|inn|bookstore|house|barracks|exchange|shop|farm|shed|windmill|barn)/.test(p.name)) { g.fillStyle = '#8a3b24'; g.fillRect(Math.round(p.x - d.w / 64), Math.round(p.y - d.h / 32 + 1), Math.round(d.w / 32), Math.max(2, Math.round(d.h / 32 - 1))); }
+      else if (p.name === 'city_wall') { g.fillStyle = '#d8d2cc'; g.fillRect(Math.floor(p.x), Math.floor(p.y - 1), 1, 1); }
+    }
+    this.mapBase = c;
+    const out = $<HTMLCanvasElement>('map'); out.width = w; out.height = h;
+  }
+  private mapT = 0;
+  private plot(dt: number) {
+    if ((this.mapT -= dt) > 0) return;
+    this.mapT = 0.15;
+    const g = $<HTMLCanvasElement>('map').getContext('2d')!, { w } = this, p = w.player;
+    g.drawImage(this.mapBase, 0, 0);
+    const dot = (x: number, y: number, color: string, r = 1) => { g.fillStyle = '#1a1420'; g.fillRect(Math.floor(x) - r - 1, Math.floor(y) - r - 1, r * 2 + 3, r * 2 + 3); g.fillStyle = color; g.fillRect(Math.floor(x) - r, Math.floor(y) - r, r * 2 + 1, r * 2 + 1); };
+    const f = w.npcs.find((n) => n.def.id === 'farmer');
+    if (f && !w.farm.mine) dot(f.x, f.y, w.farm.quest ? '#ffe27a' : '#ffffff');
+    dot(p.x, p.y, '#ff5a4a');
+  }
 
   private set(id: string, text: string) {
     if (this.cache.get(id) === text) return;
@@ -82,7 +132,41 @@ export class Ui {
     $('roll').classList.toggle('wait', p.rollCd > 0 && p.state !== 'roll');
     document.body.classList.toggle('fight', w.inCombat);
     document.body.classList.toggle('busy', this.talking || this.statusOpen);
-    show($('talk'), !this.said && !!w.nearNpc);
+    const near = this.said ? undefined : w.near, digging = p.state === 'hoe';
+    show($('talk'), !!near || digging);
+    if (near || digging) this.set('talk', digging ? '그만' : { talk: '대화', hoe: '밭 갈기', sow: '심기', reap: '거두기' }[near!.what]);
+    this.set('attack-label', digging ? '괭이질' : '공격');
+    if (this.cache.get('hand') !== String(digging)) { this.cache.set('hand', String(digging)); this.icon('attack', digging ? HOE : SWORD); }
+    show($('till'), p.job === '만묘농');
+    $('till').classList.toggle('wait', p.tillCd > 0);
+    this.set('till-label', p.tillCd > 0 ? `${Math.ceil(p.tillCd)}` : '밭갈이');
+
+    const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+    const state = [...(w.farm.quest ? [`밭 갈기 ${w.farm.today} / ${A_DAY}`] : []), ...(w.isTilled(p.x, p.y) ? ['경작지'] : []), ...p.fed.map((f) => `${f.name} ${mmss(f.left)}`)].join('\n');
+    if (this.cache.get('state') !== state) { this.cache.set('state', state); $('state').innerHTML = state.split('\n').filter(Boolean).map((t) => `<li class="glass">${esc(t)}</li>`).join(''); }
+    this.set('gold', `${p.gold.toLocaleString()}G`);
+    this.plot(dt);
+
+    const boss = w.enemies.find((e) => e.kind.boss && e.alive && e.angry && Math.hypot(e.x - p.x, e.y - p.y) < 16);
+    show($('boss'), !!boss);
+    if (boss) { const b = $('boss'); b.firstElementChild!.textContent = `Lv.${boss.level} ${boss.kind.name}`; this.bar('#boss .bar', boss.hp, boss.maxHp, false); }
+
+    this.regionT += dt;
+    $('region').className = this.regionT < 0.1 ? 'pre' : this.regionT < 2.4 ? 'on' : '';
+    if (!this.band && this.bands.length) {
+      const { text, after } = this.bands.shift()!, span = $('notice').firstElementChild as HTMLElement;
+      span.textContent = text; show($('notice'), true); $('notice').className = '';
+      this.band = { t: 0, time: (innerWidth + span.offsetWidth) / 150, after };
+      this.hooks.sound('system');
+    }
+    if (this.band) {
+      const b = this.band, box = $('notice'), span = box.firstElementChild as HTMLElement;
+      b.t += dt;
+      if (b.t < b.time) span.style.transform = `translateX(${Math.round(innerWidth - b.t * 150)}px)`;
+      else if (b.after && b.t < b.time + 0.4) { if (box.className !== 'after') { box.className = 'after'; span.style.transform = ''; span.textContent = b.after; } }
+      else { this.band = undefined; show(box, false); }
+      document.body.classList.toggle('banded', !!this.band);
+    }
 
     while (this.lines.length < 3 && this.queue.length) {
       const { text, kind } = this.queue.shift()!, li = document.createElement('li');
@@ -106,31 +190,52 @@ export class Ui {
     show($('bark'), !!this.barkFor);
 
     if (this.said) {
-      const s = this.said, line = s.lines[s.i];
+      const s = this.said, [who, line] = this.lineOf(s), all = s.n >= line.length;
       s.n = Math.min(line.length, s.n + dt * 42);
       this.set('line', line.slice(0, Math.floor(s.n)));
-      $('dialog').firstElementChild!.classList.toggle('typing', s.n < line.length);
+      this.set('who', who);
+      const last = s.i === s.speech.lines.length - 1, ask = all && last && !!s.speech.choices, box = $('dialog');
+      if (ask && !s.asked) box.querySelector('.choices')!.innerHTML = s.speech.choices!.map((c, i) => `<button type="button" data-n="${i}">${esc(c.label)}</button>`).join('');
+      if (ask) s.asked += dt;
+      box.classList.toggle('typing', !all || ask);
     }
   }
 
   // ---- 대화 ----
-  say(npc: Npc, lines: string[], done: () => void) {
+  private lineOf(s: Said): [string, string] { const l = s.speech.lines[s.i]; return typeof l === 'string' ? [s.who, l] : l; }
+  say(speech: Speech, who: string, done: () => void) {
     const box = $('dialog');
-    box.querySelector('b')!.textContent = npc.def.name;
-    box.querySelector('p')!.id = 'line';
-    this.said = { npc, lines, i: 0, n: 0, done };
+    box.classList.toggle('system', !!speech.system);
+    box.querySelector('.choices')!.textContent = '';
+    this.said = { speech, who: speech.system ? '' : who, i: 0, n: 0, done, asked: 0 };
     box.hidden = false;
-    this.hooks.sound('tap');
+    this.hooks.sound(speech.system ? 'system' : 'tap');
   }
   next() {
     const s = this.said;
     if (!s) return;
-    if (s.n < s.lines[s.i].length) { s.n = 999; return; }
+    if (s.n < this.lineOf(s)[1].length) { s.n = 999; return; }
+    if (s.i === s.speech.lines.length - 1 && s.speech.choices) return;
     this.hooks.sound('tap');
-    if (++s.i < s.lines.length) { s.n = 0; return; }
-    this.said = undefined;
-    $('dialog').hidden = true;
-    s.done();
+    if (++s.i < s.speech.lines.length) { s.n = 0; return; }
+    this.shut(s);
+  }
+  /** 선택지는 뜨자마자 눌리지 않는다. 대사를 넘기던 손가락이 잘못 고르는 일을 막는다 */
+  choose(n: number) {
+    const s = this.said, c: Choice | undefined = s?.speech.choices?.[n];
+    if (!s || !c || s.asked < 0.35) return;
+    this.hooks.sound('tap');
+    const then = c.pick();
+    if (then) this.say(then, s.who, s.done); else this.shut(s);
+  }
+  private shut(s: Said) { this.said = undefined; $('dialog').hidden = true; s.done(); s.speech.end?.(); }
+  /** 접속이 끝나면 떠 있던 창을 다 치운다 */
+  clear() {
+    if (this.said) this.shut(this.said);
+    if (this.statusOpen) { $('status').hidden = true; this.hooks.opened(false); }
+    for (const l of this.lines) l.el.remove();
+    this.lines = []; this.queue = []; this.bands = []; this.band = this.barkFor = undefined; this.regionT = 9;
+    show($('notice'), false); show($('bark'), false); document.body.classList.remove('banded');
   }
 
   // ---- 상태창 (5장) ----
@@ -139,13 +244,16 @@ export class Ui {
     $('status').hidden = !on;
     this.hooks.sound(on ? 'window_open' : 'window_close');
     this.hooks.opened(on);
-    this.credits = false;
+    this.credits = this.leaving = false;
     if (on) this.page();
   }
   private act(d: DOMStringMap) {
     if (d.stat) { this.hooks.spend(d.stat as (typeof STATS)[number]); this.hooks.sound('tap'); }
     if (d.wear !== undefined) { this.w.player.shownTitle = this.w.player.shownTitle === d.wear ? '' : d.wear; this.hooks.sound('tap'); }
     if (d.opt === 'sound') this.hooks.volume(this.hooks.volume() > 0 ? (this.hooks.volume() > 0.6 ? 0.5 : 0) : 1);
+    if (d.eat) this.w.eat(d.eat);
+    if (d.wield) { this.w.wield(d.wield); this.hooks.sound('tap'); }
+    if (d.opt === 'out') { if (!this.leaving) this.leaving = true; else { this.toggleStatus(false); this.hooks.logout(); return; } } else this.leaving = false;
     if (d.opt === 'full') this.fullscreen();
     if (d.opt === 'who') { this.credits = true; void this.people(); return; }
     this.page();
@@ -166,12 +274,13 @@ export class Ui {
     for (const b of document.querySelectorAll<HTMLElement>('#status nav button')) b.setAttribute('aria-pressed', String(b.dataset.tab === this.tab));
     $('page').innerHTML = {
       stat: () => `<dl><dt>닉네임</dt><dd>${esc(p.name)}</dd><dt>칭호</dt><dd>${esc(p.shownTitle || '없음')}</dd><dt>레벨</dt><dd>${p.level}</dd><dt>경험치</dt><dd>${p.exp} / ${needExp(p.level)}</dd>
-        <dt>직업</dt><dd>무직</dd><dt>HP</dt><dd>${Math.ceil(p.hp)} / ${maxHp(p.stats, p.level)}</dd></dl><hr>
-        <div class="stats">${STATS.map((s) => `<div><dfn>${s}</dfn><span>${p.stats[s]}</span>${p.points ? `<button type="button" data-stat="${s}" aria-label="${s} 올리기">+</button>` : ''}</div>`).join('')}<div><dfn style="width:auto">남은 포인트</dfn><span>${p.points}</span></div></div>`,
-      skill: () => `<ul><li>[기본 공격]</li></ul><hr><small>배운 스킬이 없습니다.</small>`,
+        <dt>직업</dt><dd>${p.job === '무직' ? '무직' : `${p.job} (${GRADES[p.grade]})`}</dd><dt>HP</dt><dd>${Math.ceil(p.hp)} / ${w.maxHp}</dd></dl><hr>
+        <div class="stats">${STATS.map((s) => `<div><dfn>${s}</dfn><span>${p.stats[s]}</span>${p.points ? `<button type="button" data-stat="${s}" aria-label="${s} 올리기">+</button>` : ''}</div>`).join('')}${p.hidden.인내 === undefined ? '' : `<div><dfn>인내</dfn><span>${p.hidden.인내}</span></div>`}<div><dfn style="width:auto">남은 포인트</dfn><span>${p.points}</span></div></div>`,
+      skill: () => (p.job === '만묘농' ? `<ul><li>[기본 공격]</li><li>[밭갈이] 발밑 3×3 땅을 단숨에 간다. 쿨타임 20초<br><small>내가 간 땅 위에서 공격력 +${Math.round((w.work.power[0] - 1) * 100)}%, 받는 피해 −${Math.round((1 - w.work.power[1]) * 100)}%. 간 이랑 ${w.farm.total.toLocaleString()}</small></li></ul>` : '<ul><li>[기본 공격]</li></ul><hr><small>배운 스킬이 없습니다.</small>'),
       title: () => (p.titles.length ? `<ul>${p.titles.map((t) => `<li>${esc(t)} <button type="button" data-wear="${esc(t)}">${p.shownTitle === t ? '내리기' : '내걸기'}</button></li>`).join('')}</ul><hr><small>얻은 칭호의 효과는 내걸지 않아도 전부 적용됩니다.</small>` : '<small>획득한 칭호가 없습니다.</small>'),
-      gear: () => `<dl><dt>무기</dt><dd>${esc(p.weapon.name)}</dd><dt>공격력</dt><dd>${p.weapon.power}</dd></dl><hr><dl><dt>물리 공격력</dt><dd>${attackPower(p.stats, p.weapon.power).toFixed(1)}</dd><dt>방어력</dt><dd>${defense(p.stats)}</dd><dt>치명타</dt><dd>${pct(critRate(p.stats))}</dd></dl>`,
-      opt: () => { const v = this.hooks.volume(); return `<div class="opt"><button type="button" data-opt="sound">소리: ${v > 0.6 ? '크게' : v > 0 ? '작게' : '끔'}</button><button type="button" data-opt="full">전체 화면</button><button type="button" data-opt="who">만든 사람들</button></div><hr><small>5초마다 저절로 저장합니다.</small>`; },
+      bag: () => { const all = Object.entries(p.bag); return `<dl><dt>골드</dt><dd>${p.gold.toLocaleString()}G</dd><dt>재료 값</dt><dd>${w.bagWorth(false).toLocaleString()}G</dd></dl><hr>${all.length ? `<ul class="bag">${all.map(([k, n]) => `<li><b>${esc(k)}</b> ×${n}${ITEMS[k].food ? `<button type="button" data-eat="${esc(k)}">먹기</button>` : ''}<small>${esc(ITEMS[k].note)}</small></li>`).join('')}</ul>` : '<small>가방이 비었습니다.</small>'}<hr><small>쓰러지면 가방에 든 것의 10~20%가 사라집니다. 재료는 잡화점에서 팔 수 있습니다.</small>`; },
+      gear: () => `<ul>${p.weapons.map((id) => `<li>${esc(WEAPONS[id].name)} 공격력 ${WEAPONS[id].power} ${p.weapon.name === id ? '<small>들고 있음</small>' : `<button type="button" data-wield="${esc(id)}">들기</button>`}</li>`).join('')}</ul><hr><dl><dt>물리 공격력</dt><dd>${attackPower(p.stats, p.weapon.power).toFixed(1)}</dd><dt>방어력</dt><dd>${defense(p.stats) + w.fed('defense')}</dd><dt>치명타</dt><dd>${pct(critRate(p.stats))}</dd></dl>`,
+      opt: () => { const v = this.hooks.volume(); return `<div class="opt"><button type="button" data-opt="sound">소리: ${v > 0.6 ? '크게' : v > 0 ? '작게' : '끔'}</button><button type="button" data-opt="full">전체 화면</button><button type="button" data-opt="out">${this.leaving ? '한 번 더 누르면 오늘 접속을 마칩니다' : '로그아웃'}</button><button type="button" data-opt="who">만든 사람들</button></div><hr><small>${w.clock.day}일째 접속 (${dateOf(w.clock.day).m}월 ${dateOf(w.clock.day).d}일). 5초마다 저절로 저장합니다.</small>`; },
     }[this.tab]!();
   }
   private async people() {

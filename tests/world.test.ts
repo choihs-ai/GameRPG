@@ -18,6 +18,7 @@ describe('무초검 (8-1)', () => {
         if (e.t === 'bark') seen.bark = w.player.dummyHits;
       }
       w.events = [];
+      if (w.over) { w.nextDay({ exchange: 0, pay: 0, job: false }); w.step(DT, press({ attackHit: true, attack: true })); }
       if (w.newDummy && !seen.dummy) seen.dummy = w.player.dummyHits;
     }
     console.log(`허수아비 만 번: ${(t / 60).toFixed(1)}분`);
@@ -86,7 +87,8 @@ describe('숫자 (5장, 1-4)', () => {
     c.step(3 * 60); expect([hhmm(c.real), c.phase]).toEqual(['16:00', '낮']);
     c.step(6 * 60); expect([hhmm(c.real), c.phase]).toEqual(['18:00', '저녁']);
     c.step(3 * 60); expect([hhmm(c.real), c.phase]).toEqual(['19:00', '밤']);
-    c.step(6 * 60); expect(c.day).toBe(2);
+    expect(c.step(6 * 60)).toBe(true); expect(hhmm(c.real)).toBe('21:00');
+    c.next(true); expect([c.day, hhmm(c.real), c.phase]).toEqual([2, '18:00', '저녁']);
   });
   it('레벨이 오르면 포인트 5개, 무직은 20에서 멈춘다', () => {
     const w = quiet();
