@@ -39,12 +39,11 @@ export function titleScreen(lpc: LpcFile, saved: Save | undefined, tap: () => vo
     };
     requestAnimationFrame(draw);
 
-    $('make').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = $<HTMLInputElement>('name');
-      input.blur();
-      leave({ name: input.value.trim() || '이방인', look });
-    });
+    // 폼을 쓰지 않는다. 아티팩트처럼 가둔 틀에서는 폼 제출이 막혀 아무 일도 안 일어난다
+    const input = $<HTMLInputElement>('name');
+    const enter = () => { input.blur(); leave({ name: input.value.trim() || '이방인', look }); };
+    $('go').addEventListener('click', enter);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) enter(); });
     $('load').hidden = true;
   });
 }

@@ -50,12 +50,12 @@
 <section id="title">
   <div class="mast"><h1>아스테리아</h1><p>오스윈 남작령</p></div>
   <div id="menu"><button id="resume" type="button" hidden>이어하기</button><button id="fresh" type="button">새로 시작</button></div>
-  <form id="make" hidden autocomplete="off">
+  <div id="make" hidden>
     <div id="looks"></div>
     <label for="name">닉네임</label>
-    <input id="name" maxlength="10" placeholder="열 글자까지" enterkeyhint="done">
-    <div class="row"><button id="back" type="button">뒤로</button><button id="go" type="submit">접속하기</button></div>
-  </form>
+    <input id="name" maxlength="10" placeholder="열 글자까지" enterkeyhint="done" autocomplete="off">
+    <div class="row"><button id="back" type="button">뒤로</button><button id="go" type="button">접속하기</button></div>
+  </div>
   <p id="load">불러오는 중</p>
 </section>
 <script type="module" src="/src/main.ts"></script>
