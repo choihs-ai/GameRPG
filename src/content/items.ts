@@ -27,12 +27,3 @@ export const CROPS: Record<string, Crop> = {
 };
 /** 한 이랑에서 거두는 양과 농가가 하루에 내주는 씨앗 */
 export const YIELD = 3, SEEDS_A_DAY = 10;
-
-/** 무기. market 은 거래소 시세(G). 있으면 접속을 마친 뒤 현금으로 팔 수 있다 */
-export interface Weapon { name: string; sheet: string; power: number; price: number; grade: '일반' | '희귀'; note: string; perk?: string; /** 튕겨낼 때 차는 HP */ mend?: number; market?: number }
-export const WEAPONS: Record<string, Weapon> = {
-  목검: { name: '목검', sheet: 'sword_wood', power: 8, price: 0, grade: '일반', note: '이방인이 눈을 뜰 때 손에 쥐여 있는 것.' },
-  철검: { name: '철검', sheet: 'sword_iron', power: 13, price: 4000, grade: '일반', note: '잡화점에서 판다. 물이 닿으면 닦아 줘야 한다.' },
-  '이 빠진 장검': { name: '이 빠진 장검', sheet: 'sword_iron', power: 12, price: 0, grade: '일반', note: '브람이 쓰던 칼. 날이 스무 군데 넘게 나갔다. 전부 막다가 그렇게 됐다.' },
-  '이빨 자국 난 장검': { name: '이빨 자국 난 장검', sheet: 'sword_steel', power: 17, price: 0, grade: '희귀', note: '들개 우두머리가 물고 다니던 칼. 자루에 이름이 있었는데 이빨 자국에 지워졌다.', perk: '튕겨낼 때마다 HP가 5% 찬다', mend: 0.05, market: 45_000 },
-};

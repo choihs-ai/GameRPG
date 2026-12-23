@@ -1,11 +1,13 @@
 import './ui/style.css';
 import { Audio, type Song } from './audio/audio';
+import { gradeOf } from './content/gear';
 import { loadJson } from './core/assets';
 import { asSave, pack, readOption, readSave, unpack, writeOption, writeSave, type Save } from './core/save';
 import type { TileSet } from './sim/map';
 import { dateOf } from './sim/life';
 import type { Speech } from './sim/speech';
 import { NO_INPUT, World } from './sim/world';
+import { loadIcons } from './ui/icons';
 import { Controls } from './ui/input';
 import { settle } from './ui/settle';
 import { titleScreen } from './ui/title';
@@ -20,7 +22,7 @@ const $ = (id: string) => document.getElementById(id)!;
 async function boot(kept?: Save) {
   const [tiles, lpc, monsters, sounds, songs] = await Promise.all([
     loadJson<TileSet>('tiles.json'), loadJson<LpcFile>('lpc.json'), loadJson<MonsterFile>('monsters.json'), loadJson<ConstructorParameters<typeof Audio>[0]>('sounds.json'), loadJson<Record<string, Song>>('music.json'),
-    document.fonts.load('12px Galmuri11', '가1'), document.fonts.load('bold 12px Galmuri11', '1'),
+    document.fonts.load('12px Galmuri11', '가1'), document.fonts.load('bold 12px Galmuri11', '1'), loadIcons(),
   ]);
   const world = new World(tiles, (Date.now() & 0x7fffffff) || 1), view = new View(world, lpc, monsters), audio = new Audio(sounds, songs), controls = new Controls();
   audio.volume = Number(readOption('volume', '1')); audio.tune = Number(readOption('music', '1'));
@@ -52,6 +54,7 @@ async function boot(kept?: Save) {
     else if (near?.what === 'reap') world.work.reap(near.i);
     else if (near?.what === 'sow') { world.hush(); ui.say(world.work.sow(near.i), '', () => world.endTalk()); }
   };
+  controls.onWear = () => { if (playing && !ui.talking && !ui.statusOpen && !ui.itemOpen) ui.wearFound(); };
   controls.onSkill = () => { if (playing && !ui.talking && !ui.statusOpen && !ui.itemOpen) world.work.till(); };
   addEventListener('keydown', (e) => {
     if (ui.itemOpen && !e.repeat && ['Space', 'Enter'].includes(e.code)) ui.shutItem();
@@ -111,7 +114,7 @@ async function boot(kept?: Save) {
     audio.ear = world.player;
     for (const e of world.events) {
       if (playing || e.t !== 'sound') view.handle(e);
-      if (playing) { if (e.t === 'sound') audio.play(e.id, e.x, e.y, e.gain); ui.handle(e); if (e.t === 'speech') waiting.push(e); if (e.t === 'item') gifts.push(e.id); if (e.t === 'sting') audio.sting(e.id); if (e.t === 'dayOver') void evening(900); }
+      if (playing) { if (e.t === 'sound') audio.play(e.id, e.x, e.y, e.gain); ui.handle(e); if (e.t === 'speech') waiting.push(e); if (e.t === 'item') gifts.push(e.id); if (e.t === 'gear') { if (gradeOf(e.id) > 2 && !e.had && !world.inCombat) gifts.push(e.id); else ui.loot(e.id, e.had); } if (e.t === 'sting') audio.sting(e.id); if (e.t === 'dayOver') void evening(900); }
     }
     world.events = [];
     if (playing) speak();

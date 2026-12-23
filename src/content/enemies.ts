@@ -25,6 +25,14 @@ export interface EnemyKind {
   boss?: boolean;
   /** 이름을 화면 위에 띄우는 우두머리 */
   chief?: boolean;
+  /** 몇 번 튕겨내야 무릎을 꿇는지 */
+  guard?: number;
+  /** 뛰어든 자리에서 다시 뛰어들 확률, 한 박자 늦게 덤빌 확률, 땅속으로 파고들 확률 */
+  hops?: number; feint?: number; burrow?: number;
+  /** 싸우지 않고 달아난다 */
+  runs?: boolean;
+  /** 전리품을 정할 때 같은 것으로 치는 종류 */
+  kin?: string;
   /** 같은 그림을 키우고 물들여 쓴다 */
   size?: number; tint?: number;
   sound: { attack: string; hurt: string; die: string };
@@ -40,22 +48,27 @@ export const ENEMIES: Record<string, EnemyKind> = {
   },
   horned_rabbit: {
     name: '뿔토끼', sheet: 'horned_rabbit', level: [3, 5], hp: 60, damage: 15, exp: 6, gold: [40, 64], loot: ['토끼 뿔', 0.5],
-    speed: 3.6, walk: 1.3, radius: 0.36, sight: 4.6, leash: 12, act: bite(0.5, 3.6, 0.55, 0.36), rest: [1, 1.9], light: 1,
+    speed: 3.6, walk: 1.3, radius: 0.36, sight: 4.6, leash: 12, act: bite(0.5, 3.6, 0.55, 0.36), rest: [1, 1.9], light: 1, hops: 0.4,
+    sound: { attack: 'rabbit_hurt', hurt: 'rabbit_hurt', die: 'rabbit_die' },
+  },
+  gold_rabbit: {
+    name: '금뿔토끼', sheet: 'horned_rabbit', level: [5, 9], hp: 330, damage: 0, exp: 30, gold: [650, 900], loot: ['토끼 뿔', 1],
+    speed: 5.3, walk: 1.6, radius: 0.36, sight: 7, leash: 99, act: bite(9, 0, 0), rest: [1, 1], light: 0.5, runs: true, tint: 0xffd24a, kin: 'horned_rabbit',
     sound: { attack: 'rabbit_hurt', hurt: 'rabbit_hurt', die: 'rabbit_die' },
   },
   field_rat: {
     name: '밭쥐', sheet: 'field_rat', level: [3, 6], hp: 45, damage: 12, exp: 5, gold: [34, 54], loot: ['밭쥐 꼬리', 0.6],
-    speed: 3.7, walk: 1.2, radius: 0.42, sight: 2.6, leash: 9, act: bite(0.45, 1.9, 0.62), rest: [0.6, 1.2], light: 1, hides: true,
+    speed: 3.7, walk: 1.2, radius: 0.42, sight: 2.6, leash: 9, act: bite(0.45, 1.9, 0.62), rest: [0.6, 1.2], light: 1, hides: true, burrow: 0.4,
     sound: { attack: 'rat_attack', hurt: 'rat_hurt', die: 'rat_die' },
   },
   stray_dog: {
     name: '들개', sheet: 'stray_dog', level: [5, 8], hp: 90, damage: 15, exp: 6, gold: [70, 110], loot: ['들개 가죽', 0.45],
-    speed: 4.1, walk: 1.4, radius: 0.46, sight: 6.2, leash: 14, act: bite(0.45, 2.2, 0.66), rest: [0.8, 1.6], light: 0.4, pack: true,
+    speed: 4.1, walk: 1.4, radius: 0.46, sight: 6.2, leash: 14, act: bite(0.45, 2.2, 0.66), rest: [0.8, 1.6], light: 0.4, pack: true, feint: 0.3,
     sound: { attack: 'dog_bark', hurt: 'dog_hurt', die: 'dog_hurt' },
   },
   dog_chief: {
     name: '회색 목덜미', sheet: 'stray_dog', level: [6, 6], hp: 620, damage: 17, exp: 14, gold: [900, 900],
-    speed: 4.4, walk: 1.5, radius: 0.62, sight: 20, leash: 40, act: bite(0.62, 3.2, 0.85, 0.24), rest: [0.7, 1.3], light: 0.12, pack: true, chief: true, size: 1.5, tint: 0xaeb6c8,
+    speed: 4.4, walk: 1.5, radius: 0.62, sight: 20, leash: 40, act: bite(0.62, 3.2, 0.85, 0.24), rest: [0.7, 1.3], light: 0.12, pack: true, chief: true, guard: 3, size: 1.5, tint: 0xaeb6c8, kin: 'stray_dog',
     sound: { attack: 'dog_bark', hurt: 'dog_hurt', die: 'dog_hurt' },
   },
   scarecrow: {
@@ -65,10 +78,27 @@ export const ENEMIES: Record<string, EnemyKind> = {
   },
   black_boar: {
     name: '검은 갈기 멧돼지', sheet: 'black_boar', level: [10, 10], hp: 4800, damage: 42, exp: 60, gold: [1500, 1500], loot: ['멧돼지 엄니', 1],
-    speed: 3, walk: 1.2, radius: 0.95, sight: 7, leash: 15, act: { windup: 0.6, strike: 0.2, lunge: 0.5, reach: 2.5, shape: 'fan', mult: 0.8 }, rest: [0.9, 1.4], light: 0, boss: true,
+    speed: 3, walk: 1.2, radius: 0.95, sight: 7, leash: 15, act: { windup: 0.6, strike: 0.2, lunge: 0.5, reach: 2.5, shape: 'fan', mult: 0.8 }, rest: [0.9, 1.4], light: 0, boss: true, guard: 4,
     sound: { attack: 'boar_grunt', hurt: 'boar_grunt', die: 'boar_die' },
   },
+  rat_king: {
+    name: '살찐 쥐왕', sheet: 'rat_king', level: [5, 12], hp: 1500, damage: 19, exp: 60, gold: [1100, 1500], loot: ['쥐 꼬리', 1],
+    speed: 2.5, walk: 1, radius: 0.95, sight: 14, leash: 26, act: { windup: 0.7, strike: 0.24, lunge: 1.8, reach: 1.35, shape: 'lane', mult: 1 }, rest: [0.8, 1.4], light: 0, chief: true, guard: 3, kin: 'sewer_rat',
+    sound: { attack: 'rat_king_roar', hurt: 'rat_hurt', die: 'rat_king_roar' },
+  },
 };
+
+/** 이름난 놈은 같은 몬스터를 키우고 물들인 것이다. 세 번에 한 번은 땅을 구르고, 물 때는 이어서 문다 */
+export const ELITE = {
+  hp: 8.5, damage: 1.25, exp: 14, gold: 9, size: 1.5, radius: 1.35, guard: 3,
+  slam: { windup: 0.85, strike: 0.2, lunge: 0, reach: 2.3, shape: 'ring', mult: 1.25 } as Act,
+  /** 이어서 물 때의 예고. 뒤로 갈수록 빠르다 */
+  again: [0.4, 0.34],
+};
+/** 쥐왕이 엉덩방아를 찧는다 */
+export const KING_SLAM: Act = { windup: 1, strike: 0.2, lunge: 0, reach: 3.1, shape: 'ring', mult: 1.2 };
+/** 땅속에서 발밑으로 솟는다 */
+export const BURST: Act = { windup: 0.55, strike: 0.2, lunge: 0, reach: 0.95, shape: 'ring', mult: 1 };
 
 /** 멧돼지의 큰 기술. 돌진은 세 번 이어지고 끝나면 땅에 박힌다 (12장 ②) */
 export const BOAR = {

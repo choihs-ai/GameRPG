@@ -1,9 +1,10 @@
-import { WEAPONS } from '../content/items';
+import { GEAR, TINT } from '../content/gear';
 import { board, notes } from '../content/phone';
 import { fromCode, pack, toCode } from '../core/save';
 import { hhmm } from '../sim/clock';
 import { dateOf, JOB_OFFERS, weekday, type Picks } from '../sim/life';
 import type { World } from '../sim/world';
+import { icon } from './icons';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const won = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString()}원`, num = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString()}`;
@@ -27,6 +28,8 @@ export async function copy(text: string, box: HTMLTextAreaElement) {
 export function settle(w: World, tap: () => void): Promise<Picks> {
   const root = document.getElementById('settle')!, { life } = w, p = w.player, r = life.report!, { m, d } = dateOf(r.day);
   const picks: Picks = { exchange: 0, pay: 0, job: false };
+  /** 거래소에 몇 개씩 내놓는지. 누를 때마다 하나씩 늘고, 다 내놓고 또 누르면 도로 거둔다 */
+  const goods = [...new Set(w.loot.goods.sort((a, b) => b.price - a.price).map((g) => g.id))], put: Record<string, number> = {}, have = (id: string) => 1 + (p.spare[id] ?? 0), cost = (id: string, n = put[id] ?? 0) => Array.from({ length: n }, (_, k) => w.loot.price(id, k)).reduce((x, y) => x + y, 0);
   const rate = life.rate(r.day), up = rate - life.rate(Math.max(1, r.day - 1)), offer = JOB_OFFERS.includes(r.day);
   const lost = Math.round((r.lost / 1000) * rate), ahead = life.untilRent(r.day);
 
@@ -58,7 +61,7 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
       ${r.lost ? `<dt>오늘 잃은 아이템</dt><dd class="lost">약 ${won(Math.max(1, lost))}어치</dd>` : ''}
       <dt>오늘 시세</dt><dd class="rate">1,000G에 ${won(rate)}${up ? ` <i class="${up > 0 ? 'up' : 'down'}">${up > 0 ? '▲' : '▼'}${Math.abs(up)}</i>` : ''}</dd></dl>
     <fieldset${p.gold ? '' : ' hidden'}><legend>골드 팔기</legend><div>${button('exchange', 0, '안 판다')}${button('exchange', 0.5, '절반')}${button('exchange', 1, '전부')}</div><output id="sold"></output></fieldset>
-    ${w.story.goods.map((id) => `<fieldset><legend>무기 팔기</legend><div>${`<button type="button" data-sell="" aria-pressed="true">안 판다</button><button type="button" data-sell="${esc(id)}" aria-pressed="false">「${esc(id)}」 내놓기</button>`}</div><output>시세 ${num(WEAPONS[id].market!)}G. 팔리면 ${won(life.worth(WEAPONS[id].market!, r.day))}. 다시는 못 구할 수도 있다</output></fieldset>`).join('')}
+    ${goods.length ? `<fieldset class="goods"><legend>장비 팔기</legend><ul class="scroll">${goods.map((id) => `<li style="--c:${TINT[GEAR[id].grade]}"><button type="button" data-sell="${esc(id)}">${icon(id)}<b>${esc(id)}</b><i></i><span></span></button></li>`).join('')}</ul><output id="goods"></output></fieldset>` : ''}
     <fieldset${most > 0 && life.owed > 0 ? '' : ' hidden'}><legend>월세 보내기</legend><div>${pays.map((n) => button('pay', n, n === 0 ? '안 보낸다' : n === most ? `${n === life.owed ? '전부' : '있는 만큼'}` : `${n / 10_000}만 원`)).join('')}</div></fieldset>
     ${offer ? `<fieldset><legend>내일 알바</legend><div>${button('job', 0, '안 간다')}${button('job', 1, '간다')}</div><output>가면 6만 원. 접속은 저녁 6시부터 세 시간</output></fieldset>` : ''}
     <p class="next">내일 아침 잔액 <b id="after"></b></p>
@@ -72,8 +75,14 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
 
   const show = () => {
     for (const key of ['exchange', 'pay', 'job'] as const) for (const b of root.querySelectorAll<HTMLElement>(`[data-${key}]`)) b.setAttribute('aria-pressed', String(Number(b.dataset[key]) === Number(picks[key])));
-    const sold = Math.floor(p.gold * picks.exchange), get = life.worth(sold + (picks.sell ? WEAPONS[picks.sell].market! : 0), r.day);
-    for (const b of root.querySelectorAll<HTMLElement>('[data-sell]')) b.setAttribute('aria-pressed', String(b.dataset.sell === (picks.sell ?? '')));
+    const sold = Math.floor(p.gold * picks.exchange), gear = goods.reduce((sum, id) => sum + cost(id), 0), get = life.worth(sold + gear, r.day);
+    for (const b of root.querySelectorAll<HTMLElement>('[data-sell]')) {
+      const id = b.dataset.sell!, n = put[id] ?? 0, all = have(id), plus = w.loot.plus(id), worn = Object.values(p.worn).includes(id);
+      b.setAttribute('aria-pressed', String(n > 0));
+      b.querySelector('i:not(.icon)')!.textContent = `${n ? `${all > 1 ? `${all}개 가운데 ${n}개` : ''}` : all > 1 ? `${all}개` : ''}${n === all && plus ? ` +${plus} 포함` : ''}${worn && (n === all || all === 1) ? ' 끼고 있음' : ''}`.trim();
+      b.querySelector('span')!.textContent = won(life.worth(cost(id, Math.max(1, n)), r.day));
+    }
+    if ($('goods')) $('goods')!.textContent = gear ? `팔면 수수료를 떼고 ${won(life.worth(gear, r.day))}` : '누르면 내놓는다. 많이 풀린 물건은 값이 내린다';
     if ($('sold')) $('sold')!.textContent = sold ? `${num(sold)}G를 팔면 수수료 12%를 떼고 내일 오전에 ${won(life.worth(sold, r.day))}` : '';
     if ($('owed')) $('owed')!.textContent = won(life.owed - picks.pay);
     $('after')!.textContent = won(life.won - picks.pay + get);
@@ -90,14 +99,14 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
       tap();
       if (b.dataset.exchange) picks.exchange = Number(b.dataset.exchange);
       if (b.dataset.pay) picks.pay = Number(b.dataset.pay);
-      if (b.dataset.sell !== undefined) picks.sell = b.dataset.sell || undefined;
+      if (b.dataset.sell) { const id = b.dataset.sell; put[id] = ((put[id] ?? 0) + 1) % (have(id) + 1); }
       if (b.dataset.job) picks.job = b.dataset.job === '1';
       if (b.id === 'code') {
         const said = $('codesaid')!, go = () => copy(code, $<HTMLTextAreaElement>('codetext')!).then((ok) => { said.textContent = ok ? '복사했다. 메모장 같은 데 붙여 두면 된다.' : '복사가 막혀 있다. 위의 글자를 길게 눌러 복사하면 된다.'; });
         if (code) void go(); else void ready.then(go);
         return;
       }
-      if (b.id === 'again') { root.onclick = null; root.hidden = true; root.textContent = ''; done(picks); return; }
+      if (b.id === 'again') { root.onclick = null; root.hidden = true; root.textContent = ''; picks.sell = goods.flatMap((id) => Array<string>(put[id] ?? 0).fill(id)); done(picks); return; }
       show();
     };
   });

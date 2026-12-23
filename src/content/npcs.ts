@@ -2,7 +2,8 @@ import { DOWN, LEFT, RIGHT, UP, type Dir } from '../core/math';
 import { A_DAY } from '../sim/farm';
 import type { Speech } from '../sim/speech';
 import type { World } from '../sim/world';
-import { ITEMS, WEAPONS } from './items';
+import { GEAR } from './gear';
+import { ITEMS } from './items';
 import { NEED } from './opening';
 
 /** 대사를 고를 때 볼 수 있는 것 */
@@ -34,7 +35,7 @@ const again = (n: number, ...lines: string[][]) => (n < lines.length ? lines[n] 
 
 /** 잡화점: 재료를 팔고 철검을 산다 */
 function shop({ w, times }: TalkContext): Speech {
-  const p = w.player, sum = w.bagWorth(false), { 철검 } = WEAPONS;
+  const p = w.player, sum = w.bagWorth(false), price = GEAR.철검.price!;
   const known = w.story.stage === 'after' && p.job === '무초검' && !w.story.sold;
   const hello = known ? ['남문 그 사람 맞죠? 들개 가죽 들고 있는 거 보니까 맞네.', '사람은 놀라워도 값은 똑같이 쳐 줄게요.'] : times === 0 ? ['어서 와요. 이제야 마차가 왔네요.', '지도책은 있는데 속이 비었어요. 그래도 사 가는 사람이 있더라고요.'] : ['또 왔네요. 뭐 가져왔어요?'];
   return {
@@ -46,7 +47,7 @@ function shop({ w, times }: TalkContext): Speech {
         w.message(`[오늘 시세로 ${w.life.worth(sum, w.clock.day).toLocaleString()}원어치입니다.]`);
         return { lines: ['세어 볼게요. 맞네요. 여기 있어요.'] };
       } }] : []),
-      ...(p.weapons.includes('철검') ? [] : [{ label: `철검을 산다 ${철검.price.toLocaleString()}G`, pick: (): Speech => (w.buyWeapon('철검') ? { lines: ['그 값이면 싸게 가져가는 거예요. 물 닿으면 닦아 줘요.'] } : { lines: ['골드가 모자라네요. 칼은 안 도망가니까 천천히 와요.'] }) }]),
+      ...(p.own.includes('철검') ? [] : [{ label: `철검을 산다 ${price.toLocaleString()}G`, pick: (): Speech => (w.buy('철검') ? { lines: ['그 값이면 싸게 가져가는 거예요. 물 닿으면 닦아 줘요.'] } : { lines: ['골드가 모자라네요. 칼은 안 도망가니까 천천히 와요.'] }) }]),
       { label: '그냥 간다', pick: () => {} },
     ],
   };

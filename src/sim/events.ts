@@ -4,7 +4,7 @@ import type { Speech } from './speech';
 export type SimEvent =
   | { t: 'sound'; id: string; x: number; y: number; gain?: number }
   | { t: 'hit'; x: number; y: number; angle: number; heavy: boolean; what: 'flesh' | 'straw' }
-  | { t: 'number'; x: number; y: number; value: number; kind: 'deal' | 'crit' | 'hurt' | 'heal' }
+  | { t: 'number'; x: number; y: number; value: number; kind: 'deal' | 'crit' | 'hurt' | 'heal' | 'fire' | 'bolt' | 'cut' }
   | { t: 'gold'; x: number; y: number; value: number }
   | { t: 'shake'; power: number }
   | { t: 'dust'; x: number; y: number; angle: number; count: number }
@@ -19,7 +19,17 @@ export type SimEvent =
   /** 크게 휘두른 자리에 남는 칼 자국. round 면 한 바퀴 */
   | { t: 'sweep'; x: number; y: number; angle: number; round?: boolean }
   /** 맞은 자리에서 떠오르는 글 */
-  | { t: 'word'; x: number; y: number; text: string; color?: string }
+  | { t: 'word'; x: number; y: number; text: string; color?: string; big?: boolean }
+  /** 번개가 옮겨붙은 자리, 불이 타는 자리, 땅이 울린 자리 */
+  | { t: 'bolt'; from: [number, number]; to: [number, number] }
+  | { t: 'flame'; x: number; y: number }
+  | { t: 'quake'; x: number; y: number; r: number }
+  /** 기세가 다 찼다. 한 칼을 뽑고, 지나가고, 한꺼번에 베인다 */
+  | { t: 'ready'; x: number; y: number }
+  | { t: 'cut'; what: 'draw' | 'line' | 'burst'; from: [number, number]; to: [number, number]; angle: number }
+  /** 전리품이 튀어나왔다, 바닥에 내려앉았다, 장비를 손에 넣었다 */
+  | { t: 'drop' | 'land'; id: string; x: number; y: number }
+  | { t: 'gear'; id: string; had: boolean; first: boolean }
   /** 화면 가운데에 크게 뜨는 이름 */
   | { t: 'card'; small: string; big: string; note?: string }
   /** 모든 이방인이 보는 채팅 한 줄 */

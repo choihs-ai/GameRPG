@@ -8,8 +8,8 @@ const REACH = 52;
 export class Controls {
   private keys = new Set<string>();
   private stick = { id: -1, x: 0, y: 0, cx: 0, cy: 0 };
-  private held = false; private attackHit = false; private rollHit = false;
-  onTalk = () => {}; onSkill = () => {}; onStatus = () => {}; onAny = () => {};
+  private held = false; private attackHit = false; private rollHit = false; private cutHit = false;
+  onTalk = () => {}; onSkill = () => {}; onWear = () => {}; onStatus = () => {}; onAny = () => {};
   /** 대화창이나 상태창이 떠 있는지. 그동안은 싸움 입력을 받지 않는다 */
   blocked = false;
 
@@ -51,6 +51,7 @@ export class Controls {
     pad('roll', () => { this.rollHit = true; });
     pad('talk', () => this.onTalk());
     pad('till', () => this.onSkill());
+    pad('cut', () => { this.cutHit = true; });
     pad('open', () => this.onStatus());
 
     addEventListener('keydown', (e) => {
@@ -58,12 +59,13 @@ export class Controls {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(e.code);
-      if (/^(Key[WASDJKECU]|Arrow)/.test(e.code)) document.body.classList.add('keys');
+      if (/^(Key[WASDJKECUF]|Arrow)/.test(e.code)) document.body.classList.add('keys');
       this.onAny();
       if (e.code === 'KeyJ') this.attackHit = true;
       if (e.code === 'KeyK' || e.code === 'Space') this.rollHit = true;
       if (e.code === 'KeyE') this.onTalk();
-      if (e.code === 'KeyU') this.onSkill();
+      if (e.code === 'KeyU') { this.cutHit = true; this.onSkill(); }
+      if (e.code === 'KeyF') this.onWear();
       if (e.code === 'KeyC' || e.code === 'Escape') this.onStatus();
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -80,8 +82,8 @@ export class Controls {
     let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp');
     if (x && y) { x *= Math.SQRT1_2; y *= Math.SQRT1_2; }
     if (this.stick.id !== -1) ({ x, y } = this.stick);
-    const out: Input = this.blocked ? { x: 0, y: 0, attack: false, attackHit: false, rollHit: false } : { x, y, attack: this.held || k('KeyJ') === 1, attackHit: this.attackHit, rollHit: this.rollHit };
-    this.attackHit = this.rollHit = false;
+    const out: Input = this.blocked ? { x: 0, y: 0, attack: false, attackHit: false, rollHit: false } : { x, y, attack: this.held || k('KeyJ') === 1, attackHit: this.attackHit, rollHit: this.rollHit, cutHit: this.cutHit };
+    this.attackHit = this.rollHit = this.cutHit = false;
     return out;
   }
 }

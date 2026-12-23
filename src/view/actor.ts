@@ -10,10 +10,21 @@ export class Actor {
   private under = new Sprite();
   private body = new Sprite();
   private over = new Sprite();
+  /** 두드려 세진 칼의 빛. 칼 모양을 네 쪽으로 한 도트씩 밀어 겹친다 */
+  private halo: { side: 'under' | 'over'; s: Sprite; dx: number; dy: number }[] = [];
   constructor(private lpc: LpcFile, private char: string, private sheet: Sheet, public weapon?: string, private weaponSheets?: WeaponSheets) {
     this.view.addChild(this.under, this.body, this.over);
   }
   setWeapon(id: string | undefined, sheets?: WeaponSheets) { this.weapon = id; this.weaponSheets = sheets; }
+  /** 빛의 색과 세기. 0 이면 끈다 */
+  shine(tint: number, alpha: number) {
+    if (alpha > 0 && !this.halo.length) for (const side of ['under', 'over'] as const) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const s = new Sprite(); s.blendMode = 'add';
+      this.view.addChildAt(s, side === 'under' ? 0 : this.view.getChildIndex(this.over));
+      this.halo.push({ side, s, dx, dy });
+    }
+    for (const { s } of this.halo) { s.visible = alpha > 0; s.tint = tint; s.alpha = alpha; }
+  }
   has(anim: string) { return anim in this.lpc.characters[this.char].anims; }
   frames(anim: string) { return this.lpc.characters[this.char].anims[anim].frames; }
 
@@ -26,9 +37,11 @@ export class Actor {
     const w = o.armed !== false && this.weapon ? this.lpc.weapons[this.weapon].anims[anim] : undefined;
     for (const side of ['under', 'over'] as const) {
       const s = this[side];
-      if (!w || !this.weaponSheets) { s.texture = Texture.EMPTY; continue; }
+      const rays = this.halo.filter((r) => r.side === side);
+      if (!w || !this.weaponSheets) { s.texture = Texture.EMPTY; for (const r of rays) r.s.texture = Texture.EMPTY; continue; }
       s.texture = this.weaponSheets[side].get(f * w.size, w.y + (w.dirs === 4 ? d : 0) * w.size, w.size, w.size, o.white);
       s.position.set(-w.size / 2, top + 32 - w.size / 2);
+      for (const r of rays) if (r.s.visible) { r.s.texture = this.weaponSheets[side].get(f * w.size, w.y + (w.dirs === 4 ? d : 0) * w.size, w.size, w.size, true); r.s.position.set(s.x + r.dx, s.y + r.dy); }
     }
     this.view.position.set(x, y);
     this.view.zIndex = y;
@@ -37,9 +50,12 @@ export class Actor {
   /** 지금 모습 그대로의 잔상 */
   ghost() {
     const c = new Container();
-    const s = new Sprite(this.body.texture);
-    s.position.copyFrom(this.body.position);
-    c.addChild(s);
+    for (const part of [this.under, this.body, this.over]) {
+      if (part.texture === Texture.EMPTY) continue;
+      const s = new Sprite(part.texture);
+      s.position.copyFrom(part.position);
+      c.addChild(s);
+    }
     c.position.copyFrom(this.view.position);
     c.zIndex = this.view.zIndex - 1;
     return c;

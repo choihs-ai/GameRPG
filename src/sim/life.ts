@@ -1,4 +1,3 @@
-import { WEAPONS } from '../content/items';
 import { Rng } from '../core/math';
 
 /** SPEC 1-3, 14장의 현실 돈. 값은 전부 원 */
@@ -24,7 +23,7 @@ export interface Report {
   /** 어제 환전해서 오늘 들어온 돈 */
   deposit: number; wage: number; rent: number;
 }
-export interface Picks { exchange: number; pay: number; job: boolean; /** 거래소에 내놓는 무기 */ sell?: string }
+export interface Picks { exchange: number; pay: number; job: boolean; /** 거래소에 내놓는 장비. 같은 것을 여럿 내놓으면 여러 번 적는다 */ sell?: string[] }
 
 export class Life {
   won = 74_000; owed = 960_000;
@@ -64,11 +63,11 @@ export class Life {
     if (this.jobToday) this.jobsDone++;
     return this.report;
   }
-  /** 정산 화면에서 고른 것을 굳히고 다음 날로. 쓴 골드를 돌려준다 */
-  leave(gold: number, picks: Picks): number {
+  /** 정산 화면에서 고른 것을 굳히고 다음 날로. goods 는 내놓은 장비의 시세를 더한 것. 쓴 골드를 돌려준다 */
+  leave(gold: number, picks: Picks, goods = 0): number {
     const day = this.report!.day, sold = Math.floor(gold * picks.exchange), pay = Math.max(0, Math.min(picks.pay, this.owed, this.won));
     this.won -= pay; this.owed -= pay; this.paid += pay; this.lastPay = pay;
-    this.coming = this.worth(sold + (picks.sell ? WEAPONS[picks.sell]?.market ?? 0 : 0), day);
+    this.coming = this.worth(sold + goods, day);
     this.jobToday = picks.job;
     this.report = undefined;
     this.today = { gold: 0, lost: 0, dug: 0, kills: 0 };

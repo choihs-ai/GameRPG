@@ -1,9 +1,9 @@
 import { angleGap, clamp, dirOf, dist, DOWN, type Dir, type Rng } from '../core/math';
-import { BOAR, ENEMIES, type Act, type EnemyKind } from '../content/enemies';
+import { BOAR, BURST, ELITE, ENEMIES, KING_SLAM, type Act, type EnemyKind } from '../content/enemies';
 import type { GameMap } from './map';
 import type { SimEvent } from './events';
 
-export type EnemyState = 'idle' | 'wander' | 'chase' | 'windup' | 'strike' | 'rest' | 'flinch' | 'return' | 'dead' | 'hidden' | 'emerge' | 'post' | 'stuck';
+export type EnemyState = 'idle' | 'wander' | 'chase' | 'windup' | 'strike' | 'rest' | 'flinch' | 'return' | 'dead' | 'hidden' | 'emerge' | 'post' | 'stuck' | 'dig' | 'flee';
 
 export class Enemy {
   readonly kind: EnemyKind;
@@ -29,28 +29,60 @@ export class Enemy {
   blocked = 0; bored = 0;
   /** 포기할 때 주인공이 있던 자리. 거기서 비켜나면 다시 노린다 */
   gx = 0; gy = 0;
+  /** 이름난 놈이면 그 이름. 크고 세고 반드시 무언가 떨어뜨린다 */
+  title = '';
+  /** 잡으면 전리품이 나오는지. 이야기가 부른 놈에게서는 안 나온다 */
+  pays: boolean;
+  /** 불이 붙은 동안과 얼어 굼뜬 동안 */
+  burn?: { left: number; tick: number; each: number }; chill = 0;
+  /** 버티기. 튕겨낼 때마다 하나씩 깎이고 다 깎이면 무릎을 꿇는다. 그동안은 더 아프다 */
+  guard: number; broken = false;
+  /** 덤빈 횟수. 몇 번째인지에 따라 큰 기술이 나온다 */
+  count = 0;
+  /** 땅속에 있는지 */
+  under = false;
+  /** 사는 자리에서 이만큼 멀어지면 돌아간다 */
+  leash: number;
+  /** 이 놈만의 색 */
+  tint?: number;
 
   /** id 는 도는 방향을 정하는 데 쓴다. 같은 씨앗이면 같은 싸움이 되게 세계가 번호를 준다 */
-  constructor(readonly id: number, readonly type: string, readonly level: number, public homeX: number, public homeY: number, readonly nest = -1) {
-    this.kind = ENEMIES[type];
+  constructor(readonly id: number, readonly type: string, readonly level: number, public homeX: number, public homeY: number, readonly nest = -1, title = '') {
+    this.kind = ENEMIES[type]; this.title = title;
     this.act = this.kind.act;
     this.x = this.px = homeX; this.y = this.py = homeY;
-    this.maxHp = this.hp = Math.round(this.kind.hp * (1 + (level - this.kind.level[0]) * 0.12));
-    if (this.kind.hides) this.state = 'hidden';
+    this.maxHp = this.hp = Math.round(this.kind.hp * (1 + (level - this.kind.level[0]) * 0.12) * (title ? ELITE.hp : 1));
+    this.guard = this.fullGuard; this.pays = nest >= 0; this.leash = this.kind.leash; this.tint = this.kind.tint;
+    if (this.kind.hides && !title) this.state = 'hidden';
   }
-  get damage() { return this.kind.damage * (1 + (this.level - this.kind.level[0]) * 0.12); }
+  get damage() { return this.kind.damage * (1 + (this.level - this.kind.level[0]) * 0.12) * (this.title ? ELITE.damage : 1); }
+  get elite() { return this.title !== ''; }
+  get name() { return this.title || this.kind.name; }
+  /** 화면 위에 이름과 HP 를 크게 띄우는지 */
+  get crowned() { return this.elite || !!this.kind.boss || !!this.kind.chief; }
+  /** 반드시 장비를 떨어뜨리는지 */
+  get grand() { return this.elite || !!this.kind.boss || !!this.kind.runs || this.type === 'rat_king'; }
+  get kin() { return this.kind.kin; }
+  get radius() { return this.kind.radius * (this.elite ? ELITE.radius : 1); }
+  get size() { return (this.kind.size ?? 1) * (this.elite ? ELITE.size : 1); }
+  get light() { return this.elite ? Math.min(0.15, this.kind.light) : this.kind.light; }
+  get fullGuard() { return this.kind.guard ?? (this.elite ? ELITE.guard : 0); }
   get alive() { return this.state !== 'dead'; }
   /** 칼이 닿는지. 땅속에 있거나 아직 허수아비인 동안은 안 닿는다 */
-  get solid() { return this.state !== 'dead' && this.state !== 'hidden' && this.state !== 'post'; }
+  get solid() { return this.state !== 'dead' && this.state !== 'hidden' && this.state !== 'post' && !this.under; }
   get angry() { return ANGRY.has(this.state); }
-  to(state: EnemyState, until = 1) { this.state = state; this.t = 0; this.until = until; }
+  to(state: EnemyState, until = 1) {
+    if (this.state === 'stuck' && this.broken) { this.broken = false; this.guard = this.fullGuard; }
+    if (state !== 'windup' && state !== 'dig') this.under = false;
+    this.state = state; this.t = 0; this.until = until;
+  }
 }
-const ANGRY = new Set<EnemyState>(['chase', 'windup', 'strike', 'rest', 'flinch', 'emerge', 'stuck']);
+const ANGRY = new Set<EnemyState>(['chase', 'windup', 'strike', 'rest', 'flinch', 'emerge', 'stuck', 'dig', 'flee']);
 
 /** 날아가는 것 */
-export interface Shot { x: number; y: number; px: number; py: number; aim: number; speed: number; t: number; life: number; damage: number; level: number }
+export interface Shot { x: number; y: number; px: number; py: number; aim: number; speed: number; t: number; life: number; damage: number; level: number; by?: Enemy; /** 튕겨내서 내 것이 됐는지 */ mine?: boolean }
 /** 때리는 쪽에 대해 주인공이 알아야 하는 것 */
-export interface Blow { damage: number; level: number; aim: number; /** 몸으로 덤빈 놈. 날아온 것이면 없다 */ from?: Enemy }
+export interface Blow { damage: number; level: number; aim: number; /** 몸으로 덤빈 놈. 날아온 것이면 없다 */ from?: Enemy; shot?: Shot }
 
 export interface EnemyWorld {
   map: GameMap; rng: Rng; enemies: Enemy[]; shots: Shot[]; events: SimEvent[];
@@ -71,13 +103,13 @@ const ASLEEP = 30;
 /** 하나가 알아채면 같은 무리도 알아챈다 */
 export function alert(e: Enemy, w: EnemyWorld) {
   if (e.kind.pack) for (const o of w.enemies)
-    if (o !== e && o.nest === e.nest && o.bored <= 0 && (o.state === 'idle' || o.state === 'wander') && dist(o.x, o.y, e.x, e.y) < 9) { o.to('chase'); o.cool = w.rng.range(0.4, 1.2); }
+    if (o !== e && o.nest === e.nest && !o.crowned && o.bored <= 0 && (o.state === 'idle' || o.state === 'wander') && dist(o.x, o.y, e.x, e.y) < 9) { o.to('chase'); o.cool = w.rng.range(0.4, 1.2); }
 }
 
 export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
   const { kind } = e, p = w.player;
   e.px = e.x; e.py = e.y;
-  e.t += dt; e.sinceHit += dt; e.cool = Math.max(0, e.cool - dt); e.bored = Math.max(0, e.bored - dt);
+  e.t += dt; e.sinceHit += dt; e.cool = Math.max(0, e.cool - dt); e.bored = Math.max(0, e.bored - dt); e.chill = Math.max(0, e.chill - dt);
   let vx = 0, vy = 0, chasing = false;
   const far = dist(e.x, e.y, p.x, p.y), toP = Math.atan2(p.y - e.y, p.x - e.x), prey = p.state !== 'dead' && p.state !== 'talk' && p.state !== 'down';
   if (far > ASLEEP && !e.angry && e.state !== 'dead') return;
@@ -101,7 +133,7 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
       if (e.t > 0.35) { e.to('chase'); e.cool = w.rng.range(0.1, 0.4); }
       break;
     case 'idle': case 'wander':
-      if (prey && far < kind.sight && (e.bored <= 0 || dist(p.x, p.y, e.gx, e.gy) > 2.5)) { e.to('chase'); e.blocked = e.bored = 0; e.cool = w.rng.range(0.1, 0.6); alert(e, w); break; }
+      if (prey && far < kind.sight && (e.bored <= 0 || dist(p.x, p.y, e.gx, e.gy) > 2.5)) { e.to(kind.runs ? 'flee' : 'chase'); e.blocked = e.bored = 0; e.cool = w.rng.range(0.1, 0.6); alert(e, w); break; }
       if (e.state === 'wander' && head(e.tx, e.ty, kind.walk) < 0.2) e.t = e.until;
       if (e.t >= e.until) {
         if (e.state === 'wander' || w.rng.next() < 0.3) e.to('idle', w.rng.range(0.8, 2.6));
@@ -111,13 +143,15 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
     case 'chase': {
       // 멧돼지는 돌진으로 멀리 가니까 제 몸이 아니라 주인공이 어디 있는지를 본다
       const [sx, sy] = kind.boss ? [p.x, p.y] : [e.x, e.y];
-      if (!prey || dist(sx, sy, e.homeX, e.homeY) > kind.leash) { e.to('return', kind.boss ? 14 : 6); break; }
+      if (!prey || dist(sx, sy, e.homeX, e.homeY) > e.leash) { e.to('return', kind.boss ? 14 : 6); break; }
       if (e.blocked > GIVE_UP && !kind.boss) { e.blocked = 0; e.bored = BORED; e.gx = p.x; e.gy = p.y; e.to('return', 6); break; }
       const busy = w.enemies.filter((o) => o !== e && (o.state === 'windup' || o.state === 'strike')).length;
       if (e.cool <= 0 && (kind.boss || busy < MAX_ATTACKERS)) {
-        const act = kind.boss ? pickBoar(e, w, far) : far < (kind.act.shape === 'shot' ? kind.act.reach : kind.act.lunge + 0.1) ? kind.act : undefined;
+        const act = kind.boss ? pickBoar(e, w, far) : e.crowned ? pickBig(e, far) : far < (kind.act.shape === 'shot' ? kind.act.reach : kind.act.lunge + 0.1) ? kind.act : undefined;
         if (act) {
-          e.act = act; e.to('windup'); e.aim = toP; e.spent = false;
+          // 들개는 가끔 한 박자 늦게 덤빈다. 으르렁거리면 기다린다
+          const late = !e.crowned && kind.feint && w.rng.next() < kind.feint;
+          e.act = late ? { ...act, windup: act.windup + 0.45 } : act; e.count++; e.chain = 0; e.to('windup'); e.aim = toP; e.spent = false;
           cry(act.lunge > 5 ? 'boar_charge' : kind.sound.attack, kind.boss ? 1.1 : 0.8);
           break;
         }
@@ -130,7 +164,7 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
         break;
       }
       // 차례를 기다리는 동안은 적당한 거리에서 옆으로 돈다
-      const reach = kind.boss ? 2 : Math.min(kind.act.lunge, 2.4), keep = e.cool > 0 || busy >= MAX_ATTACKERS ? reach + 0.7 : reach * 0.8;
+      const reach = kind.boss ? 2 : Math.max(e.radius + 0.6, Math.min(kind.act.lunge, 2.4)), keep = e.cool > 0 || busy >= MAX_ATTACKERS ? reach + 0.7 : reach * 0.8;
       if (far > keep + 0.25) { head(p.x, p.y, kind.speed); chasing = true; }
       else {
         const spin = toP + (e.id % 2 ? 1.75 : -1.75);
@@ -143,9 +177,10 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
       // 예고 앞부분에만 겨눈다. 그다음에는 방향이 굳어서 옆으로 피할 수 있다
       if (e.t < e.act.windup * (kind.boss ? 0.6 : 0.45)) e.aim = toP;
       if (e.t >= e.act.windup) {
+        if (e.under) { e.under = false; w.events.push({ t: 'straw', x: e.x, y: e.y, count: 14 }, { t: 'dig', x: e.x, y: e.y, good: true }); }
         e.to('strike');
-        if (e.act.shape === 'shot') { w.shots.push({ x: e.x, y: e.y, px: e.x, py: e.y, aim: e.aim, speed: 7, t: 0, life: e.act.reach / 7 + 0.35, damage: e.damage, level: e.level }); cry('swing_heavy', 0.6); }
-        if (e.act.shape === 'ring') { w.events.push({ t: 'shake', power: 4 }); cry('hit_heavy'); for (let i = 0; i < 12; i++) w.events.push({ t: 'dust', x: e.x + Math.cos(i * 0.52) * 2, y: e.y + Math.sin(i * 0.52) * 1.5, angle: i * 0.52, count: 2 }); }
+        if (e.act.shape === 'shot') { for (const off of e.elite ? [-0.32, 0, 0.32] : [0]) w.shots.push({ x: e.x, y: e.y, px: e.x, py: e.y, aim: e.aim + off, speed: 7, t: 0, life: e.act.reach / 7 + 0.35, damage: e.damage, level: e.level, by: e }); cry('swing_heavy', 0.6); }
+        if (e.act.shape === 'ring') { const big = e.act.reach > 1.5; w.events.push({ t: 'shake', power: big ? 4 : 1.2 }); if (big) cry('hit_heavy'); for (let i = 0; i < 12; i++) w.events.push({ t: 'dust', x: e.x + Math.cos(i * 0.52) * e.act.reach * 0.6, y: e.y + Math.sin(i * 0.52) * e.act.reach * 0.45, angle: i * 0.52, count: big ? 2 : 1 }); }
       }
       break;
     case 'strike': {
@@ -160,10 +195,30 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
       if (e.t >= e.until) { e.to('rest', 0.5); e.cool = w.rng.range(...kind.rest); }
       break;
     case 'rest': case 'flinch':
-      if (e.t >= e.until) e.to('chase');
+      if (e.t < e.until) break;
+      if (e.state === 'rest' && kind.burrow && !e.elite && far < 6 && w.rng.next() < kind.burrow) { e.to('dig', w.rng.range(0.8, 1.2)); e.under = true; w.events.push({ t: 'dig', x: e.x, y: e.y, good: true }); cry('hoe', 0.35); break; }
+      e.to(kind.runs ? 'flee' : 'chase');
       break;
+    case 'dig': {
+      // 땅속으로 다가와 발밑에서 솟는다. 흙이 들썩이는 자리로 어디쯤 오는지 보인다
+      if (far > 0.3) head(p.x, p.y, 4.4);
+      if (Math.floor(e.t * 14) !== Math.floor((e.t - dt) * 14)) w.events.push({ t: 'dust', x: e.x, y: e.y, angle: -1.57, count: 2 });
+      if (e.t >= e.until || far < 0.35) { e.act = BURST; e.to('windup'); e.under = true; e.aim = toP; e.spent = false; }
+      break;
+    }
+    case 'flee': {
+      // 달아나다가 가끔 멈춰 돌아본다. 벽을 만나면 옆으로 꺾는다
+      if (far > 13) { e.to('idle', 1); break; }
+      if (e.t > e.until) { if (e.until > 1) e.to('flee', w.rng.range(0.45, 0.8)); else { e.to('flee', w.rng.range(2.2, 3.6)); e.aim = toP + Math.PI + w.rng.range(-0.9, 0.9); } }
+      if (e.until <= 1 && far > 3) { e.face = dirOf(Math.cos(toP), Math.sin(toP), e.face); break; }
+      if (angleGap(e.aim, toP) < 1.2) e.aim = toP + Math.PI + w.rng.range(-0.6, 0.6);
+      for (let i = 0; i < 6 && w.map.blocked(e.x + Math.cos(e.aim) * 1.1, e.y + Math.sin(e.aim) * 1.1, 0.4); i++) e.aim += e.id % 2 ? 0.6 : -0.6;
+      vx = Math.cos(e.aim) * kind.speed; vy = Math.sin(e.aim) * kind.speed;
+      if (Math.floor(e.t * 8) !== Math.floor((e.t - dt) * 8)) w.events.push({ t: 'dust', x: e.x, y: e.y, angle: e.aim + Math.PI, count: 1 });
+      break;
+    }
     case 'return':
-      if (head(e.homeX, e.homeY, kind.speed) < 0.4 || e.t > e.until) { e.to(kind.hides ? 'hidden' : 'idle'); e.hp = e.maxHp; if (kind.boss) { e.x = e.homeX; e.y = e.homeY; } }
+      if (head(e.homeX, e.homeY, kind.speed) < 0.4 || e.t > e.until) { e.to(kind.hides && e.nest >= 0 ? 'hidden' : 'idle'); e.hp = e.maxHp; if (kind.boss) { e.x = e.homeX; e.y = e.homeY; } }
       break;
     case 'dead': break;
   }
@@ -176,7 +231,7 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
   // 서로 겹치지 않게 밀어낸다
   if (e.solid) for (const o of w.enemies) {
     if (o === e || !o.solid) continue;
-    const d = dist(e.x, e.y, o.x, o.y), gap = kind.radius + o.kind.radius;
+    const d = dist(e.x, e.y, o.x, o.y), gap = e.radius + o.radius;
     if (d < gap && d > 1e-4) { vx += ((e.x - o.x) / d) * (gap - d) * 8; vy += ((e.y - o.y) / d) * (gap - d) * 8; }
   }
   const drag = Math.exp(-dt * 11);
@@ -184,7 +239,7 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
   e.kx *= drag; e.ky *= drag;
   if (mx || my) {
     const ox = e.x, oy = e.y;
-    [e.x, e.y] = w.map.push(e.x + mx, e.y + my, kind.radius * 0.8);
+    [e.x, e.y] = w.map.push(e.x + mx, e.y + my, e.radius * 0.8);
     if (chasing) {
       const closer = (e.x - ox) * Math.cos(toP) + (e.y - oy) * Math.sin(toP);
       e.blocked = closer < kind.speed * dt * 0.45 ? e.blocked + dt : Math.max(0, e.blocked - dt * 1.5);
@@ -206,7 +261,22 @@ function endStrike(e: Enemy, w: EnemyWorld, toP: number) {
     w.events.push({ t: 'shake', power: 3 }, { t: 'sound', id: 'hoe', x: e.x, y: e.y, gain: 1.4 }, { t: 'dust', x: e.x + Math.cos(e.aim), y: e.y + Math.sin(e.aim), angle: e.aim, count: 10 });
     return;
   }
-  e.to('rest', 0.45); e.cool = w.rng.range(...e.kind.rest);
+  const { hops } = e.kind;
+  // 뿔토끼는 내려앉은 자리에서 한 번 더 뛰고, 이름난 놈은 이어서 문다
+  if (e.act.shape === 'lane' && ((e.crowned && e.chain < ELITE.again.length && e.count % 3 === 1) || (!e.crowned && hops && !e.chain && w.rng.next() < hops))) {
+    const windup = e.crowned ? ELITE.again[e.chain] : 0.36;
+    e.chain++; e.act = { ...e.kind.act, windup }; e.to('windup'); e.aim = toP; e.spent = false;
+    w.events.push({ t: 'sound', id: e.kind.sound.attack, x: e.x, y: e.y, gain: 0.6 });
+    return;
+  }
+  e.to('rest', e.crowned ? 0.6 : 0.45); e.cool = w.rng.range(...e.kind.rest);
+}
+
+/** 이름난 놈과 쥐왕의 다음 기술. 세 번에 한 번은 땅을 구른다 */
+function pickBig(e: Enemy, far: number): Act | undefined {
+  const slam = e.type === 'rat_king' ? KING_SLAM : ELITE.slam, { act } = e.kind;
+  if (e.count % 3 === 2 && far < slam.reach + 0.6) return slam;
+  return far < (act.shape === 'shot' ? act.reach : act.lunge + 0.5) ? act : undefined;
 }
 
 /** 멧돼지가 다음에 쓸 기술. 가까우면 엄니, 멀면 돌진, 절반 아래로 깎이면 발 구르기가 섞인다 */

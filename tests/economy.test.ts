@@ -19,7 +19,7 @@ describe('하루 벌이 (14장)', () => {
         run(w, 15, () => ({ ...NO_INPUT }));
         while (w.clock.t < until && !w.over) {
           if (p.points) w.spend(p.points % 3 ? '힘' : '체력');
-          if (p.gold > 4200 && p.weapon.name === '목검') w.buyWeapon('철검');
+          if (p.gold > 4200 && p.weapon.name === '목검') w.buy('철검');
           w.step(DT, bot()); deaths += w.events.filter((e) => e.t === 'dead').length; w.events = [];
         }
       }

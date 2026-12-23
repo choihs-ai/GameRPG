@@ -32,9 +32,11 @@ export class Sheet {
   private source: ImageSource;
   private cut = new Map<string, Texture>();
   private whiteSource?: ImageSource;
-  constructor(readonly image: HTMLImageElement | HTMLCanvasElement) { this.source = toSource(image); }
+  /** twin 은 모양이 똑같은 시트. 하얀 그림은 그쪽 것을 같이 쓴다 */
+  constructor(readonly image: HTMLImageElement | HTMLCanvasElement, private twin?: Sheet) { this.source = toSource(image); }
 
-  get(x: number, y: number, w: number, h: number, white = false) {
+  get(x: number, y: number, w: number, h: number, white = false): Texture {
+    if (white && this.twin) return this.twin.get(x, y, w, h, true);
     const k = `${x},${y},${w},${h},${white}`;
     let t = this.cut.get(k);
     if (!t) {
@@ -42,6 +44,12 @@ export class Sheet {
       this.cut.set(k, t);
     }
     return t;
+  }
+  /** 물들인 그림은 크다. 다 썼으면 그래픽 메모리에서 내린다 */
+  drop() {
+    for (const t of this.cut.values()) t.destroy();
+    this.cut.clear(); this.source.destroy();
+    if (this.image instanceof HTMLCanvasElement) this.image.width = this.image.height = 0;
   }
   /** 맞았을 때 번쩍이는 하얀 그림 */
   private silhouette() {

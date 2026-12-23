@@ -1,5 +1,5 @@
 import { DOWN, type Dir } from '../core/math';
-import { WEAPONS } from '../content/items';
+import { GEAR, type Slot } from '../content/gear';
 import { newStats, type Stats } from './stats';
 
 /** SPEC 10-3. time 전체 시간, hitAt 판정 순간, push 앞으로 내딛는 거리, stop 히트스톱 */
@@ -56,7 +56,7 @@ export const ROLL = { distance: 3, time: 0.35, safeFrom: 0.05, safeTo: 0.27, jus
 export const HURT_SAFE = 0.6;
 export const PLAYER_R = 0.28;
 
-export type PlayerState = 'move' | 'attack' | 'charge' | 'release' | 'roll' | 'talk' | 'dead' | 'down' | 'hoe' | 'till';
+export type PlayerState = 'move' | 'attack' | 'charge' | 'release' | 'roll' | 'talk' | 'dead' | 'down' | 'hoe' | 'till' | 'cut';
 export type Job = '무직' | '만묘농' | '무초검';
 
 export class Player {
@@ -73,7 +73,7 @@ export class Player {
   /** 바로 앞 타가 허수아비에 맞았는지. 길게 누르면 콤보를 되풀이하는 조건 */
   onDummy = false;
   auto = false;
-  wantAttack = 0; wantRoll = 0;
+  wantAttack = 0; wantRoll = 0; wantCut = 0;
   /** 마지막으로 공격을 새로 누른 뒤 지난 시간과, 그때 그 앞의 것과 벌어진 틈 */
   sincePress = 9; pressGap = 9;
   /** 되받아치는 칼을 휘두르는 중인지 */
@@ -94,8 +94,19 @@ export class Player {
   level = 1; exp = 0; points = 0;
   stats: Stats = newStats();
   hp = 1; mp = 1;
-  weapon = WEAPONS.목검;
-  weapons = ['목검'];
+  /** 가진 장비와 지금 낀 것, 강화 수치, 같은 것이 더 있는 수, 여태 본 것 */
+  own = ['목검', '처음 입은 옷'];
+  worn: Record<Slot, string> = { 무기: '목검', 옷: '처음 입은 옷', 장신구: '' };
+  plus: Record<string, number> = {};
+  spare: Record<string, number> = {};
+  seen: string[] = [];
+  scrap = 0;
+  /** 기세 0~100. 다 차면 한 칼을 쓴다 */
+  fury = 0;
+  /** 싸움이 없을 때 이어서 달린 정도 0~1 */
+  run = 0;
+  /** 한 번 더 지나갈 칼까지 남은 시간, 구르면서 이미 벤 놈 */
+  echo = 0; rolled = new Set<number>();
   /** 가진 골드와 가방 */
   gold = 0; bag: Record<string, number> = {};
   job: Job = '무직'; grade = 0;
@@ -112,6 +123,7 @@ export class Player {
   titles: string[] = [];
   shownTitle = '';
 
+  get weapon() { return GEAR[this.worn.무기]; }
   get rank() { return this.job === '무초검' ? rankOf(this.mastery) : 0; }
   /** 지금 이어 가는 칼 순서 */
   get chain() { return this.rank >= 4 ? CHAIN5 : this.rank >= 2 ? CHAIN4 : COMBO; }

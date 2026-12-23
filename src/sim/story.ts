@@ -1,6 +1,5 @@
 import { NESTS } from '../content/borimok';
 import { CHAT, UPROAR, UPROAR_FARM, type Talk } from '../content/chat';
-import { WEAPONS } from '../content/items';
 import { ANSWERS, CURIOUS, GUARD, LINES, NEED, TRAINING, WATCH } from '../content/opening';
 import type { Act } from '../content/enemies';
 import { dirOf, dist } from '../core/math';
@@ -19,7 +18,7 @@ import { TITLE_BOAR, TITLE_DUMMY, type Dummy, type World } from './world';
  */
 export type Stage = 'none' | 'land' | 'raid' | 'saved' | 'bram' | 'train' | 'offer' | 'gift' | 'spar' | 'return' | 'won' | 'after';
 /** 화면에 늘 떠 있는 할 일 */
-export interface Goal { text: string; note?: string; at?: [number, number]; /** 0~1 */ done?: number }
+export interface Goal { text: string; note?: string; at?: [number, number]; /** 0~1 */ done?: number; /** 지금 가지 않으면 놓치는 일 */ hot?: boolean }
 /** 바닥에 붉게 까는 예고. 브람이 칠 때 쓴다 */
 export interface Warn { x: number; y: number; t: number; aim: number; act: Act }
 
@@ -60,7 +59,7 @@ export class Story {
   constructor(private w: World) {}
 
   private npc(id: string) { return this.w.npcs.find((n) => n.def.id === id)!; }
-  private soon(t: number, f: () => void) { this.later.push({ t, f }); }
+  soon(t: number, f: () => void) { this.later.push({ t, f }); }
   private bark(npc: string, text: string) { this.w.emit({ t: 'bark', npc, text }); }
   private to(stage: Stage) { this.stage = stage; this.t = 0; }
   private get live() { return this.pack.filter((e) => e.alive); }
@@ -76,7 +75,7 @@ export class Story {
     for (const n of w.npcs) { n.hold = false; n.errand = n.blade = undefined; n.swing = -1; }
     if (this.stage === 'raid' || this.stage === 'saved') this.to('land');
     else if (this.stage === 'spar') this.to('gift');
-    else if (this.stage === 'won') this.to(p.weapons.includes(FANG) ? 'after' : 'return');
+    else if (this.stage === 'won') this.to(p.own.includes(FANG) ? 'after' : 'return');
     if (this.stage === 'return') this.comeBack();
     if (this.stage === 'train') this.noon = { t: w.clock.t, n: p.dummyHits };
     if (this.stage === 'none' || (p.job === '만묘농' && this.stage !== 'after')) this.to(p.job === '무직' ? 'bram' : 'after');
@@ -160,8 +159,8 @@ export class Story {
   }
   private flee(id: string, x: number, y: number, pace = 4.6) { const n = this.npc(id); n.hold = true; this.send(n, x, y, pace); }
   /** 구경을 마치고 하던 일로 돌아간다 */
-  private release(n: Npc) { n.hold = false; n.step = n.t = 0; if (!n.def.routine) this.send(n, ...n.def.at, 2.4, () => { n.face = n.def.face; }); }
-  private send(n: Npc, x: number, y: number, pace?: number, then: () => void = () => {}) { n.errand = { trail: this.w.map.path(n.x, n.y, x, y), then, pace }; }
+  release(n: Npc) { n.hold = false; n.step = n.t = 0; if (!n.def.routine) this.send(n, ...n.def.at, 2.4, () => { n.face = n.def.face; }); }
+  send(n: Npc, x: number, y: number, pace?: number, then: () => void = () => {}) { n.errand = { trail: this.w.map.path(n.x, n.y, x, y), then, pace }; }
 
   /** 브람이 끼어들어 한 칼에 끝낸다. 앞으로 될 수 있는 모습을 먼저 보여 준다 */
   private rescue() {
@@ -246,7 +245,7 @@ export class Story {
     });
   }
   /** 주인공 옆에 설 자리 */
-  private beside(n: Npc, gap = 1.35): [number, number] {
+  beside(n: Npc, gap = 1.35): [number, number] {
     const p = this.w.player, a = Math.atan2(n.y - p.y, n.x - p.x);
     for (const turn of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) { const x = p.x + Math.cos(a + turn) * gap, y = p.y + Math.sin(a + turn) * gap; if (!this.w.map.blocked(x, y, 0.3) && !this.w.dummies.some((d) => dist(d.x, d.y, x, y) < 0.9)) return [x, y]; }
     return [n.x, n.y];
@@ -287,7 +286,7 @@ export class Story {
   private spar() {
     const { w } = this, b = this.npc('bram');
     this.to('spar'); this.round = this.rounds = 0; b.hold = true; b.blade = 'sword_wood'; // 제 칼은 방금 줬다
-    if (!w.player.weapons.includes(GIFT)) w.gainWeapon(GIFT);
+    if (!w.player.own.includes(GIFT)) w.give(GIFT);
   }
   private stepSpar(dt: number) {
     const { w } = this, p = w.player, b = this.npc('bram'), d = dist(b.x, b.y, p.x, p.y), v = this.warn;
@@ -373,7 +372,7 @@ export class Story {
     this.soon(3, () => { w.enemies = w.enemies.filter((o) => !this.pack.includes(o) || !o.alive); });
     w.message('[돌발 퀘스트를 완료했습니다.]', 'gain');
     for (const id of ['u_walk1', 'u_walk2', 'u_board']) this.soon(1 + w.rng.next(), () => this.bark(id, w.rng.pick(['와', '????', '미쳤다', '무직이라며', '뭐야 방금'])));
-    this.soon(1.8, () => { w.gainWeapon(FANG); w.emit({ t: 'item', id: FANG }); });
+    this.soon(1.8, () => { w.give(FANG); w.emit({ t: 'item', id: FANG }); });
     this.soon(2.4, () => {
       const g = this.npc('guard_w'); p.hp = Math.max(p.hp, w.maxHp * 0.5);
       g.hold = true;
@@ -454,6 +453,9 @@ export class Story {
       case 'spar': return { text: `튕겨내기 ${this.round} / ${SPAR_NEED}`, note: '붉은 자리가 다 찰 때 공격', at: this.warn ? undefined : where('bram'), done: this.round / SPAR_NEED };
       case 'return': return { text: '돌아온 들개 떼 막기', note: this.live.length ? `남은 들개 ${this.live.length}` : undefined, at: this.wave ? this.nearest : GATE };
     }
+    // 들판에서 벌어지는 일이 있으면 그게 먼저다
+    const affair = this.stage === 'after' ? w.field.goal : undefined;
+    if (affair) return affair;
     if (farm.quest) { const s = farm.strips.findIndex((q, i) => q.done < 12 && i >= farm.plot); return { text: `밭 갈기 ${farm.today} / ${A_DAY}`, note: '풀이 난 줄 끝에서 시작', at: s < 0 ? undefined : [farm.strips[s].x, farm.strips[s].y + 0.5], done: farm.today / A_DAY }; }
     const worth = w.bagWorth(false), m = MASTERY[p.rank], prey = this.prey;
     const grow = (): Goal => ({ text: `${m.name}까지 ${(m.at - p.mastery).toLocaleString()}번`, note: `${prey.name}처럼 살아 있는 것을 벤다`, at: prey.at, done: (p.mastery - MASTERY[p.rank - 1].at) / (m.at - MASTERY[p.rank - 1].at) });
@@ -476,6 +478,4 @@ export class Story {
     const spots = NESTS.filter((n) => n.kind === kind).map((n): [number, number] => [n.area.x + n.area.w / 2, n.area.y + n.area.h / 2]);
     return { name: { horned_rabbit: '뿔토끼', field_rat: '밭쥐', stray_dog: '들개' }[kind]!, at: spots.reduce((a, b) => (dist(...a, p.x, p.y) < dist(...b, p.x, p.y) ? a : b)) };
   }
-  /** 거래소에 내놓을 수 있는 무기 */
-  get goods() { return this.w.player.weapons.filter((id) => WEAPONS[id].market); }
 }

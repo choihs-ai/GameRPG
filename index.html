@@ -27,16 +27,18 @@
   <ol id="chat"></ol>
   <div id="mark" hidden><i></i><span></span></div>
   <canvas id="map" class="glass" aria-hidden="true"></canvas>
-  <div id="boss" hidden><b></b><div class="bar hp"><i></i></div></div>
+  <div id="boss" hidden><b></b><div class="bar hp"><i></i></div><small></small></div>
   <div id="clock" class="glass"><b id="real"></b><span id="phase"></span></div>
   <button id="open" class="glass" type="button">상태창</button>
   <ol id="log" aria-live="polite"></ol>
+  <div id="loot" class="glass" role="status" hidden></div>
   <p id="region"></p>
   <div id="card"><small></small><b></b><span></span></div>
   <div id="stickzone"></div>
   <div id="stick"><i></i></div>
   <div id="pads">
     <button id="talk" type="button" hidden>대화</button>
+    <button id="cut" type="button" hidden><i></i><canvas></canvas><span>한 칼</span></button>
     <button id="till" type="button" hidden><canvas></canvas><span id="till-label">밭갈이</span></button>
     <button id="roll" type="button"><canvas></canvas><span>구르기</span></button>
     <button id="attack" type="button"><canvas></canvas><span id="attack-label">공격</span></button>
@@ -51,7 +53,7 @@
 
 <section id="settle" hidden></section>
 
-<section id="item" hidden><div class="win" role="dialog" aria-label="얻은 물건"><div class="got"></div><button type="button">확인</button></div></section>
+<section id="item" hidden><div class="win" role="dialog" aria-label="얻은 물건"><div class="got"></div><div class="row"></div></div></section>
 
 <section id="status" hidden>
   <div class="win" role="dialog" aria-label="상태창">
