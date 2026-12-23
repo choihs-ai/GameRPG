@@ -285,7 +285,8 @@ export class Ui {
     const carded = this.cardT < 3;
     document.body.classList.toggle('carded', carded);
     $('card').className = this.cardT < 0.05 ? 'pre' : carded ? 'on' : '';
-    $('region').className = this.regionT < 0.1 ? 'pre' : this.regionT < 2.4 ? 'on' : '';
+    // 우두머리 이름이나 제목과 겹치면 지역 이름은 띄우지 않는다
+    $('region').className = boss || carded ? '' : this.regionT < 0.1 ? 'pre' : this.regionT < 2.4 ? 'on' : '';
     if (!this.band && this.bands.length) {
       const { text, after } = this.bands.shift()!, span = $('notice').firstElementChild as HTMLElement;
       span.textContent = text; show($('notice'), true); $('notice').className = '';
