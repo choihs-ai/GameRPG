@@ -185,6 +185,20 @@
    "seconds": 0.91
   }
  ],
+ "anvil": [
+  {
+   "file": "anvil_1.mp3",
+   "seconds": 0.87
+  },
+  {
+   "file": "anvil_2.mp3",
+   "seconds": 0.44
+  },
+  {
+   "file": "anvil_3.mp3",
+   "seconds": 0.31
+  }
+ ],
  "plant": [
   {
    "file": "plant_1.mp3",

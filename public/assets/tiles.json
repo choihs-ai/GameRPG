@@ -238,394 +238,443 @@
    "w": 32,
    "h": 128
   },
-  "pillar": {
+  "forge_1": {
    "sheet": "town",
    "x": 33,
+   "y": 841,
+   "w": 64,
+   "h": 128
+  },
+  "forge_2": {
+   "sheet": "town",
+   "x": 98,
+   "y": 841,
+   "w": 64,
+   "h": 128
+  },
+  "forge_3": {
+   "sheet": "town",
+   "x": 163,
+   "y": 841,
+   "w": 64,
+   "h": 128
+  },
+  "pillar": {
+   "sheet": "town",
+   "x": 228,
    "y": 841,
    "w": 32,
    "h": 128
   },
   "well": {
    "sheet": "town",
-   "x": 66,
+   "x": 261,
    "y": 841,
    "w": 64,
    "h": 96
   },
   "sewer_gate": {
    "sheet": "town",
-   "x": 131,
+   "x": 326,
    "y": 841,
    "w": 64,
    "h": 80
   },
   "sewer_open": {
    "sheet": "town",
-   "x": 196,
+   "x": 391,
    "y": 841,
    "w": 64,
    "h": 80
   },
   "junk_heap": {
    "sheet": "town",
-   "x": 261,
+   "x": 456,
    "y": 841,
    "w": 128,
    "h": 77
   },
   "steps": {
    "sheet": "town",
-   "x": 390,
+   "x": 585,
    "y": 841,
    "w": 83,
    "h": 77
   },
   "banner_blue": {
    "sheet": "town",
-   "x": 474,
+   "x": 669,
    "y": 841,
    "w": 32,
    "h": 74
   },
   "banner_red": {
    "sheet": "town",
-   "x": 507,
+   "x": 702,
    "y": 841,
    "w": 32,
    "h": 74
   },
   "barrel": {
    "sheet": "town",
-   "x": 540,
+   "x": 735,
    "y": 841,
    "w": 32,
    "h": 64
   },
   "barrow": {
    "sheet": "town",
-   "x": 573,
+   "x": 768,
    "y": 841,
    "w": 90,
    "h": 64
   },
   "campfire_1": {
    "sheet": "town",
-   "x": 664,
+   "x": 859,
    "y": 841,
    "w": 32,
    "h": 64
   },
   "campfire_2": {
    "sheet": "town",
-   "x": 697,
+   "x": 892,
    "y": 841,
    "w": 32,
    "h": 64
   },
   "campfire_3": {
    "sheet": "town",
-   "x": 730,
+   "x": 925,
    "y": 841,
    "w": 32,
    "h": 64
   },
   "dummy_broken": {
    "sheet": "town",
-   "x": 763,
+   "x": 958,
    "y": 841,
    "w": 32,
    "h": 64
   },
   "dummy_new": {
    "sheet": "town",
-   "x": 796,
+   "x": 991,
    "y": 841,
    "w": 32,
    "h": 64
   },
   "dummy_old": {
    "sheet": "town",
-   "x": 829,
-   "y": 841,
+   "x": 0,
+   "y": 970,
    "w": 32,
    "h": 64
   },
   "fountain_1": {
    "sheet": "town",
-   "x": 862,
-   "y": 841,
+   "x": 33,
+   "y": 970,
    "w": 64,
    "h": 64
   },
   "fountain_2": {
    "sheet": "town",
-   "x": 927,
-   "y": 841,
+   "x": 98,
+   "y": 970,
    "w": 64,
    "h": 64
   },
   "fountain_3": {
    "sheet": "town",
-   "x": 0,
+   "x": 163,
    "y": 970,
    "w": 64,
    "h": 64
   },
   "logs": {
    "sheet": "town",
-   "x": 65,
+   "x": 228,
    "y": 970,
    "w": 64,
    "h": 64
   },
   "rack_bows": {
    "sheet": "town",
-   "x": 130,
+   "x": 293,
    "y": 970,
    "w": 32,
    "h": 64
   },
   "scarecrow": {
    "sheet": "town",
-   "x": 163,
+   "x": 326,
    "y": 970,
    "w": 32,
    "h": 64
   },
   "statue_nameless": {
    "sheet": "town",
-   "x": 196,
+   "x": 359,
    "y": 970,
    "w": 32,
    "h": 64
   },
   "statue_stub": {
    "sheet": "town",
-   "x": 229,
+   "x": 392,
    "y": 970,
    "w": 32,
    "h": 64
   },
   "wall_gate": {
    "sheet": "town",
-   "x": 262,
+   "x": 425,
    "y": 970,
    "w": 64,
    "h": 64
   },
   "cart_tipped": {
    "sheet": "town",
-   "x": 327,
+   "x": 490,
    "y": 970,
    "w": 64,
    "h": 58
   },
   "target": {
    "sheet": "town",
-   "x": 392,
+   "x": 555,
    "y": 970,
    "w": 35,
    "h": 54
   },
+  "tool_rack": {
+   "sheet": "town",
+   "x": 591,
+   "y": 970,
+   "w": 64,
+   "h": 54
+  },
   "cart": {
    "sheet": "town",
-   "x": 428,
+   "x": 656,
    "y": 970,
    "w": 64,
    "h": 51
   },
   "target_hay": {
    "sheet": "town",
-   "x": 493,
+   "x": 721,
    "y": 970,
    "w": 32,
    "h": 48
   },
   "table": {
    "sheet": "town",
-   "x": 526,
+   "x": 754,
    "y": 970,
    "w": 64,
    "h": 46
   },
+  "coal": {
+   "sheet": "town",
+   "x": 819,
+   "y": 970,
+   "w": 32,
+   "h": 45
+  },
   "anvil": {
    "sheet": "town",
-   "x": 591,
+   "x": 852,
    "y": 970,
    "w": 32,
    "h": 32
   },
+  "anvil_big": {
+   "sheet": "town",
+   "x": 885,
+   "y": 970,
+   "w": 51,
+   "h": 32
+  },
   "arrows": {
    "sheet": "town",
-   "x": 624,
+   "x": 937,
    "y": 970,
    "w": 32,
    "h": 32
   },
   "bench": {
    "sheet": "town",
-   "x": 657,
-   "y": 970,
-   "w": 64,
-   "h": 32
-  },
-  "board": {
-   "sheet": "town",
-   "x": 722,
-   "y": 970,
-   "w": 32,
-   "h": 32
-  },
-  "board_empty": {
-   "sheet": "town",
-   "x": 755,
-   "y": 970,
-   "w": 32,
-   "h": 32
-  },
-  "bucket": {
-   "sheet": "town",
-   "x": 788,
-   "y": 970,
-   "w": 32,
-   "h": 32
-  },
-  "crate": {
-   "sheet": "town",
-   "x": 821,
-   "y": 970,
-   "w": 44,
-   "h": 32
-  },
-  "lamp_off": {
-   "sheet": "town",
-   "x": 866,
-   "y": 970,
-   "w": 32,
-   "h": 32
-  },
-  "lantern_off": {
-   "sheet": "town",
-   "x": 899,
-   "y": 970,
-   "w": 32,
-   "h": 32
-  },
-  "lantern_on": {
-   "sheet": "town",
-   "x": 932,
-   "y": 970,
-   "w": 32,
-   "h": 32
-  },
-  "laundry": {
-   "sheet": "town",
    "x": 0,
    "y": 1035,
    "w": 64,
    "h": 32
   },
-  "log_pile": {
+  "board": {
    "sheet": "town",
    "x": 65,
    "y": 1035,
    "w": 32,
    "h": 32
   },
-  "rack_empty": {
+  "board_empty": {
    "sheet": "town",
    "x": 98,
    "y": 1035,
    "w": 32,
    "h": 32
   },
-  "rack_swords": {
+  "bucket": {
    "sheet": "town",
    "x": 131,
+   "y": 1035,
+   "w": 32,
+   "h": 32
+  },
+  "crate": {
+   "sheet": "town",
+   "x": 164,
+   "y": 1035,
+   "w": 44,
+   "h": 32
+  },
+  "lamp_off": {
+   "sheet": "town",
+   "x": 209,
+   "y": 1035,
+   "w": 32,
+   "h": 32
+  },
+  "lantern_off": {
+   "sheet": "town",
+   "x": 242,
+   "y": 1035,
+   "w": 32,
+   "h": 32
+  },
+  "lantern_on": {
+   "sheet": "town",
+   "x": 275,
+   "y": 1035,
+   "w": 32,
+   "h": 32
+  },
+  "laundry": {
+   "sheet": "town",
+   "x": 308,
+   "y": 1035,
+   "w": 64,
+   "h": 32
+  },
+  "log_pile": {
+   "sheet": "town",
+   "x": 373,
+   "y": 1035,
+   "w": 32,
+   "h": 32
+  },
+  "rack_empty": {
+   "sheet": "town",
+   "x": 406,
+   "y": 1035,
+   "w": 32,
+   "h": 32
+  },
+  "rack_swords": {
+   "sheet": "town",
+   "x": 439,
    "y": 1035,
    "w": 58,
    "h": 32
   },
   "saws": {
    "sheet": "town",
-   "x": 190,
+   "x": 498,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "scrap_a": {
    "sheet": "town",
-   "x": 223,
+   "x": 531,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "scrap_b": {
    "sheet": "town",
-   "x": 256,
+   "x": 564,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "scrap_c": {
    "sheet": "town",
-   "x": 289,
+   "x": 597,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "sign": {
    "sheet": "town",
-   "x": 322,
+   "x": 630,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "sign_right": {
    "sheet": "town",
-   "x": 355,
+   "x": 663,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "statue_broken": {
    "sheet": "town",
-   "x": 388,
+   "x": 696,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "stool": {
    "sheet": "town",
-   "x": 421,
+   "x": 729,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "stump_axe": {
    "sheet": "town",
-   "x": 454,
+   "x": 762,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "torch": {
    "sheet": "town",
-   "x": 487,
+   "x": 795,
+   "y": 1035,
+   "w": 32,
+   "h": 32
+  },
+  "tub": {
+   "sheet": "town",
+   "x": 828,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "wheel": {
    "sheet": "town",
-   "x": 520,
+   "x": 861,
    "y": 1035,
    "w": 32,
    "h": 32
   },
   "wheel_broken": {
    "sheet": "town",
-   "x": 553,
+   "x": 894,
    "y": 1035,
    "w": 32,
    "h": 32

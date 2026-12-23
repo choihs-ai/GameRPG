@@ -53,6 +53,17 @@ function shop({ w, times }: TalkContext): Speech {
   };
 }
 
+/** 대장장이. 실패해도 부서지지 않는다는 것부터 알려 준다 */
+function smith({ w, times }: TalkContext): Speech {
+  const p = w.player, id = p.worn.무기, plus = w.loot.plus(id), scrap = p.scrap || w.loot.meltable.length;
+  const lines = times === 0 ? (id === '이 빠진 장검' ? ['그 칼은 이가 다 빠졌네. 그것도 두드리면 쓸 만해져.', '골드랑 쇳조각을 가져와. 실패해도 장비는 안 깨지니까 걱정 말고.'] : ['장비 강화하러 왔어? 골드랑 쇳조각을 가져와.', '실패해도 장비는 안 깨져. 한 번 실패하면 다음엔 더 잘 붙고.'])
+    : !scrap ? ['쇳조각이 하나도 없네. 사냥하다 보면 나와.', '안 쓰는 장비를 녹여도 되고.']
+    : plus >= 7 ? [`그 ${id}, 내가 만진 거 맞지? 잘 나왔네.`]
+    : [w.clock.phase === '밤' ? '늦게까지 고생하네. 뭐 해 줄까?' : '어, 왔어? 뭐 해 줄까?'];
+  const open = (what: 'up' | 'melt') => () => { w.emit({ t: 'forge', what }); };
+  return { lines, choices: [{ label: '장비 강화하기', pick: open('up') }, { label: '장비 녹이기', pick: open('melt') }, { label: '그냥 간다', pick: () => {} }] };
+}
+
 /** 농가 주인. 열 이랑씩 밭 갈기를 맡긴다. 더 하겠다면 그날 또 맡긴다 (8-4) */
 function farmOwner({ w, times }: TalkContext): Speech | string[] {
   const { farm } = w, { job } = w.player;
@@ -116,6 +127,11 @@ export const NPCS: NpcDef[] = [
       if (c.times === 0) return ['처음 보는 얼굴이군. 칼 써 본 적 있나?', '허수아비는 마음대로 써도 된다.'];
       return cycle(c.dummyHits ? c.times - 1 : 9, ['어깨에 힘이 너무 들어갔다. 힘 빼고 쳐.'], ['세 번째는 크게 휘두르는 만큼 빈틈도 크다.', '치고 나면 바로 굴러서 피해라.'], [`이제 ${NEED - Math.min(NEED - 1, c.dummyHits)}번 남았다.`]);
     },
+  },
+  {
+    id: 'smith', name: '대장장이', char: 'smith', at: [41.8, 34.55], face: RIGHT, weapon: 'hammer',
+    routine: [{ face: RIGHT }, { swing: 6 }, { wait: 1.2 }, { go: [41.8, 33.6] }, { go: [44.2, 33.6] }, { face: UP }, { wait: 3 }, { go: [41.8, 33.6] }, { go: [41.8, 34.55] }],
+    talk: smith,
   },
   {
     id: 'hagen', name: '하겐', char: 'hagen', at: [25, 21.75], face: DOWN, pose: ['sit', 2],

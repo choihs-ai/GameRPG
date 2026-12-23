@@ -50,11 +50,13 @@ export const linde: Omit<Area, 'name' | 'w' | 'h' | 'base'> = {
     // 남동: 경비대 훈련장
     p('barracks', 53, 32.6), p('house_c', 41, 31.9), p('rack_swords', 47.6, 33.9), p('arrows', 49.2, 33.8), p('barrel', 50.8, 33.4), p('logs', 47, 31.6), p('tree_thin', 36, 32.6),
     p('target', 55.6, 36.2), p('target_hay', 55.6, 38.6), p('rack_bows', 55.9, 34.6), p('bench', 39.6, 34.2), p('bucket', 38.3, 40.4), p('flowers_d', 35.6, 34.2), p('bush_a', 35.6, 40.6),
-    p('banner_red', 45.4, 31.2, { sort: 31.95 }),
+    p('banner_red', 46.4, 31.2, { sort: 31.95 }),
+    // 대장간. 화덕은 집 옆에 붙었고 모루는 훈련장 쪽으로 나와 있다
+    p('forge_1', 44.2, 33.1), p('anvil_big', 42.75, 34.5), p('tool_rack', 40, 32.7), p('tub', 45.6, 33.6), p('coal', 42.55, 32.75),
   ],
   fences: [
     { name: 'fence_rail', path: [[37, 34], [37, 32], [38, 32]] },
-    { name: 'fence_rail', path: [[44, 32], [49, 32]] },
+    { name: 'fence_rail', path: [[46, 32], [49, 32]] },
     { name: 'fence_rail', path: [[37, 38], [37, 40]] },
   ],
   // 동서 성벽과 남쪽 성벽 위

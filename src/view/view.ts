@@ -94,7 +94,8 @@ export class View {
   private gauge = new Graphics();
   private post!: Texture;
   private props: { s: Sprite; x0: number; x1: number; y0: number; y1: number; /** 뒤에 사람이 서면 비쳐 보이는지 */ tall?: boolean }[] = [];
-  private fountain?: { s: Sprite; frames: Texture[] };
+  /** 물이나 불처럼 세 장을 번갈아 트는 소품 */
+  private flicker: { s: Sprite; frames: Texture[] }[] = [];
   private hero!: Actor;
   private heroShadow!: Sprite;
   private npcs = new Map<Npc, { a: Actor; shadow: Sprite; tag: Sprite }>();
@@ -147,7 +148,7 @@ export class View {
       s.zIndex = (p.sort ?? p.y) * T;
       this.actors.addChild(s);
       this.props.push({ s, x0: s.x, x1: s.x + w, y0: s.y, y1: s.y + h, tall: h >= 80 });
-      if (p.name === 'fountain_1') this.fountain = { s, frames: [1, 2, 3].map((n) => { const f = tiles.props[`fountain_${n}`]; return sheets.town.get(f.x, f.y, f.w, f.h); }) };
+      if (p.name === 'fountain_1' || p.name === 'forge_1') this.flicker.push({ s, frames: [1, 2, 3].map((n) => { const f = tiles.props[p.name.replace('1', String(n))]; return sheets.town.get(f.x, f.y, f.w, f.h); }) });
       if (p.name === 'windmill') {
         const b = tiles.props.mill_blade, frames = Array.from({ length: b.frames! }, (_, i) => sheets.field.get(b.x + i * b.w, b.y, b.w, b.h)), blade = new Sprite(frames[0]);
         blade.position.set(s.x - 5, s.y + 8); blade.zIndex = s.zIndex + 1;
@@ -155,9 +156,9 @@ export class View {
         this.mills.push({ s: blade, frames, at: p.x % 8 });
         this.props.push({ s: blade, x0: blade.x, x1: blade.x + b.w, y0: blade.y, y1: blade.y + b.h });
       }
-      if (/^(lamp|lantern)/.test(p.name)) {
+      if (/^(lamp|lantern|forge)/.test(p.name)) {
         const l = new Sprite(this.fx.glow);
-        l.anchor.set(0.5); l.blendMode = 'add'; l.position.set(p.x * T, p.y * T - 14);
+        l.anchor.set(0.5); l.blendMode = 'add'; l.position.set(p.x * T, p.y * T - (p.name === 'forge_1' ? 22 : 14));
         this.lamps.addChild(l);
       }
     }
@@ -245,6 +246,7 @@ export class View {
       case 'dress': void this.dress(); break;
       case 'shake': this.shake = Math.max(this.shake, e.power); this.shakeT = 0; break;
       case 'dust': fx.dust(e.x * T, e.y * T, e.angle, e.count, this.sim.map.isStone(e.x, e.y) ? 0xb9b3ab : 0xcdb58a); break;
+      case 'spark': fx.spark(e.x * T, e.y * T - 18); break;
       case 'justDodge': fx.ring(e.x * T, e.y * T - 20, 0x9fe3ff, 10, 120); break;
       case 'charged': fx.ring(e.x * T, e.y * T - 24, 0xfff0b8, 8, 70); break;
       case 'parry': fx.parry(e.x * T, e.y * T - 22, e.angle); break;
@@ -289,7 +291,7 @@ export class View {
       s.x = d.x * T + (still && d.sinceHit < 0.02 ? (Math.floor(this.time * 60) % 2) * 2 - 1 : 0);
     });
     for (const m of this.mills) m.s.texture = m.frames[Math.floor(this.time * 5 + m.at) % m.frames.length];
-    if (this.fountain) this.fountain.s.texture = this.fountain.frames[Math.floor(this.time * 6) % 3];
+    for (const f of this.flicker) f.s.texture = f.frames[Math.floor(this.time * 6) % 3];
     for (let i = this.ghosts.length - 1; i >= 0; i--) {
       const g = this.ghosts[i];
       if ((g.t += dt) > 0.3) { g.c.destroy({ children: true }); this.ghosts.splice(i, 1); } else g.c.alpha = 0.55 * (1 - g.t / 0.3);
@@ -487,6 +489,7 @@ export class View {
       if (n.swing >= 0) {
         if (n.def.weapon === 'hoe') { anim = 'thrust'; frame = n.swing < 0.5 ? 0 : n.swing < 0.6 ? 3 : n.swing < 0.8 ? 5 : Math.max(0, 4 - Math.floor((n.swing - 0.8) * 25)); }
         else if (n.def.weapon === 'watering_can') { anim = 'thrust'; frame = n.swing < 0.3 ? Math.floor(n.swing * 13) : n.swing < 0.85 ? 4 + (Math.floor(n.swing * 12) % 2) : 2; }
+        else if (n.def.weapon === 'hammer') { anim = 'slash'; frame = [5, 5, 4, 4, 1, 0, 0, 0, 0][Math.floor(n.swing * 9)] ?? 0; }
         else { anim = 'slash'; frame = Math.min(5, Math.floor(n.swing * 7)); }
       }
       if (n.blade) {

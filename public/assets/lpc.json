@@ -621,6 +621,42 @@
     }
    }
   },
+  "smith": {
+   "name": "대장장이",
+   "set": "trainer",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 8,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 12,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 16,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    }
+   }
+  },
   "clerk": {
    "name": "길드 접수원",
    "set": "npc",
@@ -1286,6 +1322,29 @@
      "y": 512,
      "size": 64,
      "frames": 8,
+     "dirs": 4
+    }
+   }
+  },
+  "hammer": {
+   "name": "망치",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "slash": {
+     "y": 512,
+     "size": 128,
+     "frames": 6,
      "dirs": 4
     }
    }

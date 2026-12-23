@@ -14,6 +14,7 @@ import { MASTERY } from '../sim/player';
 import type { Choice, Speech } from '../sim/speech';
 import { attackPower, critRate, defense, needExp, STATS } from '../sim/stats';
 import type { World } from '../sim/world';
+import { Forge } from './forge';
 import { boxed, icon as pic } from './icons';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -69,7 +70,10 @@ export class Ui {
   private leaving = false;
   private credits = false;
 
+  readonly smithy: Forge;
+
   constructor(private w: World, private hooks: UiHooks) {
+    this.smithy = new Forge(w, hooks);
     this.stamp('roll', '구르기'); this.stamp('till', '괭이'); this.stamp('cut', '한칼');
     $('dialog').addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) this.next(); });
     $('dialog').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) this.choose(Number(b.dataset.n)); });
@@ -89,6 +93,8 @@ export class Ui {
   get talking() { return !!this.said; }
   get statusOpen() { return !$('status').hidden; }
   get itemOpen() { return !$('item').hidden; }
+  /** 상태창이든 대장간이든 화면을 덮은 창이 있는지 */
+  get covered() { return this.statusOpen || this.itemOpen || this.smithy.open; }
 
   handle(e: SimEvent) {
     if (e.t === 'message') this.message(e.text, e.kind);
@@ -100,6 +106,7 @@ export class Ui {
     else if (e.t === 'respawn') $('fade').classList.remove('dead');
     else if (e.t === 'notice') this.bands.push(e);
     else if (e.t === 'region') this.region(e.name);
+    else if (e.t === 'forge') this.smithy.show(e.what);
   }
 
   // ---- 시스템 메시지 (4-3): 한 번에 셋까지 쌓인다 ----
@@ -427,14 +434,14 @@ export class Ui {
     for (const b of this.barks.values()) b.el.remove();
     for (const c of this.chats) c.el.remove();
     show($('now'), false);
-    this.barks.clear(); this.chats = []; this.shutItem(); this.found = []; this.lootCard();
+    this.barks.clear(); this.chats = []; this.shutItem(); this.smithy.shut(); this.found = []; this.lootCard();
     this.lines = []; this.queue = []; this.bands = []; this.band = undefined; this.regionT = this.cardT = 9; $('card').className = ''; document.body.classList.remove('carded');
     show($('notice'), false); document.body.classList.remove('banded');
   }
 
   // ---- 상태창 (5장) ----
   toggleStatus(on = !this.statusOpen) {
-    if (on === this.statusOpen || this.said || this.itemOpen || this.w.story.focus) return;
+    if (on === this.statusOpen || this.said || this.itemOpen || this.smithy.open || this.w.story.focus) return;
     $('status').hidden = !on;
     this.hooks.sound(on ? 'window_open' : 'window_close');
     this.hooks.opened(on);

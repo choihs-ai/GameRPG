@@ -33,6 +33,7 @@ SHEETS = {
     "trees": ("trees", "lpc-trees/trees-green.png"),
     "plants": ("plants", "lpc-flowers-plants-fungi-wood/plants.png"),
     "crops": ("crops", "crops-v2/crops.png"),
+    "smith": ("smith", "lpc-blacksmith/blacksmith-smelter.png"),
     "wheat": ("wheat", "submission_daneeklu/tilesets/wheat.png"),
     "youngwheat": ("wheat", "submission_daneeklu/tilesets/youngwheat.png"),
     "tallgrass": ("wheat", "submission_daneeklu/tilesets/tallgrass.png"),
@@ -259,6 +260,8 @@ PIECES = {
         "sewer_gate": ("doors", 24, 22.5, 2, 2.5), "sewer_open": ("doors", 22, 22.5, 2, 2.5),
         "wall_gate": ("castle", 11, 14, 2, 2),
         "campfire_1": ("deco", 8, 47, 1, 2), "campfire_2": ("deco", 9, 47, 1, 2), "campfire_3": ("deco", 10, 47, 1, 2),
+        "forge_1": ("smith", 2, 0, 2, 4), "forge_2": ("smith", 4, 0, 2, 4), "forge_3": ("smith", 6, 0, 2, 4),
+        "anvil_big": ("smith", 10.3, 13, 1.6, 1), "tub": ("smith", 17, 14, 1, 1), "coal": ("smith", 15, 8.4, 1, 1.4), "tool_rack": ("smith", 16, 15.3, 2, 1.7),
         "ropes": ("fence", 12, 0, 3, 5), "fence_stone": ("fence", 6, 6, 3, 6),
     },
     "field": {

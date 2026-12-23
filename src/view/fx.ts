@@ -217,6 +217,10 @@ export class Fx {
   }
   /** 칼에서 피어오르는 빛 알갱이 */
   mote(x: number, y: number, tint: number) { this.add(this.dot, x, y, { vz: 14 + Math.random() * 16, vx: (Math.random() - 0.5) * 10, life: 0.4 + Math.random() * 0.3, tint, size: 2, fade: true, high: true }); }
+  /** 모루에서 튀는 불티 */
+  spark(x: number, y: number) {
+    for (let i = 0; i < 5; i++) { const a = -2.6 + Math.random() * 2; this.add(this.dot, x, y + 16, { z: 16, vx: Math.cos(a) * 60, vz: 30 + Math.random() * 60, g: 260, life: 0.22 + Math.random() * 0.2, tint: i % 2 ? 0xffb03a : 0xffe7a8, size: 2, fade: true }); }
+  }
   /** 날아가는 불에서 떨어지는 불티 */
   ember(x: number, y: number) { this.add(this.dot, x + (Math.random() - 0.5) * 6, y + (Math.random() - 0.5) * 6, { vz: 18, life: 0.3, tint: Math.random() < 0.5 ? 0xffb03a : 0xff6a2a, size: 2, fade: true, high: true }); }
 

@@ -19,7 +19,7 @@ export function pack(w: World) {
       total: f.total, today: f.today, quest: f.quest, taught: f.taught, strokes: f.strokes, good: f.good, seeds: f.seeds, mine: f.mine, patch: [...f.patch],
       strips: Object.fromEntries(f.strips.flatMap((s, i) => (s.done || s.crop ? [[i, [s.done * s.dir, s.day, s.crop, s.planted] as [number, number, string, number]]] : []))),
     },
-    loot: { dry: w.loot.dry, plain: w.loot.plain, glut: { ...w.loot.glut }, heat: w.loot.heat, cuts: w.cut.used },
+    loot: { dry: w.loot.dry, plain: w.loot.plain, glut: { ...w.loot.glut }, heat: { ...w.loot.heat }, cuts: w.cut.used },
     story: { stage: w.story.stage, told: w.story.told, sold: w.story.sold, lost: w.story.lost },
     life: { lore: [...l.lore], seed: l.seed, won: l.won, owed: l.owed, arrived: l.arrived, jobToday: l.jobToday, jobsDone: l.jobsDone, jobDay: l.jobDay, paid: l.paid, lastPay: l.lastPay, today: { ...l.today }, report: l.report && { ...l.report } },
   };

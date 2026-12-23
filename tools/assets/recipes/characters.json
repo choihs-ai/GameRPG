@@ -108,7 +108,8 @@
     ["legs/pants/legs_pants2", "charcoal"],
     ["feet/shoes/feet_shoes_revised", "brown"]
    ]},
-  {"id": "clerk", "name": "길드 접수원", "set": "npc", "body": "female", "skin": "light", "note": "직업 길드",
+  {"id": "smith", "name": "대장장이", "set": "trainer", "body": "female", "skin": "bronze", "note": "훈련장 옆 대장간 주인", "layers": [["head/heads/human/heads_human_female", {"eyes": "brown"}], ["hair/braids/hair_ponytail", "black"], ["headwear/coverings/headbands/hat_headband_thick", "maroon"], ["torso/shirts/shortsleeve/torso_clothes_shortsleeve", "gray"], ["torso/aprons/torso_aprons_apron_full", "leather"], ["legs/pants/legs_pants", "charcoal"], ["feet/boots/feet_boots_basic", "black"]]},
+ {"id": "clerk", "name": "길드 접수원", "set": "npc", "body": "female", "skin": "light", "note": "직업 길드",
    "layers": [
     ["head/heads/human/heads_human_female", {"eyes": "green"}],
     ["hair/long/hair_long_center_part", "redhead"],

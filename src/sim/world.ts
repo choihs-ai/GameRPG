@@ -194,6 +194,7 @@ export class World {
       if (n.update(dt, p, phase)) {
         if (n.def.weapon === 'hoe') { const s = n.face === 1 ? -0.8 : n.face === 3 ? 0.8 : 0; this.sound('hoe', n.x, n.y, 0.35); this.emit({ t: 'dust', x: n.x + s, y: n.y + 0.1, angle: -1.5, count: 2 }); }
         else if (n.def.weapon === 'watering_can') this.sound('water', n.x, n.y, 0.3);
+        else if (n.def.weapon === 'hammer') { this.sound('anvil', n.x, n.y, 0.35); this.emit({ t: 'spark', x: n.x + 0.95, y: n.y }); }
         else {
           const d = this.dummies.reduce((a, b) => (dist(a.x, a.y, n.x, n.y) < dist(b.x, b.y, n.x, n.y) ? a : b));
           d.sinceHit = 0; d.angle = Math.atan2(d.y - n.y, d.x - n.x);

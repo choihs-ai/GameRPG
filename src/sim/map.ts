@@ -44,6 +44,7 @@ const FOOT: Record<string, [number, number]> = {
   fountain_1: [2, 1.5], well: [1.8, 1.1], stall_green: [2.1, 1.7], stall_orange: [2.1, 1.7], junk_heap: [3.6, 1.5], steps: [2.5, 1.7],
   bench: [1.9, 0.5], table: [1.9, 1], tower: [2, 1.6], cart: [1.8, 0.8], barrow: [2.4, 0.8], sewer_gate: [2, 0.6], sewer_open: [2, 0.6],
   campfire_1: [0.8, 0.5], hedge: [2, 0.6], bush_a: [1.5, 0.7], bush_b: [1.5, 0.7], logs: [1.8, 0.8], city_wall: [1, 3.6],
+  forge_1: [1.9, 1.1], anvil_big: [1.3, 0.5], tub: [0.9, 0.6], coal: [0.9, 0.5], tool_rack: [1.9, 0.5],
   scarecrow: [0.4, 0.3], hives: [3.4, 0.8], hay_round: [1.4, 1], haystack: [1.6, 0.9], hay_pile: [1.6, 0.8], hay_bales: [2.7, 0.9], hay_cart: [2.4, 0.8], plough: [2.8, 0.5], outhouse: [1.5, 1.2], stump: [0.6, 0.4],
 };
 /** 밟고 지나가는 것 */

@@ -21,7 +21,7 @@ S = "Fantozzi-footsteps/ogg/Fantozzi-"
 D = "qubodup-DoorSet/ogg/qubodup-Door"
 Q = "qubodupSqueakyRat/qubodupSqueakyRat"
 
-# 이름: (크기 dB, [소리 ...]). 소리는 (묶음, 파일) 또는 겹칠 것의 목록 [(묶음, 파일, 크기, 저역통과 Hz)]
+# 이름: (크기 dB, [소리 ...]). 소리는 (묶음, 파일) 또는 겹칠 것의 목록 [(묶음, 파일, 크기, 저역통과 Hz, 쓸 구간)]
 SOUNDS = {
     "step_grass": (-26, [("sfx_steps", f"{S}Sand{n}.ogg") for n in ("L1", "R1", "L2", "R2", "L3", "R3")]),
     "step_stone": (-26, [("sfx_steps", f"{S}Stone{n}.ogg") for n in ("L1", "R1", "L2", "R2", "L3", "R3")]),
@@ -40,6 +40,7 @@ SOUNDS = {
         [("sfx_punch", "hits/hit07.mp3.flac", 0.7, 260), ("sfx_shovel", "shovel_0.ogg", 0.8, 4700), ("sfx_rpg80", "stones_04.ogg", 0.25, 5000)],
     ]),
     "hoe_stone": (-15, [[("sfx_shovel", "shovel_0.ogg", 0.7, 6000), ("sfx_rpg80", "item_stone_01.ogg", 0.9, 5000)]]),
+    "anvil": (-20, [[("sfx_anvil", "forger_0.ogg", 0.7, 5200, cut), ("sfx_punch", f"hits/hit{n:02}.mp3.flac", 0.75, 420)] for cut, n in (((0.03, 0.34, 0.07), 20), ((0.33, 0.63, 0.06), 22), ((0.63, 0.95, 0.05), 27))]),
     "plant": (-22, [("sfx_steps", S + "SandR2.ogg")]),
     "water": (-20, [("sfx_misc", "splash_01.ogg"), ("sfx_misc", "splash_02.ogg")]),
     "harvest": (-19, [("sfx_rpg80", "item_misc_02.ogg"), ("sfx_rpg80", "item_misc_04.ogg")]),
@@ -73,8 +74,13 @@ SOUNDS = {
 VOICES = ("rat_", "rabbit_", "dog_", "boar_", "scarecrow_", "amb_")
 
 
-def decode(pack, name, lowpass=None):
-    return read(fetch(pack, name), lowpass)
+def decode(pack, name, lowpass=None, cut=None):
+    """cut 은 한 파일에 여러 번 친 소리가 들어 있을 때 쓸 구간과 잦아드는 시간(초). 쇠가 길게 울면 「띵」 소리가 된다."""
+    x = read(fetch(pack, name), lowpass)
+    if not cut:
+        return x
+    x = x[int(cut[0] * RATE):int(cut[1] * RATE)]
+    return x * np.exp(-np.arange(len(x)) / RATE / cut[2]).astype(np.float32)
 
 
 def read(path, lowpass=None):
@@ -114,8 +120,8 @@ def ringing(x):
 def make(job):
     name, n, level, part = job
     if isinstance(part, list):
-        layers = [trim(decode(p, f, lp)) for p, f, _, lp in part]
-        layers = [g * x / np.abs(x).max() for x, (_, _, g, _) in zip(layers, part)]
+        layers = [trim(decode(p, f, lp, *cut)) for p, f, _, lp, *cut in part]
+        layers = [k[2] * x / np.abs(x).max() for x, k in zip(layers, part)]
         x = np.zeros(max(map(len, layers)), np.float32)
         for y in layers:
             x[:len(y)] += y

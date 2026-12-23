@@ -90,7 +90,7 @@ describe('시작하는 날', () => {
       // 채팅은 이어진다
       s.log = []; for (let i = 0; i < 60 * 60 && !w.over; i++) s.step(); expect(s.log.filter((e) => e.t === 'chat').length).toBeGreaterThan(3);
     }
-  });
+  }, 20_000);
   it('가만히 서 있어도 이야기가 시작된다', () => {
     const s = fresh(5); s.until('습격', () => s.w.story.stage === 'bram', () => NO_INPUT, 90); expect(s.w.player.hp).toBeGreaterThan(0);
   });

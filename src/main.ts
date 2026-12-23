@@ -43,9 +43,10 @@ async function boot(kept?: Save) {
   controls.onAny = () => audio.unlock();
   addEventListener('pointerdown', () => audio.unlock(), true);
   addEventListener('pointerup', () => audio.unlock(), true);
-  controls.onStatus = () => { if (playing) ui.toggleStatus(); };
+  controls.onStatus = () => { if (ui.smithy.open) ui.smithy.shut(); else if (playing) ui.toggleStatus(); };
   controls.onTalk = () => {
     if (ui.itemOpen) { ui.shutItem(); return; }
+    if (ui.smithy.open) { ui.smithy.go(); return; }
     if (!playing || ui.statusOpen || world.story.focus) return;
     if (ui.talking) { ui.next(); return; }
     if (world.player.state === 'hoe') { world.work.stop(); return; }
@@ -56,10 +57,10 @@ async function boot(kept?: Save) {
     else if (near?.what === 'reap') world.work.reap(near.i);
     else if (near?.what === 'sow') { world.hush(); ui.say(world.work.sow(near.i), '', () => world.endTalk()); }
   };
-  controls.onWear = () => { if (playing && !ui.talking && !ui.statusOpen && !ui.itemOpen) ui.wearFound(); };
-  controls.onSkill = () => { if (playing && !ui.talking && !ui.statusOpen && !ui.itemOpen) world.work.till(); };
+  controls.onWear = () => { if (playing && !ui.talking && !ui.covered) ui.wearFound(); };
+  controls.onSkill = () => { if (playing && !ui.talking && !ui.covered) world.work.till(); };
   addEventListener('keydown', (e) => {
-    if (ui.itemOpen && !e.repeat && ['Space', 'Enter'].includes(e.code)) ui.shutItem();
+    if (!e.repeat && ['Space', 'Enter'].includes(e.code)) { if (ui.itemOpen) ui.shutItem(); else ui.smithy.go(); }
     if (!ui.talking || e.repeat) return;
     if (['Space', 'Enter', 'KeyJ'].includes(e.code)) ui.next();
     if (/^Digit[1-9]$/.test(e.code)) ui.choose(Number(e.code[5]) - 1);
@@ -68,7 +69,7 @@ async function boot(kept?: Save) {
   /** 규칙 쪽에서 건 말. 다른 창이 떠 있으면 닫힐 때까지 기다린다 */
   const waiting: { npc?: string; speech?: Speech }[] = [], gifts: string[] = [];
   const speak = () => {
-    if (ui.talking || ui.statusOpen || ui.itemOpen || world.over || world.player.state === 'dead') return;
+    if (ui.talking || ui.covered || world.over || world.player.state === 'dead') return;
     if (gifts.length) { ui.item(gifts.shift()!, () => {}); return; }
     // 이야기가 부른 말은 싸움 기운이 남아 있어도 바로 한다
     if (!waiting.length || (world.inCombat && !world.story.busy)) return;
@@ -111,7 +112,7 @@ async function boot(kept?: Save) {
     left += dt;
     audio.music(online && !settling ? world.mood : '');
     if (settling && $('hud').hidden) { audio.ambient(''); requestAnimationFrame(frame); left = 0; return; }
-    controls.blocked = ui.talking || ui.statusOpen || ui.itemOpen;
+    controls.blocked = ui.talking || ui.covered;
     while (left >= STEP - 1e-6) { world.step(STEP, playing ? controls.read() : NO_INPUT); left -= STEP; }
     audio.ear = world.player;
     for (const e of world.events) {

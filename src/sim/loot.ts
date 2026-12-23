@@ -9,6 +9,8 @@ export interface Drop { id: string; n: number; x: number; y: number; px: number;
 export const SCRAP = '쇳조각';
 /** 튀어 오르는 시간, 그 뒤 가만히 있는 시간, 딸려 오기 시작하는 거리 */
 export const HOP = 0.45;
+/** 여기부터는 강화에 성공하면 모두에게 알려진다 */
+const SHOWN = 7;
 const LIE = 0.75, PULL = 3.4;
 const FALLS: Record<Slot, string> = { 무기: 'draw', 옷: 'roll', 장신구: 'coins' };
 
@@ -21,8 +23,9 @@ export class Loot {
   glut: Record<string, number> = {};
   /** 다음에 나올 것은 적어도 이 등급이다 */
   oath?: Grade;
-  /** 이번 것을 두드리다 실패한 수 */
-  heat = 0;
+  /** 장비마다 지금 단계에서 실패한 수. 붙으면 지워진다 */
+  heat: Record<string, number> = {};
+  private told = false;
 
   constructor(private w: World) {}
 
@@ -110,7 +113,9 @@ export class Loot {
   }
   private take(d: Drop) {
     const { w } = this;
-    if (d.id === SCRAP) { w.player.scrap += d.n; w.emit({ t: 'word', x: w.player.x, y: w.player.y - 1.5, text: `쇳조각 +${d.n}`, color: '#c9d2dc' }); w.sound('hoe_stone', w.player.x, w.player.y, 0.35); return; }
+    if (d.id === SCRAP) {
+      if (!this.told && !w.player.scrap && !Object.keys(w.player.plus).length) { this.told = true; w.message('[쇳조각은 훈련장 옆 대장간에서 장비를 강화할 때 씁니다.]'); }
+      w.player.scrap += d.n; w.emit({ t: 'word', x: w.player.x, y: w.player.y - 1.5, text: `쇳조각 +${d.n}`, color: '#c9d2dc' }); w.sound('hoe_stone', w.player.x, w.player.y, 0.35); return; }
     this.gain(d.id);
   }
   /** 못 주운 것까지 챙겨서 접속을 끊는다 */
@@ -135,7 +140,7 @@ export class Loot {
     const rest = p.own.filter((k) => k !== id && GEAR[k].slot === slot);
     if (!p.own.includes(id) || (slot !== '장신구' && !rest.length)) return false;
     if (p.worn[slot] === id) { const best = rest.sort((a, b) => forged(b, this.plus(b)) - forged(a, this.plus(a)) || gradeOf(b) - gradeOf(a))[0]; if (best) this.wear(best); else p.worn[slot] = ''; }
-    p.own = p.own.filter((k) => k !== id); delete p.plus[id];
+    p.own = p.own.filter((k) => k !== id); delete p.plus[id]; delete this.heat[id];
     return true;
   }
   /** 거래소 시세. 많이 풀린 물건은 싸고 두드려 세진 물건은 비싸다. 이미 nth 개를 더 판 뒤의 값 */
@@ -150,9 +155,16 @@ export class Loot {
   }
   sell(id: string) { if (GEAR[id]?.market && this.part(id)) this.glut[id] = (this.glut[id] ?? 0) + 1; }
 
+  /** 녹일 수 있는 것과 나오는 쇳조각. 끼고 있는 것은 빼고, 남는 것부터 나간다 */
+  get meltable() {
+    const { own, spare, worn } = this.w.player;
+    return own.filter((id) => spare[id] || !SLOTS.some((s) => worn[s] === id)).map((id) => ({ id, count: (spare[id] ?? 0) + (SLOTS.some((s) => worn[s] === id) ? 0 : 1), scrap: this.yields(id) }));
+  }
+  /** 하나를 녹이면 나오는 쇳조각. 강화한 것은 조금 더 나온다 */
+  yields(id: string) { return MELT[GEAR[id].grade] + (this.w.player.spare[id] ? 0 : this.plus(id)); }
   /** 녹여서 쇳조각으로 만든다 */
   melt(id: string) {
-    const { w } = this, p = w.player, n = MELT[GEAR[id].grade] + (p.spare[id] ? 0 : this.plus(id));
+    const { w } = this, p = w.player, n = this.yields(id);
     if (!this.part(id)) return 0;
     p.scrap += n; w.sound('hoe_stone', p.x, p.y, 1);
     return n;
@@ -162,16 +174,17 @@ export class Loot {
 
   canForge(id: string) { return GEAR[id].slot !== '장신구' && GEAR[id].power > 0 && this.plus(id) < MAX_PLUS; }
   /** 지금 두드리면 붙을 확률 */
-  chance(id: string) { return Math.min(1, FORGE[this.plus(id)].chance + this.heat * FORGE_HEAT); }
+  chance(id: string) { return Math.min(1, FORGE[this.plus(id)].chance + (this.heat[id] ?? 0) * FORGE_HEAT); }
   /** 한 번 두드린다. 실패해도 떨어지거나 부서지지 않는다 */
   forge(id: string): 'up' | 'miss' | 'short' {
     const { w } = this, p = w.player, step = FORGE[this.plus(id)];
     if (!this.canForge(id) || p.gold < step.gold || p.scrap < step.scrap) return 'short';
     const ok = w.rng.next() < this.chance(id);
     p.gold -= step.gold; p.scrap -= step.scrap;
-    if (!ok) { this.heat++; return 'miss'; }
-    this.heat = 0; p.plus[id] = this.plus(id) + 1;
+    if (!ok) { this.heat[id] = (this.heat[id] ?? 0) + 1; return 'miss'; }
+    delete this.heat[id]; p.plus[id] = this.plus(id) + 1;
     if (p.worn.무기 === id) w.emit({ t: 'dress' });
+    if (p.plus[id] >= SHOWN) w.field.boast(id, p.plus[id]);
     return 'up';
   }
 }

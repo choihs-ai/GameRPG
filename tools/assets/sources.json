@@ -168,6 +168,17 @@
   }
  },
  {
+  "id": "smith",
+  "title": "[LPC] Blacksmith",
+  "url": "https://opengameart.org/content/lpc-blacksmith",
+  "authors": "bluecarrot16",
+  "license": "OGA-BY 3.0",
+  "use": "대장간 화덕, 모루, 연장",
+  "files": {
+   "lpc-blacksmith.zip": "ff003913ee4a393ea5efb42eccfa846a28b1f16580d5414498a108747b7a4250"
+  }
+ },
+ {
   "id": "sfx_rpg",
   "title": "RPG Sound Pack",
   "url": "https://opengameart.org/content/rpg-sound-pack",
@@ -231,6 +242,17 @@
   "use": "괭이질",
   "files": {
    "shovel_0.ogg": "1ad178afa5d959ecd4454c3d8388abb23451a1f43a028f476aa37aa3a944d195"
+  }
+ },
+ {
+  "id": "sfx_anvil",
+  "title": "Hammer on Anvil",
+  "url": "https://opengameart.org/content/hammer-on-anvil",
+  "authors": "themightyglider, Duasun",
+  "license": "CC0",
+  "use": "망치질",
+  "files": {
+   "forger_0.ogg": "c62556be3d4148586100b657c97e5a30499fdc80a917bd1a2e2d1cddf5098f39"
   }
  },
  {

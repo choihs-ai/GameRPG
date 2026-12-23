@@ -3,6 +3,7 @@
  {"id": "sword_iron", "name": "철검", "item": "weapons/sword/weapon_sword_arming", "color": "iron"},
  {"id": "sword_steel", "name": "강철검", "item": "weapons/sword/weapon_sword_arming", "color": "steel"},
  {"id": "hoe", "name": "괭이", "item": "tools/tool_hoe", "color": {"": "iron", "handle": "oak"}, "hold": ["idle"]},
+ {"id": "hammer", "name": "망치", "item": "tools/tool_hammer", "color": {"": "iron", "handle": "oak"}, "hold": ["idle"]},
  {"id": "watering_can", "name": "물뿌리개", "item": "tools/tool_watering_can", "color": "oak", "hold": ["idle"]},
  {"id": "cane", "name": "지팡이", "item": "weapons/polearm/weapon_polearm_cane", "color": "cane", "hold": ["idle"]},
  {"id": "spear", "name": "창", "item": "weapons/polearm/weapon_polearm_spear", "color": "iron", "hold": ["idle"]}

@@ -1,6 +1,9 @@
 import { dirOf, dist, type Dir } from '../core/math';
 import type { NpcDef, Step } from '../content/npcs';
 
+/** 한 번 휘두르는 데 걸리는 시간과, 그 가운데 닿는 순간. 여기 없으면 칼이다 */
+const BEAT: Record<string, [each: number, at: number]> = { hoe: [1.3, 0.6], watering_can: [1.3, 0.6], hammer: [0.95, 0.5] };
+
 export class Npc {
   x: number; y: number; px: number; py: number;
   face: Dir;
@@ -57,10 +60,9 @@ export class Npc {
     else if ('face' in job) { this.face = job.face; next(); }
     else if ('go' in job) { if (this.walk(...job.go, 2.3 * dt, player)) next(); }
     else {
-      const each = this.def.weapon === 'hoe' || this.def.weapon === 'watering_can' ? 1.3 : 0.62, was = this.swing;
+      const [each, at] = BEAT[this.def.weapon ?? ''] ?? [0.62, 0.35], was = this.swing;
       this.swing = this.t / each - this.swings;
       if (this.swing >= 1) { this.swings++; this.swing = 0; if (this.swings >= job.swing) { this.swing = -1; next(); } }
-      const at = each > 1 ? 0.6 : 0.35;
       return was < at && this.swing >= at;
     }
     return false;

@@ -43,7 +43,7 @@ ANIMS = {
     "hurt": ("hurt", 6, 1),
 }
 # 원본에 프레임 크기 128로 따로 그려진 무기 동작
-BIG = {"slash_128": "slash", "backslash_128": "backslash", "halfslash_128": "halfslash"}
+BIG = {"slash_128": "slash", "backslash_128": "backslash", "halfslash_128": "halfslash", "tool_hammer": "slash"}
 # 이름 붙인 동작: [원본 동작, 프레임]을 순서대로 튼다. 시간은 전투 수치와 함께 게임 쪽에서 정한다
 SEQUENCES = {
     "attack1": [["slash", i] for i in range(6)],

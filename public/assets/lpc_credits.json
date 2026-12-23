@@ -735,6 +735,22 @@
   ]
  },
  {
+  "file": "hat/headband/thick",
+  "notes": "",
+  "authors": [
+   "JaidynReiman"
+  ],
+  "licenses": [
+   "OGA-BY 3.0+",
+   "CC-BY 3.0+",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/lpc-relm-hair-xlong-ponytail",
+   "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+  ]
+ },
+ {
   "file": "hat/helmet/nasal",
   "notes": "",
   "authors": [
@@ -1098,6 +1114,25 @@
   ]
  },
  {
+  "file": "tools/hammer",
+  "notes": "original by bluecarrot16, color reduced by JaidynReiman",
+  "authors": [
+   "bluecarrot16",
+   "JaidynReiman",
+   "Pierre Vigier (pvigier)",
+   "Tuomo Untinen (reemax)"
+  ],
+  "licenses": [
+   "OGA-BY-3.0",
+   "CC-BY 4.0",
+   "CC-BY-SA 3.0+",
+   "GPL 2.0+"
+  ],
+  "urls": [
+   "https://opengameart.org/content/lpc-hand-tools"
+  ]
+ },
+ {
   "file": "tools/hoe",
   "notes": "original by bluecarrot16, color reduced by JaidynReiman",
   "authors": [
@@ -1143,6 +1178,21 @@
   ],
   "urls": [
    "https://opengameart.org/content/lpc-aprons"
+  ]
+ },
+ {
+  "file": "torso/aprons/apron_full",
+  "notes": "original apron by ElizaWy, extended to all animation frames and edited for v3 bases by bluecarrot16",
+  "authors": [
+   "ElizaWy",
+   "bluecarrot16"
+  ],
+  "licenses": [
+   "OGA-BY 3.0",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "http://opengameart.org/content/lpc-clothing-updates"
   ]
  },
  {
@@ -1340,6 +1390,30 @@
    "https://opengameart.org/content/lpc-7-womens-shirts",
    "http://opengameart.org/content/lpc-clothing-updates",
    "https://opengameart.org/content/lpc-revised-character-basics",
+   "https://github.com/ElizaWy/LPC/tree/main/Characters/Clothing",
+   "https://opengameart.org/content/lpc-expanded-sit-run-jump-more",
+   "https://opengameart.org/content/lpc-expanded-simple-shirts"
+  ]
+ },
+ {
+  "file": "torso/clothes/shortsleeve/shortsleeve/female",
+  "notes": "original by ElizaWy walkcycle only; extended to all animations by adapting from longsleeve, edited to v3 bases by bluecarrot16; cleanup and climb/jump/run/sit/emote/revised combat adapted from LPC Revised by JaidynReiman",
+  "authors": [
+   "bluecarrot16",
+   "ElizaWy",
+   "JaidynReiman",
+   "Stephen Challener (Redshrike)"
+  ],
+  "licenses": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles",
+   "https://opengameart.org/content/lpc-7-womens-shirts",
+   "http://opengameart.org/content/lpc-revised-character-basics",
+   "http://opengameart.org/content/lpc-clothing-updates",
    "https://github.com/ElizaWy/LPC/tree/main/Characters/Clothing",
    "https://opengameart.org/content/lpc-expanded-sit-run-jump-more",
    "https://opengameart.org/content/lpc-expanded-simple-shirts"

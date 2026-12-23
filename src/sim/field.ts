@@ -1,4 +1,4 @@
-import { CHASED, ENVY, GOLD, HORDES, KING, NAMED } from '../content/field';
+import { CHASED, ENVY, PROUD, GOLD, HORDES, KING, NAMED } from '../content/field';
 import { ENEMIES } from '../content/enemies';
 import type { Grade } from '../content/gear';
 import { RAT_NEST } from '../content/linde';
@@ -176,6 +176,13 @@ export class Field {
     const { w } = this;
     if (grade === '전설') { w.emit({ t: 'notice', text: `[월드 공지] 누군가 전설 장비 「${id}」을 획득했습니다.` }); w.emit({ t: 'sting', id: 'victory' }); }
     if (w.story.stage === 'after') w.story.chat(w.rng.pick(ENVY[grade]).map(([who, text]) => [who, text.replace('{n}', id)]), 1.7, 3);
+  }
+
+  /** 강화를 높이 올리면 모두가 안다 */
+  boast(id: string, plus: number) {
+    const { w } = this;
+    w.emit({ t: 'notice', text: `[월드 공지] ${w.player.name} 님이 ${id} +${plus} 강화에 성공했습니다.` }); w.emit({ t: 'sting', id: 'victory' });
+    if (w.story.stage === 'after') w.story.chat(w.rng.pick(PROUD).map(([who, text]) => [who, text.replace('{n}', `${id} +${plus}`)]), 1.7, 3);
   }
 
   // ---- 화면에 알리기 ----

@@ -2,6 +2,7 @@ import { NESTS } from '../content/borimok';
 import { CHAT, type Talk } from '../content/chat';
 import { ANSWERS, CURIOUS, GUARD, LINES, NEED, TRAINING, WATCH } from '../content/opening';
 import type { Act } from '../content/enemies';
+import { FORGE } from '../content/gear';
 import { TITLE_BOAR, TITLE_DUMMY } from '../content/titles';
 import { dirOf, dist } from '../core/math';
 import { SESSION } from './clock';
@@ -460,6 +461,7 @@ export class Story {
     if (p.job === '무초검' && p.rank < 2) return grow();
     if (!this.sold && worth > 0) return { text: '잡화점에서 재료 팔기', note: `${worth.toLocaleString()}G를 받을 수 있다`, at: where('shopkeeper') };
     if (p.job === '무직') return { text: '브람에게 말 걸기', note: '남문 옆 훈련장', at: where('bram') };
+    if (!Object.keys(p.plus).length && p.scrap >= FORGE[0].scrap && p.gold >= FORGE[0].gold) return { text: '대장간에서 장비 강화하기', note: `훈련장 옆. ${FORGE[0].gold}G와 쇳조각 ${FORGE[0].scrap}개가 든다`, at: where('smith') };
     if (p.level >= 9 && !p.titles.includes(TITLE_BOAR)) return { text: '검은 갈기 멧돼지 잡기', note: '개울 건너 남쪽 밭', at: [53, 109] };
     if (p.job === '무초검' && m) return grow();
     if (p.level < 9) return { text: '레벨 9까지 사냥하기', note: `지금은 ${prey.name}가 알맞다`, at: prey.at, done: p.level / 9 };

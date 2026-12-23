@@ -13,6 +13,7 @@ export type SimEvent =
   | { t: 'dig'; x: number; y: number; good: boolean }
   /** 땅 모양이 바뀐 칸. 없으면 전부 */
   | { t: 'soil'; x?: number; y?: number }
+  | { t: 'spark'; x: number; y: number }
   | { t: 'justDodge'; x: number; y: number }
   /** 튕겨냈다 */
   | { t: 'parry'; x: number; y: number; angle: number }
@@ -30,6 +31,8 @@ export type SimEvent =
   /** 전리품이 튀어나왔다, 바닥에 내려앉았다, 장비를 손에 넣었다 */
   | { t: 'drop' | 'land'; id: string; x: number; y: number }
   | { t: 'gear'; id: string; had: boolean; first: boolean }
+  /** 대장간 창을 연다. 강화하거나 녹이거나 */
+  | { t: 'forge'; what: 'up' | 'melt' }
   /** 화면 가운데에 크게 뜨는 이름 */
   | { t: 'card'; small: string; big: string; note?: string }
   /** 모든 이방인이 보는 채팅 한 줄 */
