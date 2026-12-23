@@ -233,7 +233,9 @@ export class Fx {
     const small = kind === 'fire' || kind === 'bolt', px = kind === 'cut' ? Math.round(k * 1.5) : kind === 'crit' ? (k - 1) * 2 : small ? k - 2 : k - 1, tall = (px / k) * 13;
     // 여럿을 한 번에 베면 숫자가 겹친다. 막 뜬 것과 겹치는 자리면 그 위로 올린다
     x += (Math.random() - 0.5) * (small ? 18 : 10); y -= small ? 8 : 0;
-    for (let i = 0; i < 9 && this.floats.some((f) => f.tall && f.t < (kind === 'cut' ? 0.7 : 0.12) && Math.abs(f.x - x) < (at * px) / k / 1.2 && Math.abs(f.y - y) < (f.tall + tall) / 2); i++) y -= tall / 2;
+    // 번 돈은 피해 숫자 밑에 적는다
+    if (kind === 'gold') { for (const f of this.floats) if (f.tall && f.t < 0.7 && Math.abs(f.x - x) < 44 && Math.abs(f.y - y) < 30) y = Math.max(y, f.y + tall + 2); }
+    else for (let i = 0; i < 9 && this.floats.some((f) => f.tall && f.t < (kind === 'cut' ? 0.7 : 0.12) && Math.abs(f.x - x) < (at * px) / k / 1.2 && Math.abs(f.y - y) < (f.tall + tall) / 2); i++) y -= tall / 2;
     this.float(c, x, y, px, kind === 'cut' ? 1 : 0.75, (Math.random() - 0.5) * (kind === 'cut' ? 6 : 16), false, kind === 'gold' ? undefined : tall);
   }
 

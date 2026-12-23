@@ -54,7 +54,7 @@ export class Ui {
   private said?: Said;
   private tab = 'stat';
   private cache = new Map<string, string>();
-  private barks = new Map<string, { el: HTMLElement; left: number }>();
+  private barks = new Map<string, { el: HTMLElement; left: number; /** 말한 사람 머리 위에서 멀리 비켜났는지 */ moved?: boolean }>();
   private chats: { el: HTMLElement; left: number }[] = [];
   private cardT = 9;
   /** 아직 안 읽은 기록 */
@@ -115,7 +115,7 @@ export class Ui {
   private bark(npc: string, text: string) {
     let b = this.barks.get(npc);
     if (!b) { b = { el: document.createElement('div'), left: 0 }; $('barks').append(b.el); this.barks.set(npc, b); }
-    b.el.textContent = text; b.left = 3.2 + text.length * 0.06;
+    b.el.textContent = text; b.left = 3.2 + text.length * 0.06; b.moved = false;
   }
   private chat(who: string, text: string) {
     const li = document.createElement('li');
@@ -321,21 +321,28 @@ export class Ui {
       for (const id of ['vital', 'side', 'map', 'clock', 'open', ...(boss ? ['boss'] : []), ...(this.lines.length && !carded ? ['log'] : [])]) taken.push({ r: $(id).getBoundingClientRect(), up: false });
       if (now) taken.push({ r: $('now').getBoundingClientRect(), up: true });
     }
-    for (const [id, b] of this.barks) {
+    // 낮은 화면은 좁으니 화면 밖에서 하는 말은 하나만 보인다. 구경꾼보다 이야기하는 사람이 먼저다
+    const low = innerHeight < 460; let far = 0;
+    for (const [id, b] of low ? [...this.barks].sort(([m], [n]) => +m.startsWith('u_') - +n.startsWith('u_')) : this.barks) {
       const n = w.npcs.find((o) => o.def.id === id);
       if (!n || n.gone || n.talking || (b.left -= dt) <= 0) { b.el.remove(); this.barks.delete(id); continue; }
       // 화면 밖에서 하는 말은 가장자리에 걸고 누가 하는지 밝힌다
       const [x, y] = toScreen(n.x, n.y - 2.1), half = b.el.offsetWidth / 2 + 6, high = b.el.offsetHeight, tx = clamp(x, half, Math.max(half, innerWidth - half));
       let ty = clamp(y, high + 6, innerHeight - 24);
       const away = Math.abs(tx - x) > half || Math.abs(ty - y) > 30;
-      b.el.dataset.who = away ? n.def.name : '';
-      for (let i = 0; i < 8; i++) {
+      b.el.dataset.who = away || b.moved ? n.def.name : '';
+      const mute = low && away && far++ > 0;
+      b.el.style.visibility = mute ? 'hidden' : '';
+      if (mute) continue;
+      for (let i = 0, down = false; i < 8; i++) {
         const hit = taken.find(({ r }) => r.width && tx + half > r.left && tx - half < r.right && ty > r.top && ty - high < r.bottom);
         if (!hit) break;
         // 비켜 설 데가 없으면 먼저 한 말을 치운다
         if (i === 7) { const old = taken.find((o) => o.id)?.id; if (old) this.barks.get(old)!.left = 0; }
-        if (hit.up && !away && hit.r.top - 4 - high > 60) ty = hit.r.top - 4; else ty = hit.r.bottom + 4 + high;
+        // 위로 비켰다가 또 막히면 그다음부터는 아래로만 비킨다
+        if (hit.up && !away && !down && hit.r.top - 4 - high > 60) ty = hit.r.top - 4; else { ty = hit.r.bottom + 4 + high; down = true; }
       }
+      if (Math.abs(ty - y) > 44) b.moved = true;
       taken.push({ r: { left: tx - half, right: tx + half, top: ty - high, bottom: ty, width: half * 2 }, up: true, id });
       b.el.style.transform = `translate(${Math.round(tx)}px,${Math.round(ty)}px) translate(-50%,-100%)`;
     }

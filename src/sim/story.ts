@@ -390,7 +390,7 @@ export class Story {
     if (this.stage !== 'return' || !e.kind.chief) return;
     const { w } = this, p = w.player;
     this.to('won');
-    w.freeze = 0.45; w.slow = 0.9; w.emit({ t: 'shake', power: 7 });
+    w.freeze = 0.45; w.slow = 0.9; w.emit({ t: 'shake', power: 7 }); this.bark('bram', '그렇지!');
     // 남은 놈들은 꼬리를 내리고 나간다
     for (const o of this.live) { o.homeX = 30.5; o.homeY = 52; o.to('return', 5); }
     this.soon(3, () => { w.enemies = w.enemies.filter((o) => !this.pack.includes(o) || !o.alive); });

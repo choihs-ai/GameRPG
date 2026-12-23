@@ -27,7 +27,7 @@ const T = 32;
 const IMPACT = { attack1: 3, attack2: 2, attack3: 2, release: 2, spin: 2 };
 
 /** SPEC 10-1. 세로 360 을 기준으로 정수배. 세로로 긴 화면에서는 가로 480 도 지킨다 */
-export const scaleFor = (w: number, h: number) => Math.max(1, Math.min(Math.floor(h / 360), Math.floor(w / 480)));
+export const scaleFor = (w: number, h: number, dpr = 1) => Math.max(1, Math.floor(dpr), Math.min(Math.floor(h / 360), Math.floor(w / 480)));
 
 /** 아스테리아 시각마다 화면에 곱하는 색. 사이는 섞는다 */
 const LIGHT: [number, number][] = [[0, 0x5d6fae], [5, 0x5d6fae], [6, 0xf8e3cf], [7.5, 0xfff4e4], [9, 0xffffff], [16, 0xffffff], [18, 0xffd9a0], [19.5, 0xe09a7c], [21.5, 0x7a78b4], [23, 0x5d6fae], [24, 0x5d6fae]];
@@ -223,7 +223,7 @@ export class View {
     this.dpr = Math.min(3, window.devicePixelRatio || 1);
     const host = this.app.canvas.parentElement!;
     this.width = Math.max(1, Math.round(host.clientWidth * this.dpr)); this.height = Math.max(1, Math.round(host.clientHeight * this.dpr));
-    this.scale = scaleFor(this.width, this.height);
+    this.scale = scaleFor(this.width, this.height, this.dpr);
     this.app.renderer.resize(this.width, this.height);
     for (const c of [this.world, this.lamps, this.above]) c.scale.set(this.scale);
     for (const s of [this.dark, this.flash]) { s.width = this.width; s.height = this.height; }
