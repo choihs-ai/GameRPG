@@ -6,7 +6,7 @@ import { regular } from './bot';
 import { DT, Seat, tiles } from './helper';
 
 /** 심심할 틈이 없는지 재는 검사. PACE=1 로 돌리면 분 단위로 적는다 */
-const LOUD = !!process.env.PACE, SPOTS: [number, number][] = [[21, 52], [44, 51], [40, 67], [19, 73], [20, 86], [46, 82], [52, 82]];
+const LOUD = !!process.env.PACE, /** 아무 일도 없는 시간이 이보다 길면 안 된다. 목표는 60초다 (19장) */ DULL = 75, SPOTS: [number, number][] = [[21, 52], [44, 51], [40, 67], [19, 73], [20, 86], [46, 82], [52, 82]];
 
 function play(seed: number, from: number, setup: (w: World) => void) {
   const w = new World(tiles, seed), p = w.player, seat = new Seat(w);
@@ -47,11 +47,11 @@ describe('심심할 틈', () => {
   it('첫날, 이야기가 끝난 뒤 남은 시간', () => {
     for (const s of [1, 2, 3]) {
       const r = play(s, 1080 - 7.7 * 60, first);
-      expect(r.gear).toBeGreaterThan(3);
+      expect(r.gear).toBeGreaterThan(3); expect(r.gaps[0]).toBeLessThan(DULL);
     }
   }, 60_000);
   it('둘째 날 하루', () => {
     const r = play(4, 0, (w) => { first(w); w.player.level = 8; w.player.stats.힘 = 40; w.player.mastery = 170; w.clock.day = 2; w.field.done = 6; });
-    expect(r.gear).toBeGreaterThan(8);
+    expect(r.gear).toBeGreaterThan(8); expect(r.gaps[0]).toBeLessThan(DULL);
   }, 60_000);
 });
