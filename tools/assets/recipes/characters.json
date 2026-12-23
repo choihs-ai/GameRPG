@@ -6,6 +6,8 @@
   "guard": ["idle", "walk", "combat", "thrust", "emote"],
   "farmer": ["idle", "walk", "thrust", "sit", "emote"],
   "user": ["idle", "walk", "run", "combat", "slash", "sit", "emote", "hurt"],
+  "swordsman": ["idle", "walk", "run", "combat", "slash", "halfslash", "jump", "sit", "emote", "hurt"],
+  "lancer": ["idle", "walk", "slash", "thrust", "sit", "emote", "hurt"],
   "caster": ["idle", "walk", "spellcast", "slash", "hurt"]
  },
  "characters": [
@@ -218,7 +220,45 @@
     ["legs/leggings/legs_hose", "teal"],
     ["feet/boots/feet_boots_basic", "navy"]
    ]},
-  {"id": "scarecrow", "name": "허수아비 도깨비", "set": "caster", "body": "male", "skin": "fur_tan", "note": "보리목 밤에 나온다. 호박 머리에 짚 몸",
+  {"id": "kuro", "name": "쿠로", "set": "swordsman", "body": "male", "skin": "light", "note": "카이제르 길드원. 사냥터 자리를 지킨다",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "gray"}],
+    ["hair/short/hair_curtains", "raven"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "black"],
+    ["torso/armour/torso_armour_leather", "charcoal"],
+    ["headwear/neck/neck_scarf", "red"],
+    ["legs/pants/legs_pants", "charcoal"],
+    ["feet/boots/feet_boots_fold", "black"]
+   ]},
+  {"id": "guild_a", "name": "민트초코", "set": "user", "body": "female", "skin": "light", "note": "카이제르 길드원",
+   "layers": [
+    ["head/heads/human/heads_human_female", {"eyes": "green"}],
+    ["hair/bob/hair_lob", "green"],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "charcoal"],
+    ["torso/jacket/torso_jacket_tabard", "maroon"],
+    ["legs/pants/legs_pants", "black"],
+    ["feet/boots/feet_boots_basic", "black"]
+   ]},
+  {"id": "guild_b", "name": "돌격대장", "set": "user", "body": "male", "skin": "light", "note": "카이제르 길드원",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "brown"}],
+    ["torso/shirts/longsleeve/torso_clothes_longsleeve", "charcoal"],
+    ["torso/jacket/torso_jacket_tabard", "maroon"],
+    ["headwear/helmets/helmets/hat_helmet_barbuta", "iron"],
+    ["legs/pants/legs_pants", "black"],
+    ["feet/boots/feet_boots_basic", "black"]
+   ]},
+  {"id": "kaizer", "name": "카이제르", "set": "lancer", "body": "male", "skin": "light", "note": "랭킹 1위. 미늘창을 쓴다",
+   "layers": [
+    ["head/heads/human/heads_human_male", {"eyes": "gray"}],
+    ["hair/short/hair_curtains", "platinum"],
+    ["torso/armour/torso_armour_plate", "iron"],
+    ["arms/arms_armour", "iron"],
+    ["legs/legs_armour", "iron"],
+    ["feet/feet_armour", "iron"],
+    ["torso/cape/cape_solid", "red"]
+   ]},
+ {"id": "scarecrow", "name": "허수아비 도깨비", "set": "caster", "body": "male", "skin": "fur_tan", "note": "보리목 밤에 나온다. 호박 머리에 짚 몸",
    "layers": [
     ["head/heads/undead/heads_jack", "jack"],
     ["headwear/hats/caps/hat_cap_bonnie", "brown"],

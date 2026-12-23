@@ -22,7 +22,7 @@ export class Cut {
   gain(n: number) {
     const { w } = this, p = w.player, was = p.fury;
     if (!p.rank || this.on) return;
-    p.fury = Math.min(FULL, was + n * (1 + w.loot.perk('fury')));
+    p.fury = Math.max(was, Math.min(w.story.brim, was + n * (1 + w.loot.perk('fury'))));
     if (was < FULL && p.fury >= FULL) { w.emit({ t: 'ready', x: p.x, y: p.y }); w.sound('draw', p.x, p.y, 1.2); }
   }
   /** 싸움에서 오래 떨어지면 식는다. 다 찬 것은 식지 않는다 */
@@ -31,7 +31,7 @@ export class Cut {
   start(input: Input) {
     const { w } = this, p = w.player;
     if (!this.ready || this.on || (p.state !== 'move' && p.state !== 'attack' && p.state !== 'charge' && p.state !== 'release')) return false;
-    const aim = this.pick(input), to = this.end(aim);
+    const { mark } = w.story, aim = mark?.alive ? Math.atan2(mark.y - p.y, mark.x - p.x) : this.pick(input), to = this.end(aim);
     p.fury = 0; p.aim = aim; p.face = dirOf(Math.cos(aim), Math.sin(aim), p.face);
     p.counter = false; p.struck = true; p.wantAttack = p.wantRoll = 0; p.kx = p.ky = p.flinch = 0;
     w.enter('cut'); p.combo = 9;
@@ -73,7 +73,8 @@ export class Cut {
     const { w, on } = this;
     if (!on || !e.alive) return;
     const { aim, from } = on, side = Math.sign(Math.sin(Math.atan2(e.y - from[1], e.x - from[0]) - aim)) || 1;
-    w.wound(e, w.might(e, CUT.mult * (1 + w.loot.perk('cut'))), { angle: aim + side * 0.9, push: 11, heavy: true, crit: true, how: 'cut' });
+    const dmg = w.might(e, CUT.mult * (1 + w.loot.perk('cut')));
+    w.wound(e, e === w.story.mark ? Math.max(e.hp, dmg) : dmg, { angle: aim + side * 0.9, push: 11, heavy: true, crit: true, how: 'cut' });
     w.emit({ t: 'shake', power: 2.5 });
     if (!e.alive) on.felled++;
   }

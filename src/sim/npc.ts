@@ -21,6 +21,8 @@ export class Npc {
   errand?: { trail: [number, number][]; then: () => void; pace?: number };
   /** 제 일을 놓고 서서 지켜보는지. 이야기가 붙들어 둔 동안 */
   hold = false;
+  /** 바닥에 쓰러져 있는지 */
+  lie = false;
   /** 이야기 도중에 뽑아 든 칼 */
   blade?: string;
   /** 다음 혼잣말까지 남은 시간 */
@@ -36,13 +38,13 @@ export class Npc {
   /** 새 날이 되면 자리로 돌아온다 */
   reset() {
     [this.x, this.y] = this.def.at; this.px = this.x; this.py = this.y; this.face = this.def.face;
-    this.step = this.t = this.swings = 0; this.swing = -1; this.talking = this.gone = this.moving = this.hold = false; this.errand = this.blade = undefined; this.phase = '';
+    this.step = this.t = this.swings = 0; this.swing = -1; this.talking = this.gone = this.moving = this.hold = this.lie = false; this.errand = this.blade = undefined; this.phase = '';
   }
 
   /** 돌려주는 값이 true 면 이 순간 휘두른 것이 닿았다 */
   update(dt: number, player: { x: number; y: number }, phase: string): boolean {
     this.px = this.x; this.py = this.y; this.moving = false;
-    if (this.gone) return false;
+    if (this.gone || this.lie) return false;
     if (phase !== this.phase) { const was = this.routine(); this.phase = phase; if (this.routine() !== was) { this.step = this.t = this.swings = 0; this.swing = -1; } }
     if (this.talking) { this.swing = -1; return false; }
     if (this.errand) {

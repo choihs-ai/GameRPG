@@ -64,9 +64,17 @@ function smith({ w, times }: TalkContext): Speech {
   return { lines, choices: [{ label: '장비 강화하기', pick: open('up') }, { label: '장비 녹이기', pick: open('melt') }, { label: '그냥 간다', pick: () => {} }] };
 }
 
+/** 검은 갈기 멧돼지를 잡으면 농가들이 모아 둔 돈을 준다 */
+export const BOUNTY = 5000;
+
 /** 농가 주인. 열 이랑씩 밭 갈기를 맡긴다. 더 하겠다면 그날 또 맡긴다 (8-4) */
 function farmOwner({ w, times }: TalkContext): Speech | string[] {
-  const { farm } = w, { job } = w.player;
+  const { farm, life } = w, { job } = w.player;
+  if (life.bounty === 'due') {
+    life.bounty = 'paid'; w.gainGold(BOUNTY, w.player.x, w.player.y, 'coins_many');
+    w.message(`[멧돼지 현상금 ${BOUNTY.toLocaleString()}G를 받았습니다.]`, 'gain');
+    return ['멧돼지를 자네가 잡았다고? 아이고, 이 사람아.', '농가 셋이서 모아 둔 돈일세. 얼마 안 되지만 받아 주게.', '남쪽 밭은 내년 봄에나 다시 갈아야겠구먼.'];
+  }
   if (w.work.waiting) return { ...w.work.offer(), system: false, lines: ['서른 이랑을 다 갈았구먼! 정말 수고했네.', '약속대로 그 괭이는 자네가 가지게. 저쪽 밭도 같이 쓰고.'] };
   if (farm.mine) return again(farm.strips.some((s) => s.crop) ? times + 1 : times,
     ['저 밭은 자네가 쓰게. 나는 이제 늙어서 다 못 하네.', '씨앗은 하루에 열 자루까지 줄 수 있네. 씨앗값은 받아야겠지만.'],
@@ -249,4 +257,10 @@ export const NPCS: NpcDef[] = [
     routine: [{ go: [30.6, 57] }, { go: [31, 70] }, { go: [35.4, 82] }, { go: [36.2, 91] }, { face: DOWN }, { wait: 9 }, { go: [35.4, 82] }, { go: [31, 70] }, { go: [30.6, 57] }, { go: [30.6, 49] }, { wait: 6 }],
     talk: () => ['멧돼지 보러 갔다가 죽었어요', '세 번 돌진하고 나면 잠깐 멈추는데 그때 때리면 될 것 같아요'],
   },
+
+  // ---- 카이제르 길드. 이야기가 부를 때만 나온다 (sim/rival.ts) ----
+  { id: 'kuro', name: '쿠로', char: 'kuro', at: [36.4, 23.6], face: LEFT, weapon: 'sword_iron', user: true, talk: () => ['안녕하세요'] },
+  { id: 'guild_a', name: '민트초코', char: 'guild_a', at: [36.4, 26.2], face: LEFT, weapon: 'cane', user: true, talk: () => ['안녕하세요'] },
+  { id: 'guild_b', name: '돌격대장', char: 'guild_b', at: [33.2, 30.4], face: UP, weapon: 'sword_iron', user: true, talk: () => ['안녕하세요'] },
+  { id: 'kaizer', name: '카이제르', char: 'kaizer', at: [35.4, 22.8], face: DOWN, weapon: 'halberd', user: true, talk: () => ['안녕하세요'] },
 ];

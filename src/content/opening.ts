@@ -26,19 +26,17 @@ export const GUARD: Line[] = [
 
 /** 허수아비를 치는 동안 둘레에서 벌어지는 일. at 은 친 횟수 */
 export const TRAINING: { at: number; bark?: [npc: string, text: string]; message?: string; chat?: [string, string][]; power?: boolean; title?: boolean; /** 구경꾼이 온다, 간다 */ come?: boolean; leave?: boolean }[] = [
-  { at: 22, bark: ['u_dummy', '그거 100번 쳐도 아무것도 안 줘요'] },
-  { at: 38, come: true },
-  { at: 45, bark: ['bram', '어깨 힘 빼.'], power: true },
-  { at: 70, bark: ['u_board', '저분 아직도 치고 있네'] },
-  { at: 84, bark: ['u_walk1', '매크로 아니에요?'] },
+  { at: 20, bark: ['u_dummy', '그거 100번 쳐도 아무것도 안 줘요'] },
+  { at: 40, come: true },
+  { at: 50, bark: ['bram', '어깨 힘 빼.'], power: true },
+  { at: 82, bark: ['u_walk1', '저분 매크로 아니에요?'] },
   { at: 100, bark: ['bram', '100번. 계속해.'], power: true },
-  { at: 112, leave: true, bark: ['u_board', '사냥이나 가자'] },
-  { at: 125, bark: ['u_dummy', '전 쥐 잡으러 갑니다. 수고하세요'] },
-  { at: 150, bark: ['bram', '손목 꺾지 마라. 다친다.'], power: true },
+  { at: 130, leave: true, bark: ['u_dummy', '전 쥐 잡으러 갑니다. 수고하세요'] },
+  { at: 155, bark: ['bram', '손목 꺾지 마라. 다친다.'], power: true },
   { at: 180, message: '[브람이 허수아비를 새것으로 바꿔 놓았습니다.]', title: true },
   { at: 200, chat: [['무과금전사', '훈련장에서 허수아비 계속 치는 사람 뭐예요'], ['길치', '칭호작 아닐까요'], ['공략왕', '칭호는 180번이면 줍니다. 더 쳐도 없어요']] },
   { at: 215, bark: ['bram', '해 넘어간다. 조금만 더 해라.'], power: true },
-  { at: 250, bark: ['bram', '배는 안 고프냐?'], power: true },
+  { at: 255, power: true },
   { at: 280, bark: ['bram', '20번 남았다.'] },
 ];
 /** 남문에서 들개를 벨 때 구경하던 유저들 */

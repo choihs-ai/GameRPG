@@ -486,6 +486,7 @@ export class View {
       let anim = 'idle', frame = Math.floor(this.time / 1.3 + n.x) % 2;
       if (n.def.pose) [anim, frame] = n.def.pose;
       if (n.moving) { anim = 'walk'; frame = 1 + (Math.floor((n.walked / 1.7) * 8) % 8); }
+      if (n.lie) { anim = 'hurt'; frame = 5; }
       if (n.swing >= 0) {
         if (n.def.weapon === 'hoe') { anim = 'thrust'; frame = n.swing < 0.5 ? 0 : n.swing < 0.6 ? 3 : n.swing < 0.8 ? 5 : Math.max(0, 4 - Math.floor((n.swing - 0.8) * 25)); }
         else if (n.def.weapon === 'watering_can') { anim = 'thrust'; frame = n.swing < 0.3 ? Math.floor(n.swing * 13) : n.swing < 0.85 ? 4 + (Math.floor(n.swing * 12) % 2) : 2; }
@@ -500,8 +501,25 @@ export class View {
       this.wade(n, n.x, n.y, !n.gone, shadow);
       a.pose(anim, frame, n.face, Math.round(x * this.scale) / this.scale, Math.round(y * this.scale) / this.scale);
       shadow.position.set(x, y - 2);
-      this.tagAt(tag, x, y - (n.def.pose?.[0] === 'sit' ? 46 : 54), !this.attract && !n.gone && Math.hypot(n.x - p.x, n.y - p.y) < 7);
+      this.tagAt(tag, x, y - (n.lie ? 26 : n.def.pose?.[0] === 'sit' ? 46 : 54), !this.attract && !n.gone && Math.hypot(n.x - p.x, n.y - p.y) < 7);
     }
+  }
+
+  /** 결투하는 이방인의 몸짓. 창은 찌르고 칼은 벤다. 지면 무릎을 꿇는다 */
+  private duel(e: Enemy): [anim: string, frame: number, face?: number] {
+    const { act, t } = e, lance = e.kind.weapon === 'halberd', wide = act.shape !== 'lane', k = clamp(t / act.strike, 0, 0.99);
+    switch (e.state) {
+      case 'dead': return ['hurt', Math.min(3, Math.floor(t / 0.16))];
+      case 'stuck': return ['hurt', 2];
+      case 'drink': return ['emote', Math.floor(t * 4) % 2];
+      case 'windup': return lance ? (wide ? ['slash', Math.min(2, Math.floor((t / act.windup) * 3))] : ['thrust', 0]) : ['halfslash', 0];
+      case 'strike':
+        if (lance) return wide ? ['slash', 3 + Math.floor(k * 3)] : ['thrust', 4 + Math.floor(k * 2)];
+        return wide ? ['halfslash', 3, [e.face, 3, 0, 1][Math.floor(k * 4)]] : ['halfslash', 1 + Math.floor(k * 5)];
+      case 'flinch': return lance ? ['walk', 3] : ['jump', 2];
+    }
+    if (Math.hypot(e.x - e.px, e.y - e.py) > 0.008) return ['walk', 1 + (Math.floor((e.walked / 1.7) * 8) % 8)];
+    return lance ? ['idle', Math.floor(this.time / 0.9) % 2] : ['combat', Math.floor(this.time / 0.4) % 2];
   }
 
   private drawEnemies(alpha: number, still: boolean, dt: number) {
@@ -519,7 +537,7 @@ export class View {
         this.foes.set(e, (art = { view, body, bar, label, shadow: this.addShadow(), age: 0 }));
         art.shadow.scale.set(e.radius / 0.36);
         body.scale.set(e.size); body.position.set((-m.w / 2) * e.size, -m.foot * e.size);
-        if (e.kind.lpc) { art.doll = new Actor(this.lpc, e.kind.sheet, sheet); art.doll.view.scale.set(e.size); view.addChildAt(art.doll.view, 0); }
+        if (e.kind.lpc) { const arm = e.kind.weapon; art.doll = new Actor(this.lpc, e.kind.sheet, sheet, arm, arm ? this.weapons.get(arm) : undefined); art.doll.view.scale.set(e.size); view.addChildAt(art.doll.view, 0); }
       }
       art.age += dt;
       let x = lerp(e.px, e.x, alpha) * T; const y = lerp(e.py, e.y, alpha) * T;
@@ -543,6 +561,7 @@ export class View {
         const asleep = e.state === 'post';
         art.doll.view.visible = !asleep; art.body.visible = asleep;
         if (asleep) { art.body.texture = this.post; art.body.position.set(-16, -62); }
+        else if (e.kind.weapon) { const [a, i, turn] = this.duel(e); art.doll.pose(a, i, turn ?? e.face, 0, 0, { white }); }
         else art.doll.pose({ die: 'hurt', attack: 'spellcast' }[anim] ?? anim, anim === 'walk' ? 1 + (Math.floor(e.walked * 4.5) % 8) : anim === 'attack' ? (e.state === 'windup' ? Math.min(4, Math.floor((e.t / e.act.windup) * 5)) : 5) : f, e.face, 0, 0, { white });
       } else art.body.texture = sheet.get(f * m.w, (m.anims[anim].row + e.face) * m.h, m.w, m.h, white);
       // 정예의 색, 얼어붙은 색
@@ -550,7 +569,7 @@ export class View {
       art.body.tint = tint; if (art.doll) art.doll.view.tint = tint;
       art.view.position.set(Math.round(x * this.scale) / this.scale, Math.round(y * this.scale) / this.scale);
       art.view.zIndex = e.state === 'dead' ? y - 12 : y;
-      art.view.alpha = e.state === 'dead' ? clamp((1.6 - e.t) / 0.5, 0, 1) : clamp(art.age / 0.4, 0, 1);
+      art.view.alpha = e.kind.weapon ? 1 : e.state === 'dead' ? clamp((1.6 - e.t) / 0.5, 0, 1) : clamp(art.age / 0.4, 0, 1);
       art.view.visible = e.state !== 'hidden' && !e.under;
       art.shadow.position.set(x, y - 2); art.shadow.visible = e.solid;
       this.wade(e, x / T, y / T, e.solid && !e.kind.boss, art.shadow);

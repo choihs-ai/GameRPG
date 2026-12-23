@@ -3,7 +3,7 @@ import { BOAR, BURST, ELITE, ENEMIES, KING_SLAM, type Act, type EnemyKind } from
 import type { GameMap } from './map';
 import type { SimEvent } from './events';
 
-export type EnemyState = 'idle' | 'wander' | 'chase' | 'windup' | 'strike' | 'rest' | 'flinch' | 'return' | 'dead' | 'hidden' | 'emerge' | 'post' | 'stuck' | 'dig' | 'flee';
+export type EnemyState = 'idle' | 'wander' | 'chase' | 'windup' | 'strike' | 'rest' | 'flinch' | 'return' | 'dead' | 'hidden' | 'emerge' | 'post' | 'stuck' | 'dig' | 'flee' | 'drink';
 
 export class Enemy {
   readonly kind: EnemyKind;
@@ -45,6 +45,8 @@ export class Enemy {
   leash: number;
   /** 이 놈만의 색 */
   tint?: number;
+  /** 결투하는 이방인이 다시 물러날 수 있을 때까지, 이번 빈틈에 맞은 횟수, 남은 포션 */
+  hop = 2; taken = 0; potion = 1;
 
   /** id 는 도는 방향을 정하는 데 쓴다. 같은 씨앗이면 같은 싸움이 되게 세계가 번호를 준다 */
   constructor(readonly id: number, readonly type: string, readonly level: number, public homeX: number, public homeY: number, readonly nest = -1, title = '') {
@@ -77,7 +79,7 @@ export class Enemy {
     this.state = state; this.t = 0; this.until = until;
   }
 }
-const ANGRY = new Set<EnemyState>(['chase', 'windup', 'strike', 'rest', 'flinch', 'emerge', 'stuck', 'dig', 'flee']);
+const ANGRY = new Set<EnemyState>(['chase', 'windup', 'strike', 'rest', 'flinch', 'emerge', 'stuck', 'dig', 'flee', 'drink']);
 
 /** 날아가는 것 */
 export interface Shot { x: number; y: number; px: number; py: number; aim: number; speed: number; t: number; life: number; damage: number; level: number; by?: Enemy; /** 튕겨내서 내 것이 됐는지 */ mine?: boolean }
@@ -88,6 +90,8 @@ export interface EnemyWorld {
   map: GameMap; rng: Rng; enemies: Enemy[]; shots: Shot[]; events: SimEvent[];
   player: { x: number; y: number; state: string };
   night: boolean;
+  /** 결투하는 동안. 몬스터는 끼어들지 않는다 */
+  truce: boolean;
   isTilled: (x: number, y: number) => boolean;
   /** 맞았거나 피했으면 true. 그 공격은 거기서 끝난다 */
   strikePlayer: (by: Blow, hits: (x: number, y: number) => boolean) => boolean;
@@ -111,7 +115,7 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
   e.px = e.x; e.py = e.y;
   e.t += dt; e.sinceHit += dt; e.cool = Math.max(0, e.cool - dt); e.bored = Math.max(0, e.bored - dt); e.chill = Math.max(0, e.chill - dt);
   let vx = 0, vy = 0, chasing = false;
-  const far = dist(e.x, e.y, p.x, p.y), toP = Math.atan2(p.y - e.y, p.x - e.x), prey = p.state !== 'dead' && p.state !== 'talk' && p.state !== 'down';
+  const far = dist(e.x, e.y, p.x, p.y), toP = Math.atan2(p.y - e.y, p.x - e.x), prey = p.state !== 'dead' && p.state !== 'talk' && p.state !== 'down' && !(w.truce && !kind.weapon);
   if (far > ASLEEP && !e.angry && e.state !== 'dead') return;
   const head = (x: number, y: number, speed: number) => {
     const d = dist(e.x, e.y, x, y) || 1;
@@ -119,6 +123,13 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
     return d;
   };
   const cry = (id: string, gain = 0.8) => w.events.push({ t: 'sound', id, x: e.x, y: e.y, gain });
+  // 결투하는 이방인은 몇 대 맞으면 물러선다. HP 가 얼마 안 남았으면 더 멀리 물러나 포션을 마신다
+  if (kind.weapon && (e.hop -= dt) <= 0 && e.taken > 2 && far < 2.6 && (e.state === 'rest' || e.state === 'chase')) {
+    const low = !!e.potion && e.hp < e.maxHp * 0.35, push = low ? 40 : 22;
+    e.hop = w.rng.range(3, 5); e.taken = 0; e.to('flinch', 0.28); e.cool = 0.25;
+    e.kx = -Math.cos(toP) * push; e.ky = -Math.sin(toP) * push;
+    w.events.push({ t: 'dust', x: e.x, y: e.y, angle: toP, count: 4 }); cry('roll', 0.7);
+  }
 
   switch (e.state) {
     case 'post':
@@ -145,13 +156,14 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
       const [sx, sy] = kind.boss ? [p.x, p.y] : [e.x, e.y];
       if (!prey || dist(sx, sy, e.homeX, e.homeY) > e.leash) { e.to('return', kind.boss ? 14 : 6); break; }
       if (e.blocked > GIVE_UP && !kind.boss) { e.blocked = 0; e.bored = BORED; e.gx = p.x; e.gy = p.y; e.to('return', 6); break; }
+      if (kind.weapon && e.potion && e.hp < e.maxHp * 0.35 && far > 3) { e.potion--; e.to('drink', 1.5); w.events.push({ t: 'word', x: e.x, y: e.y - 1.9, text: '포션', color: '#ffb0a0' }); break; }
       const busy = w.enemies.filter((o) => o !== e && (o.state === 'windup' || o.state === 'strike')).length;
       if (e.cool <= 0 && (kind.boss || busy < MAX_ATTACKERS)) {
         const act = kind.boss ? pickBoar(e, w, far) : e.crowned ? pickBig(e, far) : far < (kind.act.shape === 'shot' ? kind.act.reach : kind.act.lunge + 0.1) ? kind.act : undefined;
         if (act) {
           // 들개는 가끔 한 박자 늦게 덤빈다. 으르렁거리면 기다린다
           const late = !e.crowned && kind.feint && w.rng.next() < kind.feint;
-          e.act = late ? { ...act, windup: act.windup + 0.45 } : act; e.count++; e.chain = 0; e.to('windup'); e.aim = toP; e.spent = false;
+          e.act = late ? { ...act, windup: act.windup + 0.45 } : act; e.count++; e.chain = e.taken = 0; e.to('windup'); e.aim = toP; e.spent = false;
           cry(act.lunge > 5 ? 'boar_charge' : kind.sound.attack, kind.boss ? 1.1 : 0.8);
           break;
         }
@@ -180,7 +192,8 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
         if (e.under) { e.under = false; w.events.push({ t: 'straw', x: e.x, y: e.y, count: 14 }, { t: 'dig', x: e.x, y: e.y, good: true }); }
         e.to('strike');
         if (e.act.shape === 'shot') { for (const off of e.elite ? [-0.32, 0, 0.32] : [0]) w.shots.push({ x: e.x, y: e.y, px: e.x, py: e.y, aim: e.aim + off, speed: 7, t: 0, life: e.act.reach / 7 + 0.35, damage: e.damage, level: e.level, by: e }); cry('swing_heavy', 0.6); }
-        if (e.act.shape === 'ring') { const big = e.act.reach > 1.5; w.events.push({ t: 'shake', power: big ? 4 : 1.2 }); if (big) cry('hit_heavy'); for (let i = 0; i < 12; i++) w.events.push({ t: 'dust', x: e.x + Math.cos(i * 0.52) * e.act.reach * 0.6, y: e.y + Math.sin(i * 0.52) * e.act.reach * 0.45, angle: i * 0.52, count: big ? 2 : 1 }); }
+        if (kind.weapon) w.events.push({ t: 'sweep', x: e.x, y: e.y, angle: e.aim, round: e.act.shape === 'ring' });
+        else if (e.act.shape === 'ring') { const big = e.act.reach > 1.5; w.events.push({ t: 'shake', power: big ? 4 : 1.2 }); if (big) cry('hit_heavy'); for (let i = 0; i < 12; i++) w.events.push({ t: 'dust', x: e.x + Math.cos(i * 0.52) * e.act.reach * 0.6, y: e.y + Math.sin(i * 0.52) * e.act.reach * 0.45, angle: i * 0.52, count: big ? 2 : 1 }); }
       }
       break;
     case 'strike': {
@@ -198,6 +211,9 @@ export function stepEnemy(e: Enemy, w: EnemyWorld, dt: number) {
       if (e.t < e.until) break;
       if (e.state === 'rest' && kind.burrow && !e.elite && far < 6 && w.rng.next() < kind.burrow) { e.to('dig', w.rng.range(0.8, 1.2)); e.under = true; w.events.push({ t: 'dig', x: e.x, y: e.y, good: true }); cry('hoe', 0.35); break; }
       e.to(kind.runs ? 'flee' : 'chase');
+      break;
+    case 'drink':
+      if (e.t >= e.until) { const heal = Math.round(e.maxHp * 0.22); e.hp = Math.min(e.maxHp, e.hp + heal); w.events.push({ t: 'number', x: e.x, y: e.y, value: heal, kind: 'heal' }); e.to('chase'); e.cool = 0.4; }
       break;
     case 'dig': {
       // 땅속으로 다가와 발밑에서 솟는다. 흙이 들썩이는 자리로 어디쯤 오는지 보인다
@@ -269,12 +285,13 @@ function endStrike(e: Enemy, w: EnemyWorld, toP: number) {
     w.events.push({ t: 'sound', id: e.kind.sound.attack, x: e.x, y: e.y, gain: 0.6 });
     return;
   }
-  e.to('rest', e.crowned ? 0.6 : 0.45); e.cool = w.rng.range(...e.kind.rest);
+  e.to('rest', e.crowned && !e.kind.weapon ? 0.6 : 0.45); e.cool = w.rng.range(...e.kind.rest);
 }
 
 /** 정예와 쥐왕의 다음 기술. 세 번에 한 번은 땅을 구른다 */
 function pickBig(e: Enemy, far: number): Act | undefined {
-  const slam = e.type === 'rat_king' ? KING_SLAM : ELITE.slam, { act } = e.kind;
+  const { act, big, dash } = e.kind, slam = big ?? (e.type === 'rat_king' ? KING_SLAM : ELITE.slam);
+  if (dash && e.count % 2 === 0 && far > 3 && far < dash.lunge + dash.reach) return dash;
   if (e.count % 3 === 2 && far < slam.reach + 0.6) return slam;
   return far < (act.shape === 'shot' ? act.reach : act.lunge + 0.5) ? act : undefined;
 }

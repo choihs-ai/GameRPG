@@ -4,8 +4,10 @@ import { ANSWERS, CURIOUS, GUARD, LINES, NEED, TRAINING, WATCH } from '../conten
 import type { Act } from '../content/enemies';
 import { FORGE } from '../content/gear';
 import { TITLE_BOAR, TITLE_DUMMY } from '../content/titles';
+import { BOUNTY } from '../content/npcs';
 import { dirOf, dist } from '../core/math';
 import { SESSION } from './clock';
+import { FULL } from './cut';
 import { Enemy } from './enemy';
 import { A_DAY } from './farm';
 import type { Npc } from './npc';
@@ -39,8 +41,14 @@ export class Story {
   sold = false;
   /** 카메라가 주인공 대신 비출 자리 */
   focus?: [number, number];
-  /** 지금 공격을 누르라고 알려 주는지. frozen 이면 누를 때까지 세상이 멈춘다 */
-  now = false; frozen = false;
+  /** 지금 공격을 누르라고 알려 주는지 */
+  now = false;
+  /** 이 단추를 누를 때까지 세상이 멈춘다 */
+  frozen: '' | 'attack' | 'cut' = '';
+  /** 한칼을 가르치느라 멈춰 세운 우두머리. 첫 한칼은 이놈을 벤다 */
+  mark?: Enemy;
+  /** 한칼을 가르쳤는지 */
+  taught = false;
   warn?: Warn;
   /** 쓰러졌다 일어난 횟수 */
   fell = 0;
@@ -66,14 +74,14 @@ export class Story {
   private to(stage: Stage) { this.stage = stage; this.t = 0; }
   private get live() { return this.pack.filter((e) => e.alive); }
   /** 이야기가 몸을 붙들고 있는지 */
-  get busy() { return this.stage === 'raid' || this.stage === 'saved' || this.stage === 'spar' || this.stage === 'return' || this.stage === 'won'; }
+  get busy() { return this.stage === 'raid' || this.stage === 'saved' || this.stage === 'spar' || this.stage === 'return' || this.stage === 'won' || this.w.rival.busy; }
 
   /** 새로 만든 캐릭터가 광장에 내려섰다 */
   begin() { this.to('land'); }
   /** 불러왔거나 하루가 지났을 때. 도중에 끊긴 장면은 그 마디의 처음부터 다시 한다 */
   resume() {
     const { w } = this, p = w.player;
-    this.later = []; this.pack = []; this.feed = []; this.focus = this.warn = undefined; this.now = this.frozen = false;
+    this.later = []; this.pack = []; this.feed = []; this.focus = this.warn = this.mark = undefined; this.now = false; this.frozen = '';
     for (const n of w.npcs) { n.hold = false; n.errand = n.blade = undefined; n.swing = -1; }
     if (this.stage === 'raid' || this.stage === 'saved') this.to('land');
     else if (this.stage === 'spar') this.to('gift');
@@ -83,6 +91,9 @@ export class Story {
     if (this.stage === 'none' || (p.job === '만묘농' && this.stage !== 'after')) this.to(p.job === '무직' ? 'bram' : 'after');
   }
   newDay() { if (this.stage !== 'none') this.resume(); }
+
+  /** 허수아비를 칠수록 손이 빨라진다 */
+  get haste() { return this.stage === 'train' ? 1 + Math.min(1, this.w.player.dummyHits / NEED) * 0.5 : 1; }
 
   /** 접속 시간이 흐르는 빠르기. 허수아비를 치는 동안은 하루가 휙휙 지나간다. 싸움 도중에 접속이 끊기지는 않는다 */
   get rate() {
@@ -134,6 +145,7 @@ export class Story {
       case 'return':
         if (this.wave === 0 && p.y > 29 && Math.abs(p.x - 30.5) < 12) this.next();
         else if (this.wave > 0 && this.wave <= WAVES.length && this.live.length <= 1) this.next();
+        this.teach();
         break;
     }
   }
@@ -227,7 +239,7 @@ export class Story {
       // 구경하러 왔다가 간다
       if (b.come) for (const [id, x, y] of [['u_board', 40.7, 39.5], ['u_walk1', 41.6, 40.1]] as const) this.flee(id, x, y, 4.4);
       if (b.leave) for (const id of ['u_board', 'u_walk1']) this.release(this.npc(id));
-      if (b.at === 125) { const u = this.npc('u_dummy'); u.hold = true; this.send(u, 29.6, 30.4, 2.6); }
+      if (b.leave) { const u = this.npc('u_dummy'); u.hold = true; this.send(u, 29.6, 30.4, 2.6); }
     }
     if (now >= NEED && p.job === '무직' && (this.stage === 'train' || this.stage === 'bram' || this.stage === 'none')) this.breaks(d);
   }
@@ -307,7 +319,7 @@ export class Story {
     const left = SPAR.windup - v.t;
     this.now = left < 0.24 && left > -SPAR.strike;
     // 첫 번은 누를 때까지 세상이 기다려 준다
-    if (this.round === 0 && left < 0.12 && left + dt >= 0.12 && p.state !== 'roll' && d < 2.3) this.frozen = true;
+    if (this.round === 0 && left < 0.12 && left + dt >= 0.12 && p.state !== 'roll' && d < 2.3) this.frozen = 'attack';
     if (left <= 0) {
       const hit = w.strikePlayer({ damage: 6, level: p.level, aim: v.aim }, (x, y) => dist(x, y, b.x, b.y) < 2.2);
       if (hit || v.t >= SPAR.windup + SPAR.strike) {
@@ -333,7 +345,7 @@ export class Story {
 
   private comeBack() {
     const { w } = this;
-    this.to('return'); this.wave = 0; this.pack = []; this.fell = 0; this.npc('bram').hold = false; this.npc('bram').blade = undefined;
+    this.to('return'); this.taught = false; this.wave = 0; this.pack = []; this.fell = 0; this.npc('bram').hold = false; this.npc('bram').blade = undefined;
     w.message('[돌발 퀘스트 「돌아온 들개 떼」]', 'warn');
     w.sound('dog_bark', w.player.x, w.player.y, 1.2);
     this.bark('guard_e', '들개다! 아침보다 많다!');
@@ -360,7 +372,20 @@ export class Story {
       this.soon(9, () => line(5));
     });
   }
+  /** 우두머리가 비틀거리면 기세가 다 찬다. 한칼을 써 본 적이 없으면 누를 때까지 멈춰 기다린다 */
+  private teach() {
+    const { w } = this, p = w.player, e = this.live.find((o) => o.kind.chief);
+    if (!e || this.taught || !(e.broken || e.hp < e.maxHp * 0.45) || dist(e.x, e.y, p.x, p.y) > 5 || !['move', 'attack', 'charge', 'release'].includes(p.state)) return;
+    this.taught = true; p.fury = FULL;
+    w.emit({ t: 'ready', x: p.x, y: p.y }); w.sound('draw', p.x, p.y, 1.2);
+    this.bark('bram', '지금이다! 한 번에 베어라!');
+    if (w.cut.used) return;
+    this.mark = e; this.frozen = 'cut';
+  }
+  /** 가르치기 전에는 기세가 여기까지만 찬다. 처음 다 차는 순간이 우두머리 앞이게 한다 */
+  get brim() { return this.stage === 'return' && !this.taught ? 88 : FULL; }
   killed(e: Enemy) {
+    if (e === this.mark) this.mark = undefined;
     if (e.kind.boss) this.learn('boar');
     if (this.stage !== 'return' || !e.kind.chief) return;
     const { w } = this, p = w.player;
@@ -383,6 +408,7 @@ export class Story {
   leaving(e: Enemy) { return this.stage === 'won' && this.pack.includes(e); }
   /** HP가 바닥났을 때 이야기가 받아 주는지. 받아 주면 죽지 않고 주저앉는다 */
   falls() {
+    if (this.w.rival.bout) { this.w.rival.fell(); return true; }
     if (this.stage === 'raid' || this.stage === 'spar') return true;
     if (this.stage !== 'return') return false;
     const { w } = this, p = w.player;
@@ -400,7 +426,8 @@ export class Story {
 
   /** 이야기가 맡은 대사. 없으면 그 사람의 평소 대사가 나온다 */
   talk(n: Npc): Speech | undefined {
-    const { w } = this, p = w.player;
+    const { w } = this, p = w.player, duel = w.rival.talk(n);
+    if (duel) return duel;
     if (n.def.id === 'guard_w' && this.stage === 'won') return { lines: this.lost ? GUARD : [GUARD[0], ...GUARD.slice(2)], end: () => {
       w.gainGold(1500, p.x, p.y, 'coins_many');
       w.message(`[1,500G를 받았습니다. 오늘 시세로 ${w.life.worth(1500, w.clock.day).toLocaleString()}원입니다.]`, 'gain'); for (const id of ['dogs', 'boar', 'gold']) this.learn(id);
@@ -453,16 +480,18 @@ export class Story {
       case 'return': return { text: '돌아온 들개 떼 막기', note: this.live.length ? `남은 들개 ${this.live.length}` : undefined, at: this.wave ? this.nearest : GATE };
     }
     // 들판에서 벌어지는 일이 있으면 그게 먼저다
-    const affair = this.stage === 'after' ? w.field.goal : undefined;
+    const affair = this.stage === 'after' ? w.rival.goal ?? w.field.goal : undefined;
     if (affair) return affair;
     if (farm.quest) { const s = farm.strips.findIndex((q, i) => q.done < 12 && i >= farm.plot); return { text: `밭 갈기 ${farm.today} / ${A_DAY}`, note: '풀이 난 줄 끝에서 시작', at: s < 0 ? undefined : [farm.strips[s].x, farm.strips[s].y + 0.5], done: farm.today / A_DAY }; }
     const worth = w.bagWorth(false), m = MASTERY[p.rank], prey = this.prey;
     const grow = (): Goal => ({ text: `「${m.name}」까지 ${(m.at - p.mastery).toLocaleString()}타`, note: `몬스터를 공격하면 오른다. 지금은 ${prey.name}가 알맞다`, at: prey.at, done: (p.mastery - MASTERY[p.rank - 1].at) / (m.at - MASTERY[p.rank - 1].at) });
+    if (w.life.bounty === 'due') return { text: '농가 주인에게 알리기', note: `멧돼지 현상금 ${BOUNTY.toLocaleString()}G`, at: where('farmer') };
     if (p.job === '무초검' && p.rank < 2) return grow();
     if (!this.sold && worth > 0) return { text: '잡화점에서 재료 팔기', note: `${worth.toLocaleString()}G를 받을 수 있다`, at: where('shopkeeper') };
     if (p.job === '무직') return { text: '브람에게 말 걸기', note: '남문 옆 훈련장', at: where('bram') };
     if (!Object.keys(p.plus).length && p.scrap >= FORGE[0].scrap && p.gold >= FORGE[0].gold) return { text: '대장간에서 장비 강화하기', note: `훈련장 옆. ${FORGE[0].gold}G와 쇳조각 ${FORGE[0].scrap}개가 든다`, at: where('smith') };
-    if (p.level >= 9 && !p.titles.includes(TITLE_BOAR)) return { text: '검은 갈기 멧돼지 잡기', note: '개울 건너 남쪽 밭', at: [53, 109] };
+    if (w.rival.invite) return w.rival.invite;
+    if (p.level >= 9 && !p.titles.includes(TITLE_BOAR)) return { text: w.rival.met ? '카이제르 길드보다 먼저 멧돼지 잡기' : '검은 갈기 멧돼지 잡기', note: '개울 건너 남쪽 밭', at: [53, 109] };
     if (p.job === '무초검' && m) return grow();
     if (p.level < 9) return { text: '레벨 9까지 사냥하기', note: `지금은 ${prey.name}가 알맞다`, at: prey.at, done: p.level / 9 };
     return w.life.owed > 0 ? { text: `밀린 월세 ${w.life.owed.toLocaleString()}원`, note: '접속을 마치면 갚을 수 있다' } : undefined;

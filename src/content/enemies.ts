@@ -33,6 +33,10 @@ export interface EnemyKind {
   runs?: boolean;
   /** 전리품을 정할 때 같은 것으로 치는 종류 */
   kin?: string;
+  /** 결투하는 이방인이 든 무기. 있으면 사람처럼 움직인다 */
+  weapon?: string;
+  /** 세 번에 한 번 쓰는 큰 기술과, 멀리서 파고드는 기술 */
+  big?: Act; dash?: Act;
   /** 같은 그림을 키우고 물들여 쓴다 */
   size?: number; tint?: number;
   sound: { attack: string; hurt: string; die: string };
@@ -85,6 +89,19 @@ export const ENEMIES: Record<string, EnemyKind> = {
     name: '살찐 쥐왕', sheet: 'rat_king', level: [5, 12], hp: 1500, damage: 19, exp: 40, gold: [900, 1200], loot: ['쥐 꼬리', 1],
     speed: 2.5, walk: 1, radius: 0.95, sight: 14, leash: 26, act: { windup: 0.7, strike: 0.24, lunge: 1.8, reach: 1.35, shape: 'lane', mult: 1 }, rest: [0.8, 1.4], light: 0, chief: true, guard: 3, kin: 'sewer_rat',
     sound: { attack: 'rat_king_roar', hurt: 'rat_hurt', die: 'rat_king_roar' },
+  },
+  // 결투하는 이방인. 한 번 물러나고, HP 가 줄면 한 번 포션을 마신다
+  kuro: {
+    name: '쿠로', sheet: 'kuro', lpc: true, weapon: 'sword_iron', level: [7, 12], hp: 3400, damage: 27, exp: 30, gold: [0, 0],
+    speed: 4.4, walk: 1.7, radius: 0.36, sight: 30, leash: 99, act: bite(0.46, 1.7, 0.95), rest: [0.4, 0.9], light: 0.2, chief: true, guard: 3,
+    big: { windup: 0.7, strike: 0.2, lunge: 0, reach: 2, shape: 'ring', mult: 1.15 },
+    sound: { attack: 'swing', hurt: 'hurt', die: 'hurt' },
+  },
+  kaizer: {
+    name: '카이제르', sheet: 'kaizer', lpc: true, weapon: 'halberd', level: [10, 16], hp: 7600, damage: 38, exp: 40, gold: [0, 0],
+    speed: 4.4, walk: 1.7, radius: 0.36, sight: 30, leash: 99, act: bite(0.5, 1.9, 1.5, 0.18), rest: [0.35, 0.8], light: 0.12, chief: true, guard: 4,
+    big: { windup: 0.72, strike: 0.2, lunge: 0.6, reach: 2.5, shape: 'fan', mult: 1.2 }, dash: { windup: 0.7, strike: 0.28, lunge: 4.6, reach: 1.4, shape: 'lane', mult: 1.3 },
+    sound: { attack: 'swing', hurt: 'hurt', die: 'hurt' },
   },
 };
 

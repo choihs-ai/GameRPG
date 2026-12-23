@@ -3,41 +3,17 @@ import { DUMMIES } from '../src/content/linde';
 import { NEED } from '../src/content/opening';
 import { dist } from '../src/core/math';
 import { pack, unpack } from '../src/core/save';
-import type { SimEvent } from '../src/sim/events';
 import { MASTERY, PARRY } from '../src/sim/player';
-import type { Speech } from '../src/sim/speech';
 import { NO_INPUT, World, type Input } from '../src/sim/world';
-import { DT, foe, hunter, press, put, quiet, run, tiles } from './helper';
+import { DT, foe, hunter, labels, press, put, quiet, run, Seat, tiles } from './helper';
 
-/** 화면이 하는 일을 흉내 낸다. 규칙이 말을 걸면 끝까지 듣고 고른다 */
-class Seat {
-  log: SimEvent[] = []; t = 0; pick: (labels: string[]) => number = () => 0;
-  lines: string[] = [];
-  constructor(readonly w: World) {}
-  hear(s: Speech, done: () => void) {
-    for (const l of s.lines) this.lines.push(typeof l === 'string' ? l : l[1]);
-    if (s.choices) { const then = s.choices[this.pick(s.choices.map((c) => c.label))].pick(); if (then) { this.hear(then, done); return; } }
-    done(); s.end?.();
-  }
-  talk(id: string) { const n = this.w.npcs.find((o) => o.def.id === id)!; this.hear(this.w.talk(n), () => this.w.endTalk(n)); }
-  step(input: Input = NO_INPUT) {
-    this.w.step(DT, input); this.t += DT;
-    const ev = this.w.events; this.w.events = []; this.log.push(...ev);
-    for (const e of ev) if (e.t === 'speech') { if (e.npc) this.talk(e.npc); else if (e.speech) this.hear(e.speech, () => this.w.endTalk()); }
-  }
-  until(what: string, ok: () => boolean, input: () => Input = () => NO_INPUT, limit = 200) { const from = this.t; while (!ok()) { this.step(input()); if (this.t - from > limit) throw new Error(`${what}에서 멈춤: ${this.w.story.stage} (${this.w.player.x.toFixed(1)}, ${this.w.player.y.toFixed(1)}) ${this.w.player.state}`); } return this.t - from; }
-  /** 길을 따라 걷는다 */
-  walk(x: number, y: number) {
-    const p = this.w.player, trail = this.w.map.path(p.x, p.y, x, y);
-    this.until('걷기', () => !trail.length, () => { const [tx, ty] = trail[0], d = dist(p.x, p.y, tx, ty); if (d < 0.2) { trail.shift(); return NO_INPUT; } return press({ x: (tx - p.x) / d, y: (ty - p.y) / d }); }, 60);
-  }
-}
 const DOGS = ['stray_dog', 'dog_chief'];
 /** 튕겨낼 줄 아는 손. miss 는 못 튕기는 비율 */
 function duelist(w: World, miss = 0.3) {
   let wait = 0; const base = hunter(w, DOGS), tried = new Map<unknown, boolean>();
   return (): Input => {
     const p = w.player; wait -= DT;
+    if (w.story.frozen === 'cut') return press({ cutHit: true });
     const e = w.enemies.find((o) => o.state === 'windup' && dist(o.x, o.y, p.x, p.y) < 2.6);
     if (e) {
       const left = e.act.windup - e.t;
@@ -49,7 +25,6 @@ function duelist(w: World, miss = 0.3) {
   };
 }
 const fresh = (seed: number) => { const s = new Seat(new World(tiles, seed)); s.w.story.begin(); return s; };
-const labels = (...want: string[]) => (have: string[]) => Math.max(0, have.findIndex((l) => want.some((k) => l.includes(k))));
 
 /** 남문에서 브람 앞까지 */
 function lose(s: Seat) {
@@ -83,6 +58,7 @@ describe('시작하는 날', () => {
       s.walk(30.5, 33.5);
       s.until('되갚기', () => w.story.stage === 'after', duelist(w), 200); mark('끝');
       expect(p.weapon.name).toBe('이빨 자국 난 장검'); expect(p.gold).toBeGreaterThan(1500);
+      expect([w.story.taught, w.cut.used, w.story.mark]).toEqual([true, 1, undefined]);
       expect(s.log.some((e) => e.t === 'item')).toBe(true); expect(s.log.some((e) => e.t === 'dead')).toBe(false);
       expect(s.t).toBeLessThan(60 * 9); expect(w.over).toBe(false);
       console.log(`${marks.join(', ')} | 튕김 ${p.parries}, 주저앉음 ${w.story.fell}, 숙련 ${p.mastery}, ${p.gold}G, 남은 접속 ${((1080 - w.clock.t) / 60).toFixed(1)}분`);

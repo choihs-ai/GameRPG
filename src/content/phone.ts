@@ -1,6 +1,7 @@
 import { Rng } from '../core/math';
 import { dateOf, JOB_OFFERS, RENT_DAY, type Report } from '../sim/life';
 import type { World } from '../sim/world';
+import { TITLE_BOAR } from './titles';
 
 /** 휴대폰에 쌓인 것 하나 */
 export interface Note { app: '문자' | '메신저' | '전화' | '은행' | '메일' | '쪽지'; from: string; text: string }
@@ -51,6 +52,10 @@ export function notes(w: World, r: Report): Note[] {
   else if (life.owed > 0 && day === 16) out.push({ app: '쪽지', from: '현관문에 붙어 있던 쪽지', text: '301호. 전화를 안 받아서 적어 둬요. 시간 될 때 얘기 좀 해요. 2층 집주인' });
   else if (life.owed > 0 && day >= 26 && (day - 26) % 7 === 0) out.push(call('집주인 할머니', '"나도 사정이 있어서 그래. 다음 달까지 안 되면 방을 빼 줘야 돼요."'));
 
+  const { beat } = w.rival;
+  if (beat.kaizer === day) out.push(talk('야 너 진짜 카이제르 이겼어?\n나 회사에서 그 영상 세 번 봤다'));
+  else if (beat.kuro === day) out.push(talk('게시판에 결투 영상 올라왔는데 그거 너지?\n닉네임 가렸는데 옷 보고 알았다'));
+
   if (r.dug && farm.total === r.dug) out.push(call('엄마', '"밥은 묵었나. 오늘 어떤 학생이 일하는 거 보는데 니 생각이 나더라. 몸 조심하고."'));
   else if (day % 3 === 0 && !DAYS[day]?.some((n) => n.from === '엄마')) out.push(call('엄마', MOM[(day / 3 - 1) % MOM.length]));
   if (day === 10) out.push(talk(life.rate(10) >= life.rate(9) ? '오늘 시세 올랐더라. 골드 팔 거면 지금 팔아\n나는 저번에 제일 쌀 때 팔아서 아직도 배 아파' : '시세 떨어졌더라. 급한 거 아니면 며칠 기다렸다 팔아\n나는 저번에 제일 쌀 때 팔아서 아직도 배 아파'));
@@ -85,6 +90,10 @@ export function board(w: World, day: number): { title: string; replies: number }
   const { jobDay, seed } = w.life, rng = new Rng(seed * 977 + day), titles = [...(BOARD[day] ?? [])];
   if (w.player.job === '무초검' && day === jobDay) titles.splice(2, 0, TOLD[w.story.told] ?? TOLD.무시);
   if (w.player.job === '무초검' && day === jobDay + 1) titles.splice(3, 0, '훈련장 300번 퀘 했는데 스킬이 없대서 거절함');
+  const { beat, raids } = w.rival;
+  if (beat.kaizer === day) titles.splice(1, 0, '카이제르 결투 진 영상 있음 (47초)');
+  else if (beat.kuro === day) titles.splice(1, 0, '남쪽 사냥터 길드 자리 결투로 풀렸대요');
+  if (raids && day === w.clock.day && !w.player.titles.includes(TITLE_BOAR)) titles.splice(3, 0, raids > 1 ? '카이제르 길드 멧돼지 또 전멸 ㅋㅋㅋ' : '[질문] 멧돼지 길드로 가도 못 잡아요?');
   for (let i = 0; titles.length < 8 && i < 40; i++) { const t = rng.pick(POOL); if (!titles.includes(t)) titles.push(t); }
-  return titles.map((title) => ({ title, replies: Math.floor(rng.range(0, 1) ** 2 * 70) }));
+  return titles.slice(0, 8).map((title) => ({ title, replies: Math.floor(rng.range(0, 1) ** 2 * 70) }));
 }

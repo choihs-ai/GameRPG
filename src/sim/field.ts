@@ -42,7 +42,7 @@ export class Field {
   step(dt: number) {
     const { w, now } = this, p = w.player;
     if (w.story.stage !== 'after' || w.story.busy || w.over) return;
-    if (!now) { if (p.state !== 'dead' && (this.wait -= dt) <= 0) this.start(); return; }
+    if (!now) { if (w.rival.holds) return; if (p.state !== 'dead' && (this.wait -= dt) <= 0) this.start(); return; }
     now.t += dt;
     const live = now.foes.filter((e) => e.alive);
     if (!live.length) { this.finish(now); return; }
@@ -57,6 +57,7 @@ export class Field {
   private start() {
     const { w } = this, p = w.player, town = w.region === '린데';
     this.wait = 6; // 자리를 못 찾으면 조금 뒤에 다시 본다
+    if (!town && w.rival.due) { const at = this.spot([p.x, p.y], [11, 17]); if (at) w.rival.block(at); return; }
     const late = w.clock.phase === '저녁' || w.night;
     if (late && p.level >= 6 && this.kingDay !== w.clock.day && w.clock.t < 1020 && (town || this.done > 1)) { this.kingDay = w.clock.day; this.king(); return; }
     if (!this.deck.length) { this.deck = this.done ? ['horde', 'gold', 'named', 'chased', 'named', 'horde'] : ['chased', 'horde', 'gold', 'named', 'horde']; for (let i = this.done ? this.deck.length - 1 : 0; i > 0; i--) { const j = Math.floor(w.rng.next() * (i + 1)); [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]]; } if (!this.done) this.deck.unshift('named'); }
@@ -66,7 +67,7 @@ export class Field {
     if (what === 'named') this.named(at); else if (what === 'horde') this.horde(at); else if (what === 'gold') this.gold(at); else if (town) this.horde(at); else this.chased(at);
   }
   /** 걸어갈 수 있는 빈 땅 */
-  private spot(from: [number, number], [lo, hi]: [number, number]): [number, number] | undefined {
+  spot(from: [number, number], [lo, hi]: [number, number]): [number, number] | undefined {
     const { w } = this, { map } = w;
     for (let i = 0; i < 40; i++) {
       const a = w.rng.next() * 6.283, d = w.rng.range(lo, hi), x = from[0] + Math.cos(a) * d, y = from[1] + Math.sin(a) * d;

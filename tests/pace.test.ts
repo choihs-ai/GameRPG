@@ -3,24 +3,25 @@ import { GEAR } from '../src/content/gear';
 import { dist } from '../src/core/math';
 import { World } from '../src/sim/world';
 import { regular } from './bot';
-import { DT, tiles } from './helper';
+import { DT, Seat, tiles } from './helper';
 
 /** 심심할 틈이 없는지 재는 검사. PACE=1 로 돌리면 분 단위로 적는다 */
 const LOUD = !!process.env.PACE, SPOTS: [number, number][] = [[21, 52], [44, 51], [40, 67], [19, 73], [20, 86], [46, 82], [52, 82]];
 
 function play(seed: number, from: number, setup: (w: World) => void) {
-  const w = new World(tiles, seed), p = w.player;
+  const w = new World(tiles, seed), p = w.player, seat = new Seat(w);
   w.story.stage = 'after'; p.job = '무초검'; p.points = 0; setup(w); w.clock.t = from; w.heal();
   p.x = p.px = 30.5; p.y = p.py = 47;
-  const bot = regular(w, ['horned_rabbit', 'field_rat', 'stray_dog', 'scarecrow', 'sewer_rat'], SPOTS), t0 = w.clock.t;
+  const bot = regular(w, ['horned_rabbit', 'field_rat', 'stray_dog', 'scarecrow', 'sewer_rat'], SPOTS);
   const good: [number, string][] = [], born = new Map<number, number>(), ttk: number[] = [];
   const n = { fight: 0, walk: 0, idle: 0, hurt: 0, dead: 0, gear: 0, rare: 0, cut: 0, cutKills: 0, parry: 0, done: 0 };
   while (!w.over) {
     const done = w.field.done, on = w.cut.on, kills = p.kills;
-    w.step(DT, bot());
-    const t = w.clock.t - t0;
+    seat.step(bot());
+    // 맞는 순간 멈칫하는 동안에도 사람의 시간은 흐른다
+    const t = n.fight + n.walk + n.idle;
     if (on && !w.cut.on) n.cutKills += p.kills - kills;
-    for (const e of w.events) {
+    for (const e of seat.log) {
       if (e.t === 'levelUp') good.push([t, `레벨 ${p.level}`]);
       else if (e.t === 'gear') { n.gear++; if (GEAR[e.id].grade !== '일반' && GEAR[e.id].grade !== '고급') n.rare++; good.push([t, `${GEAR[e.id].grade} ${e.id}${e.had ? '(또)' : ''}`]); }
       else if (e.t === 'cut' && e.what === 'burst') { n.cut++; good.push([t, '한칼']); }
@@ -31,7 +32,7 @@ function play(seed: number, from: number, setup: (w: World) => void) {
     }
     if (w.field.done > done) { n.done++; good.push([t, '사건 끝']); }
     for (const e of w.enemies) { if (e.hp < e.maxHp && !born.has(e.id)) born.set(e.id, t); if (!e.alive && born.has(e.id) && born.get(e.id)! >= 0) { if (!e.crowned) ttk.push(t - born.get(e.id)!); born.set(e.id, -1); } }
-    w.events = [];
+    seat.log = [];
     if (w.enemies.some((e) => e.angry && dist(e.x, e.y, p.x, p.y) < 5)) n.fight += DT; else if (p.speed > 0.5) n.walk += DT; else n.idle += DT;
   }
   const total = n.fight + n.walk + n.idle, gaps = good.map(([t], i) => t - (i ? good[i - 1][0] : 0)).concat(total - (good[good.length - 1]?.[0] ?? 0)).sort((a, b) => b - a), pct = (k: number) => Math.round((k / total) * 100);

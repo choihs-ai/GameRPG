@@ -11,13 +11,14 @@ import { Enemy, alert, stepEnemy, type Blow, type Shot } from './enemy';
 import type { SimEvent } from './events';
 import type { HoeSpot } from './farm';
 import { Field } from './field';
+import { Rival } from './rival';
 import { Life, type Picks } from './life';
 import { Loot } from './loot';
 import { GameMap, type TileSet } from './map';
 import { Npc } from './npc';
 import { BOAR_DOWN } from '../content/chat';
 import { SIGHTS, type Sight } from '../content/sights';
-import { TITLE_BOAR, TITLE_DUMMY } from '../content/titles';
+import { TITLE_BOAR, TITLE_DUEL, TITLE_DUMMY } from '../content/titles';
 import type { Speech } from './speech';
 import { Story } from './story';
 import { Work } from './work';
@@ -46,6 +47,8 @@ const BAG_LOSS: [number, number] = [0.1, 0.2];
 const RUN = 0.42, RUN_UP = 0.7;
 /** 무릎을 꿇은 놈은 이만큼 더 아프다 */
 const BROKEN = 1.7;
+/** 결투하는 이방인이 칼을 막으면 이만큼만 들어간다 */
+const HELD = 0.3;
 /** 기세가 차는 양. 벨 때(한 번 휘둘러 셋까지), 쓰러뜨릴 때, 튕겨낼 때, 딱 맞춰 피할 때, 무릎 꿇릴 때 */
 const FURY = { hit: 1.3, kill: 4, big: 25, parry: 16, dodge: 12, broken: 20 };
 interface Wound { angle: number; push?: number; heavy?: boolean; crit?: boolean; how?: 'blade' | 'bolt' | 'fire' | 'cut' }
@@ -63,6 +66,7 @@ export class World {
   readonly loot: Loot;
   readonly cut: Cut;
   readonly field: Field;
+  readonly rival: Rival;
   enemies: Enemy[] = [];
   shots: Shot[] = [];
   waves: Wave[] = [];
@@ -92,6 +96,7 @@ export class World {
     this.loot = new Loot(this);
     this.cut = new Cut(this);
     this.field = new Field(this);
+    this.rival = new Rival(this);
     const p = this.player;
     [p.x, p.y] = LINDE_START; p.px = p.x; p.py = p.y;
     this.region = this.map.regionAt(p.x, p.y);
@@ -101,9 +106,10 @@ export class World {
 
   get farm() { return this.work.farm; }
   get night() { return this.clock.phase === '밤'; }
+  get truce() { return this.rival.truce; }
   get maxHp() { return Math.round((maxHp(this.player.stats, this.player.level) + this.loot.hp) * (1 + this.fed('hp'))); }
   /** 칼이 나가는 빠르기 */
-  private get pace() { return attackSpeed(this.player.stats) * (1 + this.loot.perk('haste')); }
+  private get pace() { return attackSpeed(this.player.stats) * (1 + this.loot.perk('haste')) * this.story.haste; }
   get maxMp() { return maxMp(this.player.stats, this.player.level); }
   /** 싸우는 중인지. 달아나기만 하는 놈은 싸움으로 안 친다. 그래야 달려서 쫓는다 */
   get inCombat() { return this.enemies.some((e) => e.angry && !e.kind.runs); }
@@ -148,8 +154,8 @@ export class World {
     if (input.attackHit) this.press();
     if (input.rollHit) p.wantRoll = BUFFER;
     if (input.cutHit) p.wantCut = BUFFER * 1.6;
-    // 튕겨내기를 처음 배울 때는 누를 때까지 세상이 멈춰 기다린다
-    if (this.story.frozen) { if (!input.attackHit) return; this.story.frozen = false; }
+    // 튕겨내기와 한칼을 처음 배울 때는 누를 때까지 세상이 멈춰 기다린다
+    if (this.story.frozen) { if (!(this.story.frozen === 'cut' ? input.cutHit : input.attackHit)) return; this.story.frozen = ''; }
     if (this.over || (this.freeze > 0 && (this.freeze -= dtReal) > 0)) return;
     if (this.cut.step(dtReal)) return;
     if (p.wantCut > 0) { p.wantCut -= dtReal; if (this.cut.start(input)) { p.wantCut = 0; return; } }
@@ -177,7 +183,7 @@ export class World {
     for (const d of this.dummies) d.sinceHit += dt;
     this.stepNpcs(dt);
     this.story.step(dtReal, dt);
-    this.field.step(dt);
+    this.field.step(dt); this.rival.step(dt);
     const region = this.map.regionAt(p.x, p.y);
     if (region && region !== this.region) { this.region = region; this.emit({ t: 'region', name: region }); }
     for (let i = p.fed.length - 1; i >= 0; i--) if ((p.fed[i].left -= dt) <= 0) { this.message(`[「${p.fed[i].name}」의 효과가 끝났습니다.]`); p.fed.splice(i, 1); p.hp = Math.min(p.hp, this.maxHp); }
@@ -277,7 +283,7 @@ export class World {
     for (const d of this.dummies) d.broken = false;
     this.farm.newDay();
     this.populate();
-    this.story.newDay(); this.field.newDay();
+    this.story.newDay(); this.field.newDay(); this.rival.place();
     // 몬스터 한가운데서 눈뜨지 않는다
     this.enemies = this.enemies.filter((e) => e.kind.boss || e.state === 'post' || dist(e.x, e.y, p.x, p.y) > 7);
     this.emit({ t: 'soil' });
@@ -525,7 +531,7 @@ export class World {
   /** 지금 이 놈을 mult 배로 때리면 얼마나 아픈지. 치명타는 따로 친다 */
   might(e: Enemy, mult: number) {
     const p = this.player, { loot } = this, [give] = levelGap(p.level, e.level);
-    const more = (p.titles.includes(TITLE_DUMMY) ? 1.03 : 1) * (e.kind.boss && p.titles.includes(TITLE_BOAR) ? 1.03 : 1) * (1 + this.fed('attack')) * (this.isTilled(p.x, p.y) ? this.work.power[0] : 1) * this.edge;
+    const more = (p.titles.includes(TITLE_DUMMY) ? 1.03 : 1) * (e.kind.boss && p.titles.includes(TITLE_BOAR) ? 1.03 : 1) * (e.crowned && p.titles.includes(TITLE_DUEL) ? 1.03 : 1) * (1 + this.fed('attack')) * (this.isTilled(p.x, p.y) ? this.work.power[0] : 1) * this.edge;
     const perks = (e.hp >= e.maxHp ? 1 + loot.perk('first') : 1) * (e.hp < e.maxHp * 0.35 ? 1 + loot.perk('finish') : 1) * (this.night ? 1 + loot.perk('night') : 1) * (e.broken ? BROKEN : 1);
     return attackPower(p.stats, loot.force) * mult * give * more * perks * this.rng.range(0.94, 1.06);
   }
@@ -565,29 +571,33 @@ export class World {
   /** 피해가 실제로 들어간다. 검, 번개, 불, 한칼이 다 여기를 지난다 */
   wound(e: Enemy, raw: number, o: Wound) {
     if (!e.alive) return;
-    const p = this.player, { loot } = this, how = o.how ?? 'blade', soft = how === 'fire' || how === 'bolt', dmg = Math.max(1, Math.round(raw)), loud = o.heavy || o.crit;
-    e.hp -= dmg;
+    const p = this.player, { loot } = this, how = o.how ?? 'blade', soft = how === 'fire' || how === 'bolt', loud = o.heavy || o.crit;
+    // 결투하는 이방인은 겨누고 있을 때 칼을 막는다. 덤빈 직후와 무너졌을 때, 그리고 한칼은 못 막는다
+    const held = !!e.kind.weapon && how === 'blade' && e.state === 'chase', dmg = Math.max(1, Math.round(raw * (held ? HELD : 1)));
+    if (held) { if (e.sinceHit > 0.5) this.emit({ t: 'word', x: e.x, y: e.y - 1.9, text: '막음', color: '#c9d2dc' }); this.emit({ t: 'spark', x: e.x, y: e.y }); this.sound('hoe_stone', e.x, e.y, 0.8); e.cool = Math.max(0, e.cool - 0.12); }
+    e.hp -= dmg; if (!soft) e.taken++;
     if (how !== 'fire') e.sinceHit = 0;
     if (o.push) { const push = o.push * e.light; e.kx = Math.cos(o.angle) * push; e.ky = Math.sin(o.angle) * push; }
     if (!soft) this.emit({ t: 'hit', x: e.x, y: e.y, angle: o.angle, heavy: !!loud, what: 'flesh' });
     this.emit({ t: 'number', x: e.x, y: e.y, value: dmg, kind: soft || how === 'cut' ? how : o.crit ? 'crit' : 'deal' });
-    if (!soft) this.sound(loud ? 'hit_heavy' : 'hit', e.x, e.y);
+    if (!soft && !held) this.sound(loud ? 'hit_heavy' : 'hit', e.x, e.y);
     if (e.hp <= 0) {
       e.hp = 0; e.to('dead');
       this.sound(e.kind.sound.die, e.x, e.y);
       if (e.nest >= 0) this.respawns.push({ nest: e.nest, left: NESTS[e.nest].back, post: NESTS[e.nest].posts ? [e.homeX, e.homeY] : undefined });
-      p.kills++; this.life.today.kills++;
+      if (!e.kind.weapon) { p.kills++; this.life.today.kills++; }
       if (how !== 'cut') this.cut.gain(e.crowned ? FURY.big : FURY.kill);
       const drain = loot.perk('drain');
       if (drain && p.hp > 0 && p.hp < this.maxHp) p.hp = Math.min(this.maxHp, p.hp + this.maxHp * drain);
       this.gainExp(Math.max(1, Math.round(e.kind.exp * e.level * (e.elite ? ELITE.exp : 1) * expGap(p.level, e.level))));
-      this.gainGold(Math.round(this.rng.range(...e.kind.gold) * (e.elite ? ELITE.gold : 1) * (1 + loot.perk('gold'))), e.x, e.y, e.grand ? 'coins_many' : 'pickup');
+      if (!e.kind.weapon) this.gainGold(Math.round(this.rng.range(...e.kind.gold) * (e.elite ? ELITE.gold : 1) * (1 + loot.perk('gold'))), e.x, e.y, e.grand ? 'coins_many' : 'pickup');
       if (e.kind.loot && this.rng.next() < e.kind.loot[1] * (1 + p.stats.행운 * 0.005)) this.gainItem(e.kind.loot[0], this.rng.next() < loot.perk('haul') ? 2 : 1);
       loot.fall(e);
       if (e.kind.boss) this.felled(e);
       this.story.killed(e); this.field.killed(e);
     } else {
       if (how !== 'fire') this.sound(e.kind.sound.hurt, e.x, e.y, 0.7);
+      if (e.state === 'drink' && !soft) { e.to('flinch', 0.4); this.emit({ t: 'word', x: e.x, y: e.y - 1.9, text: '끊었다', color: '#ffe27a' }); return; }
       if (soft && e.angry) return;
       if (e.light > 0.5 && e.state !== 'strike' && !e.under && !(e.state === 'flinch' && e.until - e.t > 0.4)) e.to('flinch', loud ? 0.42 : 0.28);
       else if (!e.angry && !this.story.leaving(e)) { e.to(e.kind.runs ? 'flee' : 'chase'); e.bored = e.blocked = 0; }
@@ -618,20 +628,20 @@ export class World {
     this.message(`[「${e.kind.name}」를 쓰러뜨렸습니다.]`, 'gain');
     if (p.titles.includes(TITLE_BOAR)) return;
     // 최초 달성 보상 (5-9)
-    this.gainTitle(TITLE_BOAR);
+    this.gainTitle(TITLE_BOAR); this.life.bounty = 'due';
     p.points += 2; this.message('[최초 달성 보상으로 스탯 포인트 2를 받았습니다.]', 'gain');
     this.emit({ t: 'notice', text: `[월드 공지] 누군가 최초로 「${e.kind.name}」를 쓰러뜨렸습니다.`, after: '[드디어.]' });
-    this.story.chat(BOAR_DOWN, 1.8, 4);
+    this.story.chat(BOAR_DOWN, 1.8, 4); this.rival.scooped();
   }
 
   private countDummy(charged: boolean, d: Dummy) {
     const p = this.player;
     if (charged) return; // 기본 공격만 센다 (8-1)
     this.work.repeat('dummy');
-    // 박자에 맞춰 이은 칼은 두 번, 다섯 번 넘게 이어지면 세 번으로 친다
+    // 박자에 맞춰 이은 칼은 두 번, 다섯 번 넘게 이어지면 세 번으로 친다. 크게 내려친 칼은 한 번 더 친다
     p.beats = p.onBeat ? p.beats + 1 : p.auto ? 0 : p.sinceSwing > 0.6 ? 0 : Math.max(0, p.beats - 2);
     const was = p.dummyHits;
-    p.dummyHits += p.onBeat ? (p.beats >= 5 ? 3 : 2) : 1;
+    p.dummyHits += (p.onBeat ? (p.beats >= 5 ? 3 : 2) : 1) + (p.swing.heavy ? 1 : 0);
     if (p.onBeat) this.emit({ t: 'word', x: d.x, y: d.y - 1.5, text: p.beats > 1 ? `정타 ×${p.beats}` : '정타', color: p.beats >= 5 ? '#ffd23f' : '#fff3cf' });
     this.story.hitDummy(was, p.dummyHits, d);
   }
@@ -764,7 +774,7 @@ export class World {
       if (from.fullGuard && --from.guard <= 0) {
         // 버티기가 다 깎였다. 무릎을 꿇은 동안이 때릴 때다
         from.to('stuck', from.kind.boss ? 3.4 : 2.8); from.broken = true;
-        this.emit({ t: 'word', x: from.x, y: from.y - 1.6 - from.radius, text: '무너졌다', color: '#ffd23f', big: true }); this.emit({ t: 'shake', power: 6 }); this.sound('boar_grunt', from.x, from.y, 0.9);
+        this.emit({ t: 'word', x: from.x, y: from.y - 1.6 - from.radius, text: '무너졌다', color: '#ffd23f', big: true }); this.emit({ t: 'shake', power: 6 }); this.sound(from.kind.weapon ? 'hurt' : 'boar_grunt', from.x, from.y, 0.9);
         this.freeze = 0.2; this.cut.gain(FURY.broken);
       } else if (from.kind.boss) from.to('stuck', 1.1); else from.to('flinch', from.fullGuard ? 0.75 : 1);
     }

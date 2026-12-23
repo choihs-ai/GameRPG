@@ -161,6 +161,41 @@
   ]
  },
  {
+  "file": "cape/solid/bg",
+  "notes": "",
+  "authors": [
+   "Nila122",
+   "JaidynReiman"
+  ],
+  "licenses": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more",
+   "https://opengameart.org/content/lpc-roman-armor"
+  ]
+ },
+ {
+  "file": "cape/solid/fg",
+  "notes": "",
+  "authors": [
+   "bluecarrot16",
+   "JaidynReiman"
+  ],
+  "licenses": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more",
+   "https://opengameart.org/content/lpc-roman-armor",
+   "http://opengameart.org/content/lpc-clothing-updates"
+  ]
+ },
+ {
   "file": "eyes/eyebrows/thick",
   "notes": "",
   "authors": [
@@ -467,6 +502,23 @@
   ]
  },
  {
+  "file": "hair/curtains",
+  "notes": "(star)",
+  "authors": [
+   "Mandi Paugh",
+   "bluecarrot16"
+  ],
+  "licenses": [
+   "GPL 2.0",
+   "GPL 3.0",
+   "CC-BY 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/star-overland",
+   "https://opengameart.org/content/lpc-hair"
+  ]
+ },
+ {
   "file": "hair/curtains_long",
   "notes": "(trevor)",
   "authors": [
@@ -512,6 +564,19 @@
   ],
   "urls": [
    "https://opengameart.org/content/lpc-skorpios-scifi-sprite-pack",
+   "https://opengameart.org/content/lpc-hair"
+  ]
+ },
+ {
+  "file": "hair/lob",
+  "notes": "",
+  "authors": [
+   "bluecarrot16"
+  ],
+  "licenses": [
+   "CC0"
+  ],
+  "urls": [
    "https://opengameart.org/content/lpc-hair"
   ]
  },
@@ -747,6 +812,24 @@
   ],
   "urls": [
    "https://opengameart.org/content/lpc-relm-hair-xlong-ponytail",
+   "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
+  ]
+ },
+ {
+  "file": "hat/helmet/barbuta",
+  "notes": "",
+  "authors": [
+   "bluecarrot16"
+  ],
+  "licenses": [
+   "OGA-BY 3.0",
+   "CC-BY 3.0",
+   "CC-BY 4.0",
+   "GPL 2.0",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/lpc-helmets",
    "https://opengameart.org/content/lpc-expanded-hats-facial-helmets"
   ]
  },
@@ -1536,6 +1619,25 @@
   ]
  },
  {
+  "file": "torso/jacket/tabard/female",
+  "notes": "original by wulax, edited to female base by makrohn and JaidynReiman, edited to v3 base by bluecarrot16",
+  "authors": [
+   "JaidynReiman",
+   "Matthew Krohn (makrohn)",
+   "Johannes Sjölund (wulax)"
+  ],
+  "licenses": [
+   "OGA-BY 3.0",
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/lpc-medieval-fantasy-character-sprites",
+   "https://opengameart.org/content/lpc-combat-armor-for-women",
+   "http://opengameart.org/content/lpc-clothing-updates"
+  ]
+ },
+ {
   "file": "torso/waist/belt_leather",
   "notes": "",
   "authors": [
@@ -1565,6 +1667,22 @@
   ],
   "urls": [
    "https://opengameart.org/content/lpc-gentleman"
+  ]
+ },
+ {
+  "file": "weapon/polearm/halberd",
+  "notes": "",
+  "authors": [
+   "Benjamin K. Smith (BenCreating)",
+   "bluecarrot16",
+   "Sander Frenken (castelonia)"
+  ],
+  "licenses": [
+   "CC-BY-SA 3.0",
+   "GPL 3.0"
+  ],
+  "urls": [
+   "https://opengameart.org/content/lpc-medieval-weapons"
   ]
  },
  {

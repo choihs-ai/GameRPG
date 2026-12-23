@@ -42,8 +42,9 @@ ANIMS = {
     "emote": ("emote", 3, 4),
     "hurt": ("hurt", 6, 1),
 }
-# 원본에 프레임 크기 128로 따로 그려진 무기 동작
-BIG = {"slash_128": "slash", "backslash_128": "backslash", "halfslash_128": "halfslash", "tool_hammer": "slash"}
+# 원본에 프레임이 더 크게 따로 그려진 무기 동작
+BIG = {"slash_128": ("slash", 128), "backslash_128": ("backslash", 128), "halfslash_128": ("halfslash", 128), "tool_hammer": ("slash", 128),
+       "walk_128": ("walk", 128), "thrust_oversize": ("thrust", 192), "slash_oversize": ("slash", 192)}
 # 이름 붙인 동작: [원본 동작, 프레임]을 순서대로 튼다. 시간은 전투 수치와 함께 게임 쪽에서 정한다
 SEQUENCES = {
     "attack1": [["slash", i] for i in range(6)],
@@ -337,7 +338,7 @@ def build_character(rec, pal, files):
 
 
 def build_weapon(rec, pal, files):
-    """몸 뒤 시트와 몸 앞 시트. 동작마다 프레임 크기가 64 또는 128이다."""
+    """몸 뒤 시트와 몸 앞 시트. 동작마다 프레임 크기가 64, 128, 192 가운데 하나다."""
     it = Item(rec["item"], rec["color"], rec.get("body", "male"), "light", pal, "")
     if "tint" in rec:  # 쇠로만 그려진 칼을 나무색으로 바꾼다
         m1, c1, m2, c2 = rec["tint"]
@@ -348,26 +349,28 @@ def build_weapon(rec, pal, files):
         if big in BIG:
             p = f"spritesheets/{base.rstrip('/')}" + (f"/{it.variant}.png" if it.variant else ".png")
             if p in files:
-                parts.setdefault((BIG[big], 128), {})[side] = it.load(p)
+                parts.setdefault(BIG[big], {})[side] = it.load(p)
         elif not big:
             for a, (folder, _, _) in ANIMS.items():
                 p = it.path(base, folder)
-                if p in files and (a, 128) not in parts:
+                if p in files:
                     parts.setdefault((a, F), {})[side] = it.load(p)
-    # 같은 동작이 128로도 있으면 128만 쓴다
-    parts = {k: v for k, v in parts.items() if k[1] == 128 or (k[0], 128) not in parts}
+    # 같은 동작이 더 크게도 있으면 큰 것만 쓴다
+    large = {a: max(s for b, s in parts if b == a) for a, _ in parts}
+    parts = {k: v for k, v in parts.items() if k[1] == large[k[0]]}
     for a in rec.get("hold", []):  # 대기 그림이 없는 도구는 걷기 첫 프레임을 든다
-        if (a, F) not in parts and ("walk", F) in parts:
-            parts[(a, F)] = {}
-            for side, img in parts[("walk", F)].items():
-                s = Image.new("RGBA", (ANIMS[a][1] * F, 4 * F))
+        size = large.get("walk")
+        if a not in large and size:
+            parts[(a, size)] = {}
+            for side, img in parts[("walk", size)].items():
+                s = Image.new("RGBA", (ANIMS[a][1] * size, 4 * size))
                 for d in range(4):
                     for i in range(ANIMS[a][1]):
-                        s.paste(frame(img, 0, d), (i * F, d * F))
-                parts[(a, F)][side] = s
+                        s.paste(frame(img, 0, d, size), (i * size, d * size))
+                parts[(a, size)][side] = s
     if "trail" in rec:  # 휘두를 때 남는 궤적이 흙바닥에 묻히지 않게 밝힌다
         for (a, size), sides in parts.items():
-            if size == 128:
+            if size > F:
                 for side, img in sides.items():
                     px = np.array(img)
                     for old, new in rec["trail"]:

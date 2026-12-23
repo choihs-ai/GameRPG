@@ -210,7 +210,7 @@ export class Ui {
     const at = w.story.goal?.at;
     if (at) dot(at[0], at[1], '#ffe27a');
     this.blink = !this.blink;
-    for (const [x, y] of w.field.dots) dot(x, y, this.blink ? '#ffd23f' : '#ff7a3a', 0);
+    for (const [x, y] of [...w.field.dots, ...w.rival.dots]) dot(x, y, this.blink ? '#ffd23f' : '#ff7a3a', 0);
     dot(p.x, p.y, '#ff5a4a');
   }
 
@@ -262,10 +262,11 @@ export class Ui {
     this.set('gold', `${p.gold.toLocaleString()}G`);
     this.set('worth', p.gold ? `팔면 ${w.life.worth(p.gold, w.clock.day).toLocaleString()}원` : '');
     this.goal(toScreen);
-    const now = w.story.now || w.story.frozen;
-    show($('now'), now); $('attack').classList.toggle('now', now);
+    const now = w.story.now || !!w.story.frozen;
+    const slice = w.story.frozen === 'cut';
+    show($('now'), now); $('attack').classList.toggle('now', now && !slice); $('cut').classList.toggle('now', slice);
     if (now) { const [x, y] = toScreen(p.x, p.y - 2.3); $('now').style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`; }
-    this.set('now', w.story.frozen ? '지금 공격' : '지금');
+    this.set('now', slice ? '지금 한칼' : w.story.frozen ? '지금 공격' : '지금');
     this.plot(dt);
 
     const away = (e: { x: number; y: number }) => Math.hypot(e.x - p.x, e.y - p.y), boss = w.enemies.filter((e) => e.crowned && e.alive && e.angry && away(e) < 16).sort((a, b) => away(a) - away(b))[0];
@@ -315,7 +316,7 @@ export class Ui {
     }
 
     // 말풍선은 왼쪽 위 정보, 알림, 다른 말풍선과 겹치지 않게 비켜 선다
-    const taken: { r: Box; up: boolean }[] = [];
+    const taken: { r: Box; up: boolean; id?: string }[] = [];
     if (this.barks.size) {
       for (const id of ['vital', 'side', 'map', 'clock', 'open', ...(boss ? ['boss'] : []), ...(this.lines.length && !carded ? ['log'] : [])]) taken.push({ r: $(id).getBoundingClientRect(), up: false });
       if (now) taken.push({ r: $('now').getBoundingClientRect(), up: true });
@@ -331,9 +332,11 @@ export class Ui {
       for (let i = 0; i < 8; i++) {
         const hit = taken.find(({ r }) => r.width && tx + half > r.left && tx - half < r.right && ty > r.top && ty - high < r.bottom);
         if (!hit) break;
+        // 비켜 설 데가 없으면 먼저 한 말을 치운다
+        if (i === 7) { const old = taken.find((o) => o.id)?.id; if (old) this.barks.get(old)!.left = 0; }
         if (hit.up && !away && hit.r.top - 4 - high > 60) ty = hit.r.top - 4; else ty = hit.r.bottom + 4 + high;
       }
-      taken.push({ r: { left: tx - half, right: tx + half, top: ty - high, bottom: ty, width: half * 2 }, up: true });
+      taken.push({ r: { left: tx - half, right: tx + half, top: ty - high, bottom: ty, width: half * 2 }, up: true, id });
       b.el.style.transform = `translate(${Math.round(tx)}px,${Math.round(ty)}px) translate(-50%,-100%)`;
     }
     for (let i = this.chats.length - 1; i >= 0; i--) {

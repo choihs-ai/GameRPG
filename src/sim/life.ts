@@ -34,6 +34,8 @@ export class Life {
   jobToday = false; jobsDone = 0;
   /** 직업을 얻은 날. 0 이면 아직 */
   jobDay = 0;
+  /** 멧돼지 현상금. due 면 농가 주인에게 가서 받는다 */
+  bounty: '' | 'due' | 'paid' = '';
   paid = 0;
   /** 어젯밤 집주인에게 보낸 돈 */
   lastPay = 0;

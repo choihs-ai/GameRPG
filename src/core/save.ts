@@ -20,8 +20,9 @@ export function pack(w: World) {
       strips: Object.fromEntries(f.strips.flatMap((s, i) => (s.done || s.crop ? [[i, [s.done * s.dir, s.day, s.crop, s.planted] as [number, number, string, number]]] : []))),
     },
     loot: { dry: w.loot.dry, plain: w.loot.plain, glut: { ...w.loot.glut }, heat: { ...w.loot.heat }, cuts: w.cut.used },
+    rival: w.rival.save(),
     story: { stage: w.story.stage, told: w.story.told, sold: w.story.sold, lost: w.story.lost },
-    life: { lore: [...l.lore], seed: l.seed, won: l.won, owed: l.owed, arrived: l.arrived, jobToday: l.jobToday, jobsDone: l.jobsDone, jobDay: l.jobDay, paid: l.paid, lastPay: l.lastPay, today: { ...l.today }, report: l.report && { ...l.report } },
+    life: { lore: [...l.lore], seed: l.seed, won: l.won, owed: l.owed, arrived: l.arrived, jobToday: l.jobToday, jobsDone: l.jobsDone, jobDay: l.jobDay, bounty: l.bounty, paid: l.paid, lastPay: l.lastPay, today: { ...l.today }, report: l.report && { ...l.report } },
   };
 }
 
@@ -52,6 +53,7 @@ export function unpack(w: World, save: Save | Old) {
   }
   if (s.life) Object.assign(l, s.life, { jobDay: s.life.jobDay ?? (s.life as { hiddenDay?: number }).hiddenDay ?? 0, today: { ...s.life.today }, lore: (s.life.lore ?? []).filter((id) => LORE[id]) });
   Object.assign(w.story, s.story);
+  w.rival.load(s.rival);
   if (s.loot) { const { cuts, glut, ...rest } = s.loot; Object.assign(w.loot, rest, { glut: { ...glut } }); w.cut.used = cuts; }
   // 지도가 바뀌어 벽 속이 됐을 수도 있으니 밀어낸 자리에서 시작한다
   [p.x, p.y] = w.map.push(s.x, s.y, 0.3); p.px = p.x; p.py = p.y;

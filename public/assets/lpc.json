@@ -1129,6 +1129,195 @@
     }
    }
   },
+  "kuro": {
+   "name": "쿠로",
+   "set": "swordsman",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "halfslash": {
+     "row": 20,
+     "frames": 6,
+     "dirs": 4
+    },
+    "jump": {
+     "row": 24,
+     "frames": 5,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 28,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 32,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 36,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "guild_a": {
+   "name": "민트초코",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "guild_b": {
+   "name": "돌격대장",
+   "set": "user",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "run": {
+     "row": 8,
+     "frames": 8,
+     "dirs": 4
+    },
+    "combat": {
+     "row": 12,
+     "frames": 2,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 16,
+     "frames": 6,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 24,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 28,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "kaizer": {
+   "name": "카이제르",
+   "set": "lancer",
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "row": 4,
+     "frames": 9,
+     "dirs": 4
+    },
+    "slash": {
+     "row": 8,
+     "frames": 6,
+     "dirs": 4
+    },
+    "thrust": {
+     "row": 12,
+     "frames": 8,
+     "dirs": 4
+    },
+    "sit": {
+     "row": 16,
+     "frames": 3,
+     "dirs": 4
+    },
+    "emote": {
+     "row": 20,
+     "frames": 3,
+     "dirs": 4
+    },
+    "hurt": {
+     "row": 24,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
   "scarecrow": {
    "name": "허수아비 도깨비",
    "set": "caster",
@@ -1418,6 +1607,41 @@
     },
     "hurt": {
      "y": 768,
+     "size": 64,
+     "frames": 6,
+     "dirs": 1
+    }
+   }
+  },
+  "halberd": {
+   "name": "미늘창",
+   "anims": {
+    "idle": {
+     "y": 0,
+     "size": 64,
+     "frames": 2,
+     "dirs": 4
+    },
+    "walk": {
+     "y": 256,
+     "size": 64,
+     "frames": 9,
+     "dirs": 4
+    },
+    "slash": {
+     "y": 512,
+     "size": 192,
+     "frames": 6,
+     "dirs": 4
+    },
+    "thrust": {
+     "y": 1280,
+     "size": 192,
+     "frames": 8,
+     "dirs": 4
+    },
+    "hurt": {
+     "y": 2048,
      "size": 64,
      "frames": 6,
      "dirs": 1

@@ -56,7 +56,7 @@ button{touch-action:none;cursor:pointer}
 #open{position:absolute;right:var(--r);top:var(--t);width:92px;min-height:44px;height:44px;padding:0 0 2px}
 #open.new::after{content:"";position:absolute;right:-2px;top:-2px;width:12px;height:12px;background:var(--red);border:2px solid var(--black)}
 #log{position:absolute;left:50%;top:calc(var(--t) + 56px);transform:translateX(-50%);list-style:none;padding:0;display:grid;gap:4px;justify-items:center;width:min(92vw,620px)}
-#log li{font-size:18px;text-align:center;text-shadow:var(--o18);word-break:keep-all}
+#log li{font-size:18px;text-align:center;text-shadow:var(--o18);word-break:keep-all}#boss:not([hidden])~#log{top:calc(var(--t) + 74px)}
 #log li.gain{color:var(--gold)}#log li.warn{color:#f08a78}#log li.out{opacity:0;transition:opacity .3s}
 .fight #log li{font-size:12px;text-shadow:var(--o12)}
 
@@ -68,7 +68,7 @@ button{touch-action:none;cursor:pointer}
 #pads .icon{grid-area:1/1}#pads .icon{translate:0 -7px}#pads span{grid-area:1/1;align-self:end;margin-bottom:-12px;position:relative}
 #attack{right:var(--r);bottom:var(--b);width:116px;height:116px;background-image:url(frame/ring58.png)!important}#attack.on{background-image:url(frame/ring58on.png)!important}
 #attack .icon{translate:0 -8px}#attack span{font-size:18px;text-shadow:var(--o18);margin-bottom:-14px}
-#attack.now{background-image:url(frame/ring58on.png)!important}
+#attack.now{background-image:url(frame/ring58on.png)!important}#cut.now{background-image:url(frame/ring42on.png)!important}
 #roll,#cut{width:84px;height:84px;background-image:url(frame/ring42.png)!important}:is(#roll,#cut).on{background-image:url(frame/ring42on.png)!important}
 #roll{right:calc(var(--r) + 128px);bottom:var(--b)}#roll.wait .icon,#till.wait .icon{opacity:.35}
 #till{right:calc(var(--r) + 134px);bottom:calc(var(--b) + 96px);width:72px;height:72px;background-image:url(frame/ring36.png)!important}#till.on{background-image:url(frame/ring36on.png)!important}
