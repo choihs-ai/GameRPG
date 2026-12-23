@@ -4,7 +4,7 @@ import type { Enemy } from '../src/sim/enemy';
 import { NO_INPUT, type Input, type World } from '../src/sim/world';
 import { press } from './helper';
 
-/** 어느 정도 할 줄 아는 사람처럼 논다. 튕겨내고, 구르고, 기세가 차면 한 칼을 쓰고, 더 좋은 것이 나오면 갈아 낀다 */
+/** 어느 정도 할 줄 아는 사람처럼 논다. 튕겨내고, 구르고, 기세가 차면 한칼을 쓰고, 더 좋은 것이 나오면 갈아 낀다 */
 export function regular(w: World, kinds: string[], spots: [number, number][], skill = 0.6) {
   const plan = new Map<Enemy, { n: number; at: number; try: boolean }>(), skip = new Map<number, number>();
   let i = 0, lastPress = -99, rolled = -99, spot = 0, trail: [number, number][] = [], stuck = 0, lx = 0, ly = 0, aimed: Enemy | undefined, since = 0, hold = 0;
@@ -63,7 +63,7 @@ export function regular(w: World, kinds: string[], spots: [number, number][], sk
       return d > reach ? go(e.x, e.y, more) : press(more);
     }
     if (goal?.at) return walk(...goal.at);
-    if (dist(p.x, p.y, ...spots[spot]) < 1.2 || !w.map.path(p.x, p.y, ...spots[spot]).length) spot = (spot + 1) % spots.length;
+    if (dist(p.x, p.y, ...spots[spot]) < 1.2 || (!trail.length && !w.map.path(p.x, p.y, ...spots[spot]).length)) spot = (spot + 1) % spots.length;
     return walk(...spots[spot]);
   };
 }

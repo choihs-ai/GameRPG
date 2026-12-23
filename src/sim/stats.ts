@@ -17,4 +17,6 @@ export const rollCooldown = (s: Stats) => 0.7 * (1 - Math.min(0.3, Math.max(0, s
 export const needExp = (lv: number) => Math.round(40 * lv ** 1.8);
 /** 적이 5레벨 이상 높을 때 [주는 피해, 받는 피해] 배율 */
 export const levelGap = (mine: number, enemy: number): [number, number] => (enemy - mine >= 5 ? [0.7, 1.3] : [1, 1]);
+/** 나보다 약한 것에게서 얻는 경험치의 배율. 두 레벨 아래부터 준다 */
+export const expGap = (mine: number, enemy: number) => Math.max(0.2, Math.min(1, 1 - (mine - enemy - 1) * 0.16));
 export const JOBLESS_CAP = 20, LEVEL_CAP = 30;

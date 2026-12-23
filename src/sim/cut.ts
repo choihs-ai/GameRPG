@@ -80,7 +80,7 @@ export class Cut {
   private fell(hit: number, felled: number) {
     const { w } = this, p = w.player;
     w.freeze = Math.max(w.freeze, 0.1); w.slow = Math.max(w.slow, 0.35);
-    w.emit({ t: 'shake', power: 5 + Math.min(4, hit * 0.6) });
+    w.emit({ t: 'shake', power: 4 + Math.min(2, hit * 0.4) });
     w.sound('hit_heavy', p.x, p.y, 1.5); w.sound('hurt', p.x, p.y, 0.7);
     if (felled > 1) w.emit({ t: 'word', x: p.x, y: p.y - 1.9, text: `${felled}마리 처치`, color: '#ffe27a', big: true });
   }

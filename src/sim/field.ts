@@ -20,7 +20,7 @@ interface Affair {
   user?: Npc; lines?: { cries: string[]; thanks: string[] };
 }
 /** 다음 일까지의 틈. 첫날 이야기가 끝나고 처음은 더 빠르다 */
-const GAP: [number, number] = [34, 58], FIRST = 16;
+const GAP: [number, number] = [45, 75], FIRST = 16;
 const GATE: [number, number] = [30.5, 50];
 
 /** 들판의 사건 (11-0). 돌아다니는 동안 심심할 틈이 없게 무언가가 자꾸 벌어진다. 끝에는 늘 전리품이 있다 */
@@ -142,20 +142,20 @@ export class Field {
     if (a.what === 'gold') { a.t = Math.max(a.t, a.limit - 42); return; }
     if (a.what !== 'named' && a.what !== 'king') return;
     w.emit({ t: 'card', small: a.what === 'king' ? `Lv.${e.level} 보스` : `Lv.${e.level} 정예 ${e.kind.name}`, big: e.name, note: a.note });
-    w.sound(e.kind.sound.attack, e.x, e.y, 1.6); w.emit({ t: 'shake', power: 2.5 });
+    w.sound(e.kind.sound.attack, e.x, e.y, 1.6);
   }
   private finish(a: Affair) {
     const { w } = this, p = w.player, [x, y] = a.last;
     this.now = undefined; this.done++; this.wait = w.rng.range(...GAP);
     if (a.what === 'horde') {
-      w.message(`[${a.name}를 모두 처치했습니다.]`, 'gain'); w.emit({ t: 'shake', power: 4 });
-      w.loot.prize(a.foes[0], a.all >= 14 ? 0.5 : 0.35, x, y);
-      w.gainGold(Math.round(a.all * 14 * (1 + p.level * 0.08)), x, y, 'coins_many');
+      w.message(`[${a.name}를 모두 처치했습니다.]`, 'gain');
+      w.loot.prize(a.foes[0], 0.25, x, y);
+      w.gainGold(Math.round(a.all * 10 * (1 + p.level * 0.08)), x, y, 'coins_many');
     } else if (a.what === 'chased' && a.user) {
       const n = a.user, { thanks } = a.lines!, back = () => { w.story.send(n, ...n.def.at, 2.6, () => w.story.release(n)); };
       w.story.send(n, ...w.story.beside(n), 3.6, () => {
         w.emit({ t: 'bark', npc: n.def.id, text: thanks[0] });
-        w.story.soon(2.2, () => { w.emit({ t: 'bark', npc: n.def.id, text: thanks[1] }); w.loot.prize(a.foes[0], 0.35, n.x, n.y); });
+        w.story.soon(2.2, () => { w.emit({ t: 'bark', npc: n.def.id, text: thanks[1] }); w.loot.prize(a.foes[0], 0.25, n.x, n.y); });
         w.story.soon(6, back);
       });
     } else if (a.what === 'king') { w.emit({ t: 'sting', id: 'victory' }); w.message('[「살찐 쥐왕」을 쓰러뜨렸습니다.]', 'gain'); }

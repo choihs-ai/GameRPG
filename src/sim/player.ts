@@ -11,19 +11,19 @@ export interface Swing {
 }
 const deg = Math.PI / 180;
 export const COMBO: Swing[] = [
-  { time: 0.28, hitAt: 0.1, mult: 1, reach: 1.45, arc: 130 * deg, push: 0.22, stop: 0.05, knock: 0.45, shake: 1.2, look: 'attack1' },
-  { time: 0.28, hitAt: 0.1, mult: 1, reach: 1.45, arc: 130 * deg, push: 0.22, stop: 0.05, knock: 0.45, shake: 1.2, look: 'attack2' },
-  { time: 0.42, hitAt: 0.17, mult: 1.6, reach: 1.7, arc: 150 * deg, push: 0.45, stop: 0.1, knock: 1.2, shake: 3, look: 'attack3', heavy: true },
+  { time: 0.28, hitAt: 0.1, mult: 1, reach: 1.45, arc: 130 * deg, push: 0.22, stop: 0.05, knock: 0.45, shake: 0, look: 'attack1' },
+  { time: 0.28, hitAt: 0.1, mult: 1, reach: 1.45, arc: 130 * deg, push: 0.22, stop: 0.05, knock: 0.45, shake: 0, look: 'attack2' },
+  { time: 0.42, hitAt: 0.17, mult: 1.6, reach: 1.7, arc: 150 * deg, push: 0.45, stop: 0.1, knock: 1.2, shake: 2, look: 'attack3', heavy: true },
 ];
-export const CHARGED: Swing = { time: 0.46, hitAt: 0.13, mult: 2.6, reach: 1.95, arc: 200 * deg, push: 0.6, stop: 0.14, knock: 1.7, shake: 4, look: 'release', heavy: true };
+export const CHARGED: Swing = { time: 0.46, hitAt: 0.13, mult: 2.6, reach: 1.95, arc: 200 * deg, push: 0.6, stop: 0.14, knock: 1.7, shake: 3, look: 'release', heavy: true };
 export const CHARGE_TIME = 0.6;
 
 // ---- 무초검 (8-1) ----
 
 const [ONE, TWO, THREE] = COMBO;
-/** 튕겨낸 자리에서 저절로 나가는 한 칼 */
+/** 튕겨낸 자리에서 저절로 나가는 한칼 */
 export const COUNTER: Swing = { ...CHARGED, time: 0.36, hitAt: 0.07, mult: 3.4, reach: 2.15, arc: 240 * deg, push: 0.5, stop: 0.12, knock: 1.5, shake: 5 };
-const SPIN: Swing = { ...THREE, time: 0.46, hitAt: 0.16, mult: 2.4, reach: 2.05, arc: 360 * deg, push: 0.2, shake: 4, look: 'spin' };
+const SPIN: Swing = { ...THREE, time: 0.46, hitAt: 0.16, mult: 2.4, reach: 2.05, arc: 360 * deg, push: 0.2, shake: 2.5, look: 'spin' };
 const CHAIN4: Swing[] = [ONE, TWO, { ...ONE, mult: 1.2 }, { ...THREE, mult: 1.9 }];
 const CHAIN5: Swing[] = [ONE, TWO, { ...ONE, mult: 1.2 }, { ...TWO, mult: 1.3 }, SPIN];
 
@@ -101,7 +101,7 @@ export class Player {
   spare: Record<string, number> = {};
   seen: string[] = [];
   scrap = 0;
-  /** 기세 0~100. 다 차면 한 칼을 쓴다 */
+  /** 기세 0~100. 다 차면 한칼을 쓴다 */
   fury = 0;
   /** 싸움이 없을 때 이어서 달린 정도 0~1 */
   run = 0;

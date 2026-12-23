@@ -10,6 +10,7 @@ export const SCRAP = '쇳조각';
 /** 튀어 오르는 시간, 그 뒤 가만히 있는 시간, 딸려 오기 시작하는 거리 */
 export const HOP = 0.45;
 const LIE = 0.75, PULL = 3.4;
+const FALLS: Record<Slot, string> = { 무기: 'draw', 옷: 'roll', 장신구: 'coins' };
 
 /** 전리품과 장비 (14장). 무엇이 떨어지고, 무엇을 끼고, 어떻게 세지는지 */
 export class Loot {
@@ -52,7 +53,7 @@ export class Loot {
     if (!e.pays) return;
     if (e.grand) { this.drop(this.choose(e, this.rank(e)), 1, e.x, e.y); this.drop(SCRAP, 2 + Math.floor(w.rng.next() * 4) + (e.kind.boss ? 8 : 0), e.x, e.y); return; }
     this.dry++;
-    if (w.rng.next() < (0.014 + this.dry * 0.0024) * luck) this.drop(this.choose(e, w.rng.next() < 0.1 + this.plain * 0.08 ? '희귀' : '고급'), 1, e.x, e.y);
+    if (w.rng.next() < (0.006 + this.dry * 0.0011) * luck) this.drop(this.choose(e, w.rng.next() < 0.1 + this.plain * 0.06 ? '희귀' : '고급'), 1, e.x, e.y);
     else if (w.rng.next() < 0.07 * luck) this.drop(SCRAP, 1, e.x, e.y);
   }
   /** 무리를 다 잡거나 사람을 구한 값. rare 는 희귀한 것이 나올 확률 */
@@ -61,13 +62,13 @@ export class Loot {
     this.drop(this.choose(e, w.rng.next() < rare * (1 + this.perk('luck') * 0.5) ? '희귀' : '고급'), 1, x, y);
     this.drop(SCRAP, 2 + Math.floor(w.rng.next() * 3), x, y);
   }
-  /** 이름난 놈과 우두머리가 떨어뜨리는 등급 */
+  /** 정예와 우두머리가 떨어뜨리는 등급 */
   private rank(e: Enemy): Grade {
     if (this.oath) { const g = this.oath; this.oath = undefined; return g; }
     const r = this.w.rng.next() / (1 + this.perk('luck') * 0.5), best = e.kind.boss || e.type === 'rat_king';
     if (r < (best ? 0.02 : 0.006)) return '전설';
     if (r < (best ? 0.75 : e.type === 'gold_rabbit' ? 0.22 : 0.09)) return '영웅';
-    return r < 0.58 + this.plain * 0.1 ? '희귀' : '고급';
+    return r < 0.52 + this.plain * 0.08 ? '희귀' : '고급';
   }
   /** 그 놈이 떨어뜨릴 수 있는 것 가운데 하나. 아직 없는 것이 세 배로 잘 나온다. 그 등급이 없으면 가까운 등급에서 고른다 */
   private choose(e: Enemy, grade: Grade) {
@@ -93,7 +94,11 @@ export class Loot {
       const d = this.drops[i], was = d.t;
       d.px = d.x; d.py = d.y; d.t += dt;
       if (d.t < HOP) { const k = d.t / HOP; d.x = lerp(d.from[0], d.to[0], k); d.y = lerp(d.from[1], d.to[1], k); continue; }
-      if (was < HOP) { [d.x, d.y] = d.to; w.emit({ t: 'land', id: d.id, x: d.x, y: d.y }); }
+      if (was < HOP) {
+        [d.x, d.y] = d.to; w.emit({ t: 'land', id: d.id, x: d.x, y: d.y });
+        // 무엇이 떨어졌는지 소리로도 안다. 희귀부터는 낮은 울림이 하나 더 깔린다
+        if (d.id !== SCRAP) { const { slot } = GEAR[d.id], fine = gradeOf(d.id) >= 2; w.sound(FALLS[slot], d.x, d.y, fine ? 1.1 : 0.6); if (fine) w.sound('level_up', d.x, d.y, gradeOf(d.id) > 2 ? 0.9 : 0.5); }
+      }
       const far = dist(d.x, d.y, p.x, p.y);
       if (up && d.t > LIE && (d.pulled || far < PULL)) {
         d.pulled = true;

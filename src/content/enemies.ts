@@ -47,22 +47,22 @@ export const ENEMIES: Record<string, EnemyKind> = {
     sound: { attack: 'rat_attack', hurt: 'rat_hurt', die: 'rat_die' },
   },
   horned_rabbit: {
-    name: '뿔토끼', sheet: 'horned_rabbit', level: [3, 5], hp: 60, damage: 15, exp: 6, gold: [40, 64], loot: ['토끼 뿔', 0.5],
+    name: '뿔토끼', sheet: 'horned_rabbit', level: [3, 5], hp: 74, damage: 15, exp: 5, gold: [24, 38], loot: ['토끼 뿔', 0.3],
     speed: 3.6, walk: 1.3, radius: 0.36, sight: 4.6, leash: 12, act: bite(0.5, 3.6, 0.55, 0.36), rest: [1, 1.9], light: 1, hops: 0.4,
     sound: { attack: 'rabbit_hurt', hurt: 'rabbit_hurt', die: 'rabbit_die' },
   },
   gold_rabbit: {
-    name: '금뿔토끼', sheet: 'horned_rabbit', level: [5, 9], hp: 330, damage: 0, exp: 30, gold: [650, 900], loot: ['토끼 뿔', 1],
+    name: '금뿔토끼', sheet: 'horned_rabbit', level: [5, 9], hp: 330, damage: 0, exp: 30, gold: [550, 750], loot: ['토끼 뿔', 1],
     speed: 5.3, walk: 1.6, radius: 0.36, sight: 7, leash: 99, act: bite(9, 0, 0), rest: [1, 1], light: 0.5, runs: true, tint: 0xffd24a, kin: 'horned_rabbit',
     sound: { attack: 'rabbit_hurt', hurt: 'rabbit_hurt', die: 'rabbit_die' },
   },
   field_rat: {
-    name: '밭쥐', sheet: 'field_rat', level: [3, 6], hp: 45, damage: 12, exp: 5, gold: [34, 54], loot: ['밭쥐 꼬리', 0.6],
+    name: '밭쥐', sheet: 'field_rat', level: [3, 6], hp: 56, damage: 12, exp: 4, gold: [18, 30], loot: ['밭쥐 꼬리', 0.35],
     speed: 3.7, walk: 1.2, radius: 0.42, sight: 2.6, leash: 9, act: bite(0.45, 1.9, 0.62), rest: [0.6, 1.2], light: 1, hides: true, burrow: 0.4,
     sound: { attack: 'rat_attack', hurt: 'rat_hurt', die: 'rat_die' },
   },
   stray_dog: {
-    name: '들개', sheet: 'stray_dog', level: [5, 8], hp: 90, damage: 15, exp: 6, gold: [70, 110], loot: ['들개 가죽', 0.45],
+    name: '들개', sheet: 'stray_dog', level: [5, 8], hp: 118, damage: 15, exp: 5, gold: [40, 62], loot: ['들개 가죽', 0.3],
     speed: 4.1, walk: 1.4, radius: 0.46, sight: 6.2, leash: 14, act: bite(0.45, 2.2, 0.66), rest: [0.8, 1.6], light: 0.4, pack: true, feint: 0.3,
     sound: { attack: 'dog_bark', hurt: 'dog_hurt', die: 'dog_hurt' },
   },
@@ -72,7 +72,7 @@ export const ENEMIES: Record<string, EnemyKind> = {
     sound: { attack: 'dog_bark', hurt: 'dog_hurt', die: 'dog_hurt' },
   },
   scarecrow: {
-    name: '허수아비 도깨비', sheet: 'scarecrow', lpc: true, level: [7, 10], hp: 160, damage: 22, exp: 9, gold: [130, 190], loot: ['타다 만 짚', 0.5],
+    name: '허수아비 도깨비', sheet: 'scarecrow', lpc: true, level: [7, 10], hp: 200, damage: 22, exp: 8, gold: [75, 110], loot: ['타다 만 짚', 0.35],
     speed: 2.6, walk: 1.1, radius: 0.36, sight: 7.5, leash: 12, act: { windup: 0.6, strike: 0.25, lunge: 0, reach: 6.5, shape: 'shot', mult: 1 }, rest: [1.3, 2.2], light: 0.4,
     sound: { attack: 'scarecrow_laugh', hurt: 'hit_dummy', die: 'scarecrow_die' },
   },
@@ -82,15 +82,15 @@ export const ENEMIES: Record<string, EnemyKind> = {
     sound: { attack: 'boar_grunt', hurt: 'boar_grunt', die: 'boar_die' },
   },
   rat_king: {
-    name: '살찐 쥐왕', sheet: 'rat_king', level: [5, 12], hp: 1500, damage: 19, exp: 60, gold: [1100, 1500], loot: ['쥐 꼬리', 1],
+    name: '살찐 쥐왕', sheet: 'rat_king', level: [5, 12], hp: 1500, damage: 19, exp: 40, gold: [900, 1200], loot: ['쥐 꼬리', 1],
     speed: 2.5, walk: 1, radius: 0.95, sight: 14, leash: 26, act: { windup: 0.7, strike: 0.24, lunge: 1.8, reach: 1.35, shape: 'lane', mult: 1 }, rest: [0.8, 1.4], light: 0, chief: true, guard: 3, kin: 'sewer_rat',
     sound: { attack: 'rat_king_roar', hurt: 'rat_hurt', die: 'rat_king_roar' },
   },
 };
 
-/** 이름난 놈은 같은 몬스터를 키우고 물들인 것이다. 세 번에 한 번은 땅을 구르고, 물 때는 이어서 문다 */
+/** 정예는 같은 몬스터를 키우고 물들인 것이다. 세 번에 한 번은 땅을 구르고, 물 때는 이어서 문다 */
 export const ELITE = {
-  hp: 8.5, damage: 1.25, exp: 14, gold: 9, size: 1.5, radius: 1.35, guard: 3,
+  hp: 8.5, damage: 1.25, exp: 7, gold: 9, size: 1.5, radius: 1.35, guard: 3,
   slam: { windup: 0.85, strike: 0.2, lunge: 0, reach: 2.3, shape: 'ring', mult: 1.25 } as Act,
   /** 이어서 물 때의 예고. 뒤로 갈수록 빠르다 */
   again: [0.4, 0.34],

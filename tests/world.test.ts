@@ -6,7 +6,7 @@ import { World } from '../src/sim/world';
 import { DT, press, put, quiet, run, tiles } from './helper';
 
 describe('무초검 (8-1)', () => {
-  it('허수아비 앞에서 누르고만 있어도 삼백 번이 2분 안에 차고 쪼개진다. 박자를 맞추면 더 빠르다', () => {
+  it('허수아비 앞에서 누르고만 있어도 300번이 2분 안에 차고 쪼개진다. 박자를 맞추면 더 빠르다', () => {
     const go = (rhythm: boolean) => {
       const w = quiet(), p = w.player; put(w, DUMMIES[1][0] - 1.1, DUMMIES[1][1]); p.face = 3;
       let t = 0, fresh = 0;
@@ -21,7 +21,7 @@ describe('무초검 (8-1)', () => {
       return t;
     };
     const hold = go(false), beat = go(true);
-    console.log(`허수아비 삼백 번: 누르고 있으면 ${hold.toFixed(0)}초, 박자를 맞추면 ${beat.toFixed(0)}초`);
+    console.log(`허수아비 300번: 누르고 있으면 ${hold.toFixed(0)}초, 박자를 맞추면 ${beat.toFixed(0)}초`);
     expect(hold).toBeLessThan(120); expect(beat).toBeLessThan(hold * 0.6);
   });
   it('차지 공격은 세지 않는다', () => {

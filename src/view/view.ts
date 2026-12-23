@@ -50,8 +50,8 @@ function tuft(sheet: CanvasImageSource, gx: number, gy: number) {
 }
 
 const hue = (id: string) => (id === SCRAP ? 0xc9d2dc : parseInt(TINT[GEAR[id].grade].slice(1), 16));
-/** 등급마다 빛기둥의 높이, 너비, 진하기 */
-const BEAM: [number, number, number][] = [[0, 0, 0], [0.8, 0.8, 0.6], [1.5, 1, 0.85], [2.6, 1.4, 1], [4, 1.9, 1]];
+/** 등급마다 빛기둥의 높이, 너비, 진하기. 희귀부터 선다. 흔한 것까지 빛나면 귀한 것이 안 보인다 */
+const BEAM: [number, number, number][] = [[0, 0, 0], [0, 0, 0], [0.9, 0.8, 0.6], [1.8, 1.1, 0.8], [3.2, 1.5, 0.9]];
 /** 두 색을 곱한다 */
 const times = (a: number, b: number) => (Math.round((((a >> 16) & 255) * ((b >> 16) & 255)) / 255) << 16) | (Math.round((((a >> 8) & 255) * ((b >> 8) & 255)) / 255) << 8) | Math.round(((a & 255) * (b & 255)) / 255);
 
@@ -86,7 +86,7 @@ export class View {
   private smithy = new Smithy();
   /** 주인공이 지금 든 칼의 그림. 칼마다 쇠 색이 다르다 */
   private steel!: WeaponSheets;
-  /** 한 칼을 쓰는 동안 세상이 어두워진 정도, 터지는 순간의 빛 */
+  /** 한칼을 쓰는 동안 세상이 어두워진 정도, 터지는 순간의 빛 */
   private hush = 0; private blaze = 0;
   private flash = new Sprite(Texture.WHITE);
   /** 소개하는 동안 카메라가 가는 길. 0~1 로 나아간다 */
@@ -245,8 +245,8 @@ export class View {
       case 'dress': void this.dress(); break;
       case 'shake': this.shake = Math.max(this.shake, e.power); this.shakeT = 0; break;
       case 'dust': fx.dust(e.x * T, e.y * T, e.angle, e.count, this.sim.map.isStone(e.x, e.y) ? 0xb9b3ab : 0xcdb58a); break;
-      case 'justDodge': fx.ring(e.x * T, e.y * T - 20, 0x9fe3ff, 18, 130); break;
-      case 'charged': fx.ring(e.x * T, e.y * T - 24, 0xfff0b8, 12, 80); break;
+      case 'justDodge': fx.ring(e.x * T, e.y * T - 20, 0x9fe3ff, 10, 120); break;
+      case 'charged': fx.ring(e.x * T, e.y * T - 24, 0xfff0b8, 8, 70); break;
       case 'parry': fx.parry(e.x * T, e.y * T - 22, e.angle); break;
       case 'sweep': if (e.round) fx.round(e.x * T, e.y * T - 22); else fx.sweep(e.x * T, e.y * T - 24, e.angle, 1.15); break;
       case 'word': fx.word(e.x * T, e.y * T - 18, e.text, e.color, e.big); break;
@@ -295,11 +295,11 @@ export class View {
       if ((g.t += dt) > 0.3) { g.c.destroy({ children: true }); this.ghosts.splice(i, 1); } else g.c.alpha = 0.55 * (1 - g.t / 0.3);
     }
     this.fx.step(dt * (still || (sim.slow > 0 && !sim.cut.on) ? 0.4 : 1));
-    // 한 칼을 뽑으면 세상이 어두워지고 주인공만 남는다. 터질 때 한 번 번쩍인다
+    // 한칼을 뽑으면 세상이 어두워지고 주인공만 남는다. 터질 때 한 번 번쩍인다
     const { on } = sim.cut;
     this.hush = on && on.next === undefined ? Math.min(1, this.hush + dt * 9) : Math.max(0, this.hush - dt * 8);
     this.blaze = Math.max(0, this.blaze - dt * 6);
-    this.flash.visible = this.blaze > 0; this.flash.alpha = this.blaze * 0.4;
+    this.flash.visible = this.blaze > 0; this.flash.alpha = this.blaze * 0.22;
     this.moveCamera(ix, iy, dt);
     this.app.render();
   }
@@ -353,11 +353,11 @@ export class View {
     // 어두워진 세상 위에 주인공만 밝게 남긴다
     const { cut, loot } = this.sim, home = cut.on ? this.above : this.actors;
     if (a.view.parent !== home) { if (cut.on) this.above.addChildAt(a.view, 0); else this.actors.addChild(a.view); }
-    const plus = loot.plus(p.weapon.name), beat = 0.5 + Math.sin(this.time * 7) * 0.5;
-    if (cut.ready || cut.on) a.shine(0xffd25a, 0.35 + beat * 0.45);
-    else if (plus >= 5) a.shine(plus >= 10 ? 0xff9a2a : plus >= 7 ? 0xb08aff : 0x6fbcff, (plus >= 10 ? 0.55 : plus >= 7 ? 0.4 : 0.25) + beat * 0.25);
+    const plus = loot.plus(p.weapon.name);
+    if (cut.ready || cut.on) a.shine(0xffd25a, cut.on ? 0.6 : 0.3);
+    else if (plus >= 5) a.shine(plus >= 10 ? 0xff9a2a : plus >= 7 ? 0xb08aff : 0x6fbcff, plus >= 10 ? 0.5 : plus >= 7 ? 0.35 : 0.2);
     else a.shine(0, 0);
-    if ((plus >= 7 || cut.ready) && armed && Math.random() < (plus >= 10 ? 0.5 : 0.2)) this.fx.mote(x * T + (Math.random() - 0.5) * 40, y * T - 8 - Math.random() * 34, cut.ready ? 0xffe27a : plus >= 10 ? 0xffb03a : 0xc9b0ff);
+    if (plus >= 10 && armed && Math.random() < 0.12) this.fx.mote(x * T + (Math.random() - 0.5) * 40, y * T - 8 - Math.random() * 34, 0xffb03a);
     if (p.safe > 0 && p.state !== 'dead' && p.state !== 'down' && !p.counter) { white = white || this.sim.sinceHurt < 0.08; if (Math.floor(this.time * 18) % 2) alpha = 0.55; }
     a.pose(anim, frame, p.state === 'dead' || p.state === 'down' ? DOWN : face, Math.round(x * T * this.scale) / this.scale, Math.round(y * T * this.scale) / this.scale, { white, alpha, armed });
     this.heroShadow.position.set(x * T, y * T - 2);
@@ -457,7 +457,7 @@ export class View {
       const x = lerp(d.px, d.x, alpha) * T, y = lerp(d.py, d.y, alpha) * T, hop = d.t < HOP ? Math.sin((d.t / HOP) * Math.PI) * 30 : d.pulled ? 10 : 3 + Math.sin(this.time * 4 + d.to[0]) * 2;
       v.c.position.set(Math.round(x), Math.round(y)); v.art.y = Math.round(3 - hop); v.art.rotation = d.t < HOP ? (1 - d.t / HOP) * 5 : 0;
       v.shade.position.set(x, y);
-      if (v.beam) { v.beam.visible = d.t > HOP * 0.8; v.beam.position.set(Math.round(x), Math.round(y) + 2); v.beam.alpha = BEAM[gradeOf(d.id)][2] * (0.75 + Math.sin(this.time * 5) * 0.2) * clamp((d.t - HOP * 0.8) * 5, 0, 1); }
+      if (v.beam) { v.beam.visible = d.t > HOP * 0.8; v.beam.position.set(Math.round(x), Math.round(y) + 2); v.beam.alpha = BEAM[gradeOf(d.id)][2] * clamp((d.t - HOP * 0.8) * 5, 0, 1); }
     }
   }
 
@@ -533,7 +533,7 @@ export class View {
       else if (e.state === 'chase' || e.state === 'wander' || e.state === 'return' || (e.state === 'flee' && e.until > 1)) { anim = (e.state === 'chase' || e.state === 'flee') && 'run' in m.anims && Math.hypot(e.x - e.px, e.y - e.py) > 0.045 ? 'run' : 'walk'; f = Math.floor(e.walked * (anim === 'run' ? 2.2 : 3.2)) % m.anims[anim].frames; }
       else if (e.state === 'idle' && 'eat' in m.anims && e.id % 3) { anim = 'eat'; f = Math.floor(this.time * 3 + e.id) % m.anims.eat.frames; }
       if (still && e.sinceHit < 0.02) x += (Math.floor(this.time * 60) % 2) * 2 - 1;
-      // 한 칼에 베인 놈은 다 터질 때까지 하얗게 굳어 있다
+      // 한칼에 베인 놈은 다 터질 때까지 하얗게 굳어 있다
       const cut = this.sim.cut.on, sliced = cut?.next !== undefined && cut.marks.indexOf(e) >= 0 && cut.marks.indexOf(e) < cut.next;
       const white = sliced || (e.sinceHit < 0.07 && e.state !== 'dead') || (e.state === 'windup' && e.t < 0.08);
       if (art.doll) {
@@ -542,7 +542,7 @@ export class View {
         if (asleep) { art.body.texture = this.post; art.body.position.set(-16, -62); }
         else art.doll.pose({ die: 'hurt', attack: 'spellcast' }[anim] ?? anim, anim === 'walk' ? 1 + (Math.floor(e.walked * 4.5) % 8) : anim === 'attack' ? (e.state === 'windup' ? Math.min(4, Math.floor((e.t / e.act.windup) * 5)) : 5) : f, e.face, 0, 0, { white });
       } else art.body.texture = sheet.get(f * m.w, (m.anims[anim].row + e.face) * m.h, m.w, m.h, white);
-      // 이름난 놈의 색, 얼어붙은 색
+      // 정예의 색, 얼어붙은 색
       const tint = white ? 0xffffff : times(e.tint ?? 0xffffff, e.chill > 0 ? 0x86c4ff : e.burn ? 0xffb08a : 0xffffff);
       art.body.tint = tint; if (art.doll) art.doll.view.tint = tint;
       art.view.position.set(Math.round(x * this.scale) / this.scale, Math.round(y * this.scale) / this.scale);

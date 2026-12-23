@@ -24,7 +24,7 @@ export type SimEvent =
   | { t: 'bolt'; from: [number, number]; to: [number, number] }
   | { t: 'flame'; x: number; y: number }
   | { t: 'quake'; x: number; y: number; r: number }
-  /** 기세가 다 찼다. 한 칼을 뽑고, 지나가고, 한꺼번에 베인다 */
+  /** 기세가 다 찼다. 한칼을 뽑고, 지나가고, 한꺼번에 베인다 */
   | { t: 'ready'; x: number; y: number }
   | { t: 'cut'; what: 'draw' | 'line' | 'burst'; from: [number, number]; to: [number, number]; angle: number }
   /** 전리품이 튀어나왔다, 바닥에 내려앉았다, 장비를 손에 넣었다 */

@@ -24,7 +24,7 @@ import { Work } from './work';
 import {
   BUFFER, CHAIN_FROM, CHARGE_TIME, COMBO_KEEP, HURT_SAFE, MASTERY, PARRY, PARRY_GAP, PLAYER_R, Player, ROLL, type Swing,
 } from './player';
-import {
+import { expGap,
   JOBLESS_CAP, LEVEL_CAP, attackPower, attackSpeed, critRate, defense, levelGap, maxHp, maxMp, moveSpeed, needExp, rollCooldown, taken, type Stat,
 } from './stats';
 
@@ -130,7 +130,7 @@ export class World {
   add(type: string, level: number, x: number, y: number, title = '') { const e = new Enemy(this.nextId++, type, level, x, y, -1, title); this.enemies.push(e); return e; }
   /** 죽은 놈의 빈자리는 구멍에서 기어 나오거나 근처에서 새로 나온 놈이 채운다 */
   spawn(nest: number, back = false, post?: [number, number]) {
-    const n = NESTS[nest], kind = ENEMIES[n.kind], [lo, hi] = kind.level, level = lo + Math.floor(this.rng.next() * (hi - lo + 1));
+    const n = NESTS[nest], kind = ENEMIES[n.kind], [lo, hi] = kind.level, level = Math.max(lo + Math.floor(this.rng.next() * (hi - lo + 1)), Math.min(hi, this.player.level - 2));
     for (let i = 0; i < 30; i++) {
       const x = post ? post[0] : n.area.x + this.rng.next() * n.area.w, y = post ? post[1] : n.area.y + this.rng.next() * n.area.h;
       if (!post && (this.map.blocked(x, y, kind.radius) || (kind.hides && !this.map.isTall(x, y)))) continue;
@@ -504,7 +504,7 @@ export class World {
     }
     // 길게 눌러 되풀이할 때는 멈춤을 줄여 오래 쳐도 지치지 않게 한다
     this.freeze = Math.max(this.freeze, dummy && p.auto ? 0.02 : s.stop + (crit ? 0.03 : 0));
-    this.emit({ t: 'shake', power: dummy && p.auto ? s.shake * 0.35 : s.shake });
+    if (s.shake) this.emit({ t: 'shake', power: dummy && p.auto ? s.shake * 0.35 : s.shake });
   }
   /** 한 번 더 지나가는 칼 */
   private again() { const p = this.player; if (p.state === 'dead' || p.state === 'down') return; this.sound('swing', p.x, p.y, 0.9); this.swingHits({ ...p.chain[0], mult: 0.9, reach: 1.75, stop: 0.03 }, true, true); }
@@ -561,7 +561,7 @@ export class World {
     if (b.left <= 0) e.burn = undefined;
   }
 
-  /** 피해가 실제로 들어간다. 검, 번개, 불, 한 칼이 다 여기를 지난다 */
+  /** 피해가 실제로 들어간다. 검, 번개, 불, 한칼이 다 여기를 지난다 */
   wound(e: Enemy, raw: number, o: Wound) {
     if (!e.alive) return;
     const p = this.player, { loot } = this, how = o.how ?? 'blade', soft = how === 'fire' || how === 'bolt', dmg = Math.max(1, Math.round(raw)), loud = o.heavy || o.crit;
@@ -579,7 +579,7 @@ export class World {
       if (how !== 'cut') this.cut.gain(e.crowned ? FURY.big : FURY.kill);
       const drain = loot.perk('drain');
       if (drain && p.hp > 0 && p.hp < this.maxHp) p.hp = Math.min(this.maxHp, p.hp + this.maxHp * drain);
-      this.gainExp(e.kind.exp * e.level * (e.elite ? ELITE.exp : 1));
+      this.gainExp(Math.max(1, Math.round(e.kind.exp * e.level * (e.elite ? ELITE.exp : 1) * expGap(p.level, e.level))));
       this.gainGold(Math.round(this.rng.range(...e.kind.gold) * (e.elite ? ELITE.gold : 1) * (1 + loot.perk('gold'))), e.x, e.y, e.grand ? 'coins_many' : 'pickup');
       if (e.kind.loot && this.rng.next() < e.kind.loot[1] * (1 + p.stats.행운 * 0.005)) this.gainItem(e.kind.loot[0], this.rng.next() < loot.perk('haul') ? 2 : 1);
       loot.fall(e);

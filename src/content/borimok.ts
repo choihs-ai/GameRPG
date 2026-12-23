@@ -61,17 +61,17 @@ export interface Nest {
   posts?: [number, number][];
 }
 export const NESTS: Nest[] = [
-  { kind: 'horned_rabbit', area: { x: 15, y: 48, w: 12, h: 9 }, count: 5, back: 22 },
-  { kind: 'horned_rabbit', area: { x: 37, y: 47, w: 16, h: 7 }, count: 5, back: 22 },
-  { kind: 'horned_rabbit', area: { x: 48, y: 78, w: 10, h: 10 }, count: 3, back: 26 },
-  { kind: 'field_rat', area: { x: 37, y: 64, w: 7, h: 7 }, count: 3, back: 24 },
-  { kind: 'field_rat', area: { x: 14, y: 71, w: 12, h: 5 }, count: 4, back: 24 },
-  { kind: 'field_rat', area: { x: 14, y: 82, w: 14, h: 8 }, count: 4, back: 24 },
-  { kind: 'field_rat', area: { x: 41, y: 79, w: 11, h: 8 }, count: 4, back: 24 },
-  { kind: 'stray_dog', area: { x: 14, y: 93, w: 6, h: 3 }, count: 3, back: 34 },
-  { kind: 'stray_dog', area: { x: 27, y: 103, w: 6, h: 5 }, count: 3, back: 34 },
-  { kind: 'stray_dog', area: { x: 74, y: 92, w: 8, h: 4 }, count: 3, back: 34 },
-  { kind: 'stray_dog', area: { x: 84, y: 107, w: 8, h: 6 }, count: 4, back: 34 },
+  { kind: 'horned_rabbit', area: { x: 15, y: 48, w: 12, h: 9 }, count: 7, back: 18 },
+  { kind: 'horned_rabbit', area: { x: 37, y: 47, w: 16, h: 7 }, count: 7, back: 18 },
+  { kind: 'horned_rabbit', area: { x: 48, y: 78, w: 10, h: 10 }, count: 5, back: 20 },
+  { kind: 'field_rat', area: { x: 37, y: 64, w: 7, h: 7 }, count: 5, back: 18 },
+  { kind: 'field_rat', area: { x: 14, y: 71, w: 12, h: 5 }, count: 5, back: 18 },
+  { kind: 'field_rat', area: { x: 14, y: 82, w: 14, h: 8 }, count: 6, back: 18 },
+  { kind: 'field_rat', area: { x: 41, y: 79, w: 11, h: 8 }, count: 6, back: 18 },
+  { kind: 'stray_dog', area: { x: 14, y: 93, w: 6, h: 3 }, count: 4, back: 26 },
+  { kind: 'stray_dog', area: { x: 27, y: 103, w: 6, h: 5 }, count: 4, back: 26 },
+  { kind: 'stray_dog', area: { x: 74, y: 92, w: 8, h: 4 }, count: 4, back: 26 },
+  { kind: 'stray_dog', area: { x: 84, y: 107, w: 8, h: 6 }, count: 5, back: 26 },
   { kind: 'scarecrow', area: { x: 12, y: 70, w: 75, h: 45 }, count: 6, back: 60, posts: [[20.5, 73.6], [17.5, 85.4], [23.5, 88.4], [46.5, 81.4], [18.5, 108.4], [77.5, 102.4]] },
   { kind: 'black_boar', area: { x: 53, y: 109, w: 0.1, h: 0.1 }, count: 1, back: 9999 },
 ];

@@ -54,7 +54,7 @@ export class Fx {
   private bigSparks = [0, 0.35].map((turn) => [burst(48, 10, turn, 0, 16, 7), burst(48, 10, turn, 6, 22, 0), burst(48, 10, turn, 14, 23, 0)]);
   private arc = crescent(58, 13, 1.35);
   private halo = crescent(66, 11, Math.PI * 1.02);
-  /** 한 칼이 지나간 자리. 가운데가 두껍고 양 끝이 뾰족하다 */
+  /** 한칼이 지나간 자리. 가운데가 두껍고 양 끝이 뾰족하다 */
   private gash = canvas(256, 9, (g) => { g.fillStyle = '#fff'; for (let x = 0; x < 256; x++) { const h = Math.max(1, Math.round(9 * Math.sin((x / 255) * Math.PI) ** 0.7)); g.fillRect(x, Math.floor((9 - h) / 2), 1, h); } });
   /** 땅이 갈라진 금 */
   private cracks = canvas(180, 126, (g) => {
@@ -114,7 +114,7 @@ export class Fx {
     const set = heavy ? this.bigSparks : this.sparks;
     this.add(this.dot, x, y, { frames: set[Math.floor(Math.random() * set.length)], life: heavy ? 0.16 : 0.12, high: true, tint: 0xfff3cf });
     const colors = straw ? [0xe6c65c, 0xc99a36, 0xf4e08e, 0x9a7328] : [0xffe7a8, 0xffc36b, 0xffffff];
-    for (let i = 0, n = straw ? (heavy ? 16 : 8) : heavy ? 14 : 7; i < n; i++) {
+    for (let i = 0, n = straw ? (heavy ? 9 : 5) : heavy ? 8 : 4; i < n; i++) {
       const a = angle + (Math.random() - 0.5) * (straw ? 2.4 : 1.5), v = (heavy ? 120 : 80) * (0.4 + Math.random());
       this.add(this.dot, x, y + 14, {
         z: 14 + Math.random() * 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, vz: 30 + Math.random() * 70, g: 260, drag: 3, floor: true,
@@ -129,9 +129,9 @@ export class Fx {
   /** 칼과 이빨이 부딪쳐 튕긴 자리 */
   parry(x: number, y: number, angle: number) {
     this.add(this.dot, x, y, { frames: this.clash[Math.floor(Math.random() * 2)], life: 0.22, high: true, tint: 0xe8f9ff });
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 12; i++) {
       const a = angle + Math.PI / 2 * (i % 2 ? 1 : -1) + (Math.random() - 0.5) * 1.3, v = 90 + Math.random() * 190;
-      this.add(this.dot, x, y + 16, { z: 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, vz: 20 + Math.random() * 90, g: 320, drag: 3, floor: true, life: 0.3 + Math.random() * 0.3, tint: [0xffffff, 0x9fe3ff, 0xffe27a][i % 3], size: i % 4 ? 2 : 3, fade: true, high: true });
+      this.add(this.dot, x, y + 16, { z: 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, vz: 20 + Math.random() * 90, g: 320, drag: 3, floor: true, life: 0.3 + Math.random() * 0.3, tint: i % 3 ? 0xffffff : 0xffe27a, size: i % 4 ? 2 : 3, fade: true, high: true });
     }
   }
   /** 맞은 자리에서 떠오르는 글 */
@@ -169,10 +169,9 @@ export class Fx {
   }
   /** 기세가 다 찼다. 둘레에서 빛이 모여든다 */
   ready(x: number, y: number) {
-    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, r = 46; this.add(this.dot, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, { vx: -Math.cos(a) * 150, vy: -Math.sin(a) * 105, life: 0.3, tint: i % 3 ? 0xffd23f : 0xffffff, size: 2, fade: true, high: true }); }
-    this.rise(x, y + 18, [0xffd23f, 0xfff3cf, 0xff9a3a], 18);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, r = 46; this.add(this.dot, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, { vx: -Math.cos(a) * 150, vy: -Math.sin(a) * 105, life: 0.3, tint: i % 3 ? 0xffd23f : 0xffffff, size: 2, fade: true, high: true }); }
   }
-  /** 한 칼이 지나간 자리에 걸린 줄 */
+  /** 한칼이 지나간 자리에 걸린 줄 */
   gashAt(x0: number, y0: number, x1: number, y1: number, life: number) {
     const long = Math.hypot(x1 - x0, y1 - y0) + 110, turn = Math.atan2(y1 - y0, x1 - x0), x = (x0 + x1) / 2, y = (y0 + y1) / 2;
     this.add(this.gash, x, y, { life, rotation: turn, high: true, scale: [long / 256, 1], to: [long / 256, 0.12], tint: 0xffffff });
@@ -180,18 +179,16 @@ export class Fx {
   /** 걸려 있던 줄이 터진다 */
   slashes(x0: number, y0: number, x1: number, y1: number) {
     const long = Math.hypot(x1 - x0, y1 - y0), turn = Math.atan2(y1 - y0, x1 - x0);
-    for (const [off, lean, tint] of [[0, 0, 0xffffff], [-9, 0.1, 0xffe27a], [8, -0.13, 0x9fe3ff]] as const) this.add(this.gash, (x0 + x1) / 2 - Math.sin(turn) * off, (y0 + y1) / 2 + Math.cos(turn) * off, { life: 0.26, rotation: turn + lean, high: true, fade: true, scale: [(long + 150) / 256, off ? 1.4 : 2.6], to: [(long + 210) / 256, 0.1], tint });
-    for (let i = 0, n = Math.min(60, Math.round(long / 4)); i < n; i++) {
+    for (const [off, lean, tint] of [[0, 0, 0xffffff], [-9, 0.1, 0xffe27a]] as const) this.add(this.gash, (x0 + x1) / 2 - Math.sin(turn) * off, (y0 + y1) / 2 + Math.cos(turn) * off, { life: 0.26, rotation: turn + lean, high: true, fade: true, scale: [(long + 150) / 256, off ? 1.4 : 2.6], to: [(long + 210) / 256, 0.1], tint });
+    for (let i = 0, n = Math.min(26, Math.round(long / 9)); i < n; i++) {
       const k = i / n, side = i % 2 ? 1 : -1, v = 60 + Math.random() * 170;
       this.add(this.dot, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + 16, { z: 16, vx: -Math.sin(turn) * side * v + Math.cos(turn) * 40, vy: (Math.cos(turn) * side * v + Math.sin(turn) * 40) * 0.6, vz: 20 + Math.random() * 90, g: 300, drag: 2.5, floor: true, fade: true, high: true, life: 0.35 + Math.random() * 0.4, tint: [0xffffff, 0xffe27a, 0x9fe3ff][i % 3], size: 2 + (i % 5 ? 0 : 2) });
     }
   }
-  /** 전리품이 내려앉았다. 등급이 높을수록 크게 퍼진다 */
+  /** 전리품이 내려앉았다. 희귀부터 둘레로 한 번 퍼진다 */
   land(x: number, y: number, tint: number, grade: number) {
     this.dust(x, y, -1.57, 2);
-    if (grade < 1) return;
-    this.ring(x, y - 4, tint, 10 + grade * 7, 50 + grade * 34);
-    if (grade > 1) this.rise(x, y, [tint, 0xffffff, tint], 12 * grade);
+    if (grade > 1) this.ring(x, y - 4, tint, 4 + grade * 4, 40 + grade * 25);
   }
   ring(x: number, y: number, tint: number, count = 14, speed = 90) {
     for (let i = 0; i < count; i++) {
@@ -200,7 +197,7 @@ export class Fx {
     }
   }
   /** 레벨업: 발밑에서 위로 올라가는 빛줄기 */
-  rise(x: number, y: number, tints = [0x9fe3ff, 0xffffff, 0x5fb8f0], count = 40) {
+  rise(x: number, y: number, tints = [0x9fe3ff, 0xffffff, 0x5fb8f0], count = 26) {
     for (let i = 0; i < count; i++)
       this.add(this.dot, x + (Math.random() - 0.5) * 34, y + (Math.random() - 0.5) * 12, { vz: 40 + Math.random() * 90, life: 0.6 + Math.random() * 0.7, tint: tints[i % tints.length], size: 1 + (i % 3), fade: true, high: true });
   }

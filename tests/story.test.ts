@@ -71,7 +71,7 @@ function spar(s: Seat) {
 }
 
 describe('시작하는 날', () => {
-  it('지고, 구해지고, 삼백 번 치고, 전직하고, 되갚는 데까지 한 번에 이어진다', () => {
+  it('지고, 구해지고, 300번 치고, 전직하고, 되갚는 데까지 한 번에 이어진다', () => {
     for (const seed of [3, 11, 27]) {
       const s = fresh(seed), { w } = s, p = w.player, marks: string[] = [], mark = (n: string) => marks.push(`${n} ${Math.floor(s.t / 60)}:${String(Math.floor(s.t % 60)).padStart(2, '0')}(${w.clock.asteria.toFixed(1)}시)`);
       lose(s); mark('구출'); expect(p.hp).toBeGreaterThan(0); expect(w.story.lost).toBe(true);
@@ -99,7 +99,7 @@ describe('시작하는 날', () => {
     s.walk(30.5, 34); s.until('사냥', () => w.story.stage === 'bram', hunter(w, DOGS), 60);
     expect(w.story.lost).toBe(false); expect(s.lines).toContain('혼자서 세 마리를 다 잡았다고? 목검으로?');
   });
-  it('삼백 번을 안 하겠다고 해도 되고, 전직을 미뤄도 된다', () => {
+  it('300번을 안 하겠다고 해도 되고, 전직을 미뤄도 된다', () => {
     const s = fresh(6), { w } = s; lose(s); s.pick = labels('안 합니다'); s.walk(46.4, 36.1); s.talk('bram'); expect(w.story.stage).toBe('bram');
     w.story.stage = 'train'; w.player.dummyHits = NEED - 1; s.pick = labels('생각해'); s.walk(44.2, 36.1); s.walk(DUMMIES[1][0] - 1.1, DUMMIES[1][1]); w.player.face = 3;
     s.until('쪼개짐', () => w.dummies[1].broken === true, () => press({ attack: true, attackHit: w.player.state === 'move' }), 10); for (let i = 0; i < 600; i++) s.step();

@@ -15,7 +15,7 @@ import type { Dummy, World } from './world';
 
 /**
  * 시작 이야기의 마디. none 은 이야기가 없는 판(규칙 시험), after 는 다 지난 판.
- * land 접속 → raid 남문 습격 → saved 브람 → bram 말 걸기 → train 삼백 번 → offer 전직 → gift → spar 튕겨내기 → return 되갚기 → won → after
+ * land 접속 → raid 남문 습격 → saved 브람 → bram 말 걸기 → train 300번 → offer 전직 → gift → spar 튕겨내기 → return 되갚기 → won → after
  */
 export type Stage = 'none' | 'land' | 'raid' | 'saved' | 'bram' | 'train' | 'offer' | 'gift' | 'spar' | 'return' | 'won' | 'after';
 /** 화면에 늘 떠 있는 할 일 */
@@ -45,7 +45,7 @@ export class Story {
   fell = 0;
   /** 첫 습격에서 졌는지 */
   lost = true;
-  /** 허수아비를 치기 시작한 시각과 그때까지 친 횟수. 삼백 번에 해가 지도록 시간을 당긴다 */
+  /** 허수아비를 치기 시작한 시각과 그때까지 친 횟수. 300번에 해가 지도록 시간을 당긴다 */
   private noon = { t: 0, n: 0 };
   private t = 0;
   private pack: Enemy[] = [];
@@ -163,7 +163,7 @@ export class Story {
   release(n: Npc) { n.hold = false; n.step = n.t = 0; if (!n.def.routine) this.send(n, ...n.def.at, 2.4, () => { n.face = n.def.face; }); }
   send(n: Npc, x: number, y: number, pace?: number, then: () => void = () => {}) { n.errand = { trail: this.w.map.path(n.x, n.y, x, y), then, pace }; }
 
-  /** 브람이 끼어들어 한 칼에 끝낸다. 앞으로 될 수 있는 모습을 먼저 보여 준다 */
+  /** 브람이 끼어들어 한칼에 끝낸다. 앞으로 될 수 있는 모습을 먼저 보여 준다 */
   private rescue() {
     const { w } = this, p = w.player, b = this.npc('bram'), won = !this.live.length, dogs = this.live;
     this.lost = !won;
@@ -212,7 +212,7 @@ export class Story {
     this.learn('bram');
   }
 
-  // ---- 허수아비 삼백 번 ----
+  // ---- 허수아비 300번 ----
 
   hitDummy(was: number, now: number, d: Dummy) {
     const { w } = this, p = w.player;

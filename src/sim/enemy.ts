@@ -29,7 +29,7 @@ export class Enemy {
   blocked = 0; bored = 0;
   /** 포기할 때 주인공이 있던 자리. 거기서 비켜나면 다시 노린다 */
   gx = 0; gy = 0;
-  /** 이름난 놈이면 그 이름. 크고 세고 반드시 무언가 떨어뜨린다 */
+  /** 정예면 그 이름. 크고 세고 반드시 무언가 떨어뜨린다 */
   title = '';
   /** 잡으면 전리품이 나오는지. 이야기가 부른 놈에게서는 안 나온다 */
   pays: boolean;
@@ -262,7 +262,7 @@ function endStrike(e: Enemy, w: EnemyWorld, toP: number) {
     return;
   }
   const { hops } = e.kind;
-  // 뿔토끼는 내려앉은 자리에서 한 번 더 뛰고, 이름난 놈은 이어서 문다
+  // 뿔토끼는 내려앉은 자리에서 한 번 더 뛰고, 정예는 이어서 문다
   if (e.act.shape === 'lane' && ((e.crowned && e.chain < ELITE.again.length && e.count % 3 === 1) || (!e.crowned && hops && !e.chain && w.rng.next() < hops))) {
     const windup = e.crowned ? ELITE.again[e.chain] : 0.36;
     e.chain++; e.act = { ...e.kind.act, windup }; e.to('windup'); e.aim = toP; e.spent = false;
@@ -272,7 +272,7 @@ function endStrike(e: Enemy, w: EnemyWorld, toP: number) {
   e.to('rest', e.crowned ? 0.6 : 0.45); e.cool = w.rng.range(...e.kind.rest);
 }
 
-/** 이름난 놈과 쥐왕의 다음 기술. 세 번에 한 번은 땅을 구른다 */
+/** 정예와 쥐왕의 다음 기술. 세 번에 한 번은 땅을 구른다 */
 function pickBig(e: Enemy, far: number): Act | undefined {
   const slam = e.type === 'rat_king' ? KING_SLAM : ELITE.slam, { act } = e.kind;
   if (e.count % 3 === 2 && far < slam.reach + 0.6) return slam;

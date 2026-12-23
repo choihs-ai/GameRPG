@@ -23,7 +23,7 @@ function play(seed: number, from: number, setup: (w: World) => void) {
     for (const e of w.events) {
       if (e.t === 'levelUp') good.push([t, `레벨 ${p.level}`]);
       else if (e.t === 'gear') { n.gear++; if (GEAR[e.id].grade !== '일반' && GEAR[e.id].grade !== '고급') n.rare++; good.push([t, `${GEAR[e.id].grade} ${e.id}${e.had ? '(또)' : ''}`]); }
-      else if (e.t === 'cut' && e.what === 'burst') { n.cut++; good.push([t, '한 칼']); }
+      else if (e.t === 'cut' && e.what === 'burst') { n.cut++; good.push([t, '한칼']); }
       else if (e.t === 'card') good.push([t, e.big]);
       else if (e.t === 'parry') n.parry++;
       else if (e.t === 'dead') { n.dead++; good.push([t, '죽음']); }
@@ -37,7 +37,7 @@ function play(seed: number, from: number, setup: (w: World) => void) {
   const total = n.fight + n.walk + n.idle, gaps = good.map(([t], i) => t - (i ? good[i - 1][0] : 0)).concat(total - (good[good.length - 1]?.[0] ?? 0)).sort((a, b) => b - a), pct = (k: number) => Math.round((k / total) * 100);
   const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   ttk.sort((a, b) => a - b);
-  if (LOUD) console.log(`씨앗 ${seed} ${(total / 60).toFixed(1)}분 | 싸움 ${pct(n.fight)}% 걷기 ${pct(n.walk)}% 서 있기 ${pct(n.idle)}% | 처치 ${p.kills} 한 마리 ${ttk[ttk.length >> 1]?.toFixed(1)}초 (긴 쪽 ${ttk[Math.floor(ttk.length * 0.9)]?.toFixed(1)}초) | 맞음 ${n.hurt} 죽음 ${n.dead} 튕겨냄 ${n.parry} | 한 칼 ${n.cut}번에 ${n.cutKills}마리 | 장비 ${n.gear} 희귀 이상 ${n.rare} | 사건 ${n.done} | Lv${p.level} 숙련 ${p.mastery} ${p.gold}G 팔면 ${w.loot.goods.reduce((s, g) => s + g.price, 0)}G 쇳조각 ${p.scrap}\n  빈 시간 ${gaps.slice(0, 5).map((g) => g.toFixed(0)).join(' ')}초 | ${good.map(([t, s]) => `${clock(t)} ${s}`).join(', ')}`);
+  if (LOUD) console.log(`씨앗 ${seed} ${(total / 60).toFixed(1)}분 | 싸움 ${pct(n.fight)}% 걷기 ${pct(n.walk)}% 서 있기 ${pct(n.idle)}% | 처치 ${p.kills} 한 마리 ${ttk[ttk.length >> 1]?.toFixed(1)}초 (긴 쪽 ${ttk[Math.floor(ttk.length * 0.9)]?.toFixed(1)}초) | 맞음 ${n.hurt} 죽음 ${n.dead} 튕겨냄 ${n.parry} | 한칼 ${n.cut}번에 ${n.cutKills}마리 | 장비 ${n.gear} 희귀 이상 ${n.rare} | 사건 ${n.done} | Lv${p.level} 숙련 ${p.mastery} ${p.gold}G 팔면 ${w.loot.goods.reduce((s, g) => s + g.price, 0)}G 쇳조각 ${p.scrap}\n  빈 시간 ${gaps.slice(0, 5).map((g) => g.toFixed(0)).join(' ')}초 | ${good.map(([t, s]) => `${clock(t)} ${s}`).join(', ')}`);
   return { ...n, total, gaps, good, w };
 }
 const first = (w: World) => { const p = w.player; p.level = 5; p.stats.힘 = 25; p.mastery = 24; p.gold = 3400; p.own.push('이 빠진 장검', '이빨 자국 난 장검'); w.loot.wear('이빨 자국 난 장검'); };
