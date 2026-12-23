@@ -24,6 +24,7 @@ CC BY-SA 4.0 전문: https://creativecommons.org/licenses/by-sa/4.0/
 | [(LPC) Wolf Animation](https://opengameart.org/content/lpc-wolf-animation) | Stephen Challener (Redshrike), William.Thompsonj | CC-BY 3.0 |
 | [LPC Wild Boar](https://opengameart.org/content/lpc-wild-boar) | BenCreating, Daniel Eddeland (daneeklu), Stephen Challener (Redshrike) | CC-BY-SA 3.0 |
 | [(LPC) Farming tilesets, magic animations and UI elements](https://opengameart.org/content/lpc-farming-tilesets-magic-animations-and-ui-elements) | Daniel Eddeland (daneeklu) | CC-BY-SA 3.0 |
+| [496 pixel art icons for medieval/fantasy RPG](https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg) | Henrique Lazarini (7Soul1) | CC0 |
 
 ## 캐릭터와 무기
 
@@ -32,12 +33,19 @@ CC BY-SA 4.0 전문: https://creativecommons.org/licenses/by-sa/4.0/
 
 Ahmad3366, Benjamin K. Smith (BenCreating), bluecarrot16, Carlo Enrico Victoria (Nemisys), DarkwallLKE, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, Evert, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), Joshua Taylor, kcilds/Rocetti/Eredah, laetissima, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Radomir Dopieralski, Skorpio, Stephen Challener (Redshrike), Thane Brimhall (pennomi), thecilekli, TheraHedwig, Tuomo Untinen (reemax)
 
-## 소리
+## 음악과 소리
 
 모두 CC0라 표기 의무는 없지만 고마움을 적는다.
 
 | 자료 | 만든 사람 |
 |---|---|
+| [Medieval: The Old Tower Inn](https://opengameart.org/content/medieval-the-old-tower-inn) | RandomMind |
+| [Medieval: The Bard's Tale](https://opengameart.org/content/medieval-the-bards-tale) | RandomMind |
+| [Medieval: Harvest Season](https://opengameart.org/content/medieval-harvest-season) | RandomMind |
+| [Fantasy: Rising Moon](https://opengameart.org/content/fantasy-rising-moon) | RandomMind |
+| [Battle Theme A](https://opengameart.org/content/battle-theme-a) | The Cynic Project (cynicmusic) |
+| [Boss Battle Music](https://opengameart.org/content/boss-battle-music) | Juhani Junkala (SubspaceAudio) |
+| [Medieval: Victory Theme](https://opengameart.org/content/medieval-victory-theme) | RandomMind |
 | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude |
 | [37 hits/punches](https://opengameart.org/content/37-hitspunches) | Independent.nu, qubodup |
 | [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude |
@@ -69,4 +77,6 @@ Ahmad3366, Benjamin K. Smith (BenCreating), bluecarrot16, Carlo Enrico Victoria 
 | horned_rabbit | 색 교체, 뿔과 죽는 동작 추가 |
 | stray_dog | 색 교체 |
 | black_boar | 검은 갈기를 칠하고 2배 확대 |
+| icons | 쓰는 것만 골라 한 장으로 모음 |
 | sounds | 앞뒤 자르기, 음량 맞추기, 일부는 겹쳐서 합성 |
+| music | 되풀이되게 끝과 처음을 이어 붙임, 음량 맞추기 |

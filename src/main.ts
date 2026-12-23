@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { Audio } from './audio/audio';
+import { Audio, type Song } from './audio/audio';
 import { loadJson } from './core/assets';
 import { asSave, pack, readOption, readSave, unpack, writeOption, writeSave, type Save } from './core/save';
 import type { TileSet } from './sim/map';
@@ -18,22 +18,24 @@ const STEP = 1 / 60;
 const $ = (id: string) => document.getElementById(id)!;
 
 async function boot(kept?: Save) {
-  const [tiles, lpc, monsters, sounds] = await Promise.all([
-    loadJson<TileSet>('tiles.json'), loadJson<LpcFile>('lpc.json'), loadJson<MonsterFile>('monsters.json'), loadJson<ConstructorParameters<typeof Audio>[0]>('sounds.json'),
+  const [tiles, lpc, monsters, sounds, songs] = await Promise.all([
+    loadJson<TileSet>('tiles.json'), loadJson<LpcFile>('lpc.json'), loadJson<MonsterFile>('monsters.json'), loadJson<ConstructorParameters<typeof Audio>[0]>('sounds.json'), loadJson<Record<string, Song>>('music.json'),
     document.fonts.load('12px Galmuri11', '가1'), document.fonts.load('bold 12px Galmuri11', '1'),
   ]);
-  const world = new World(tiles, (Date.now() & 0x7fffffff) || 1), view = new View(world, lpc, monsters), audio = new Audio(sounds), controls = new Controls();
-  audio.volume = Number(readOption('volume', '1'));
+  const world = new World(tiles, (Date.now() & 0x7fffffff) || 1), view = new View(world, lpc, monsters), audio = new Audio(sounds, songs), controls = new Controls();
+  audio.volume = Number(readOption('volume', '1')); audio.tune = Number(readOption('music', '1'));
   const ui = new Ui(world, {
     sound: (id) => audio.play(id),
     spend: (s) => world.spend(s),
     volume: (v) => { if (v !== undefined) { audio.setVolume(v); writeOption('volume', String(v)); } return audio.volume; },
+    tune: (v) => { if (v !== undefined) { audio.setTune(v); writeOption('music', String(v)); } return audio.tune; },
     opened: (on) => { world.menu = on; controls.release(); },
     logout: () => { world.logout(); },
   });
   await view.init($('game'));
 
-  let playing = false;
+  /** 접속해 있는지. 카메라가 세상을 도는 동안에도 음악은 흐른다. 현실에서는 꺼진다 */
+  let playing = false, online = false;
   controls.onAny = () => audio.unlock();
   addEventListener('pointerdown', () => audio.unlock(), true);
   addEventListener('pointerup', () => audio.unlock(), true);
@@ -102,13 +104,14 @@ async function boot(kept?: Save) {
     // 60Hz 화면에서는 한 화면에 꼭 한 걸음씩 가게 맞춘다. 그러지 않으면 가끔 두 걸음을 가서 덜컹거린다
     if (Math.abs(dt - STEP) < 0.003) { dt = STEP; left = 0; }
     left += dt;
+    audio.music(online && !settling ? world.mood : '');
     if (settling && $('hud').hidden) { audio.ambient(''); requestAnimationFrame(frame); left = 0; return; }
     controls.blocked = ui.talking || ui.statusOpen || ui.itemOpen;
     while (left >= STEP - 1e-6) { world.step(STEP, playing ? controls.read() : NO_INPUT); left -= STEP; }
     audio.ear = world.player;
     for (const e of world.events) {
       if (playing || e.t !== 'sound') view.handle(e);
-      if (playing) { if (e.t === 'sound') audio.play(e.id, e.x, e.y, e.gain); ui.handle(e); if (e.t === 'speech') waiting.push(e); if (e.t === 'item') gifts.push(e.id); if (e.t === 'dayOver') void evening(900); }
+      if (playing) { if (e.t === 'sound') audio.play(e.id, e.x, e.y, e.gain); ui.handle(e); if (e.t === 'speech') waiting.push(e); if (e.t === 'item') gifts.push(e.id); if (e.t === 'sting') audio.sting(e.id); if (e.t === 'dayOver') void evening(900); }
     }
     world.events = [];
     if (playing) speak();
@@ -125,6 +128,7 @@ async function boot(kept?: Save) {
   else { world.player.name = chosen.name; world.player.look = chosen.look; }
   await view.dress();
   view.refresh(); view.attract = false; view.snap();
+  online = true; audio.ready('battle');
   if (!chosen.save) { await tour(world, view, () => audio.play('tap')); world.clock.t = 0; world.events = []; }
   $('hud').hidden = false;
   playing = true;

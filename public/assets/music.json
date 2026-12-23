@@ -1,0 +1,36 @@
+{
+ "town_a": {
+  "file": "town_a.mp3",
+  "start": 0.25,
+  "seconds": 49.95138
+ },
+ "town_b": {
+  "file": "town_b.mp3",
+  "start": 0.25,
+  "seconds": 57.72986
+ },
+ "field": {
+  "file": "field.mp3",
+  "start": 0.25,
+  "seconds": 81.48916
+ },
+ "night": {
+  "file": "night.mp3",
+  "start": 3.80574,
+  "seconds": 54.85712
+ },
+ "battle": {
+  "file": "battle.mp3",
+  "start": 30.04429,
+  "seconds": 52.60302
+ },
+ "boss": {
+  "file": "boss.mp3",
+  "start": 0.25,
+  "seconds": 123.42859
+ },
+ "victory": {
+  "file": "victory.mp3",
+  "seconds": 0
+ }
+}

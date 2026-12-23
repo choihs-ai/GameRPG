@@ -25,14 +25,19 @@ const FURROW = ['............', '..W...W...W.', '.WGW.WGW.WGW', '..G...G...G.', 
 /** 작은 지도의 바닥 색 */
 const MAP: Record<string, string> = { path: '#c8a06a', path_dark: '#a8845a', field_path: '#c8a06a', cobble: '#a9a29a', cobble_worn: '#a9a29a', stones: '#9a948e', soil: '#7a5030', field_soil: '#7a5030', water: '#3f86b8', deep_water: '#3f86b8', field_water: '#3f86b8', wheat: '#e0c04a', wheat_young: '#a8b84a', tallgrass: '#4f8f3a', grass_dark: '#4a7a3a' };
 
+/** 크게, 작게, 끔을 돌아가며 고른다 */
+const louder = (v: number) => (v > 0.6 ? 0.5 : v > 0 ? 0 : 1), loud = (v: number) => (v > 0.6 ? '크게' : v > 0 ? '작게' : '끔');
+
 interface Said { speech: Speech; who: string; i: number; n: number; done: () => void; asked: number }
 interface Credit { title: string; url: string; authors: string; license: string }
-interface Credits { art: Credit[]; sound: Credit[]; lpc: string[] }
+interface Credits { art: Credit[]; sound: Credit[]; music: Credit[]; lpc: string[] }
 
 export interface UiHooks {
   sound: (id: string) => void;
   spend: (stat: (typeof STATS)[number]) => void;
   volume: (v?: number) => number;
+  /** 음악만 따로 */
+  tune: (v?: number) => number;
   opened: (on: boolean) => void;
   logout: () => void;
 }
@@ -372,7 +377,8 @@ export class Ui {
   private act(d: DOMStringMap) {
     if (d.stat) { this.hooks.spend(d.stat as (typeof STATS)[number]); this.hooks.sound('tap'); }
     if (d.wear !== undefined) { this.w.player.shownTitle = this.w.player.shownTitle === d.wear ? '' : d.wear; this.hooks.sound('tap'); }
-    if (d.opt === 'sound') this.hooks.volume(this.hooks.volume() > 0 ? (this.hooks.volume() > 0.6 ? 0.5 : 0) : 1);
+    if (d.opt === 'sound') this.hooks.volume(louder(this.hooks.volume()));
+    if (d.opt === 'music') this.hooks.tune(louder(this.hooks.tune()));
     if (d.eat) this.w.eat(d.eat);
     if (d.wield) { this.w.wield(d.wield); this.hooks.sound('tap'); }
     if (d.opt === 'out') { if (!this.leaving) this.leaving = true; else { this.toggleStatus(false); this.hooks.logout(); return; } } else this.leaving = false;
@@ -403,7 +409,7 @@ export class Ui {
       bag: () => { const all = Object.entries(p.bag); return `<dl><dt>골드</dt><dd>${p.gold.toLocaleString()}G</dd><dt>재료 값</dt><dd>${w.bagWorth(false).toLocaleString()}G</dd></dl><hr>${all.length ? `<ul class="bag">${all.map(([k, n]) => `<li><b>${esc(k)}</b> ×${n}${ITEMS[k].food ? `<button type="button" data-eat="${esc(k)}">먹기</button>` : ''}<small>${esc(ITEMS[k].note)}</small></li>`).join('')}</ul>` : '<small>가방이 비었습니다.</small>'}<hr><small>쓰러지면 가방에 든 것의 10~20%가 사라집니다. 재료는 잡화점에서 팔 수 있습니다.</small>`; },
       gear: () => `<ul class="bag">${p.weapons.map((id) => { const it = WEAPONS[id]; return `<li><b class="${it.grade === '희귀' ? 'rare' : ''}">${esc(id)}</b> 공격력 ${it.power} ${p.weapon.name === id ? '<small class="on">들고 있음</small>' : `<button type="button" data-wield="${esc(id)}">들기</button>`}<small>${esc(it.note)}${it.perk ? `<br>${esc(it.perk)}` : ''}${it.market ? `<br>거래소 시세 ${it.market.toLocaleString()}G. 팔면 ${w.life.worth(it.market, w.clock.day).toLocaleString()}원` : ''}</small></li>`; }).join('')}</ul><hr><dl><dt>물리 공격력</dt><dd>${attackPower(p.stats, p.weapon.power).toFixed(1)}</dd><dt>방어력</dt><dd>${defense(p.stats) + w.fed('defense')}</dd><dt>치명타</dt><dd>${pct(critRate(p.stats))}</dd></dl>`,
       lore: () => { const all = [...w.life.lore].reverse().filter((k) => LORE[k]); const html = all.length ? `<div class="lore">${all.map((k) => `<h3>${esc(LORE[k].title)}${this.unread.has(k) ? ' <em>새로 적힘</em>' : ''}</h3><p>${esc(LORE[k].text)}</p>`).join('')}</div><hr><small>${all.length} / ${Object.keys(LORE).length}. 보고 들은 것이 여기에 적힙니다.</small>` : '<small>아직 적힌 것이 없습니다.</small>'; this.unread.clear(); return html; },
-      opt: () => { const v = this.hooks.volume(); return `<div class="opt"><button type="button" data-opt="sound">소리: ${v > 0.6 ? '크게' : v > 0 ? '작게' : '끔'}</button><button type="button" data-opt="full">전체 화면</button><button type="button" data-opt="out">${this.leaving ? '한 번 더 누르면 오늘 접속을 마칩니다' : '로그아웃'}</button><button type="button" data-opt="who">만든 사람들</button></div><hr><small>${w.clock.day}일째 접속 (${dateOf(w.clock.day).m}월 ${dateOf(w.clock.day).d}일). 5초마다 저절로 저장합니다.</small>`; },
+      opt: () => { return `<div class="opt"><button type="button" data-opt="sound">소리: ${loud(this.hooks.volume())}</button><button type="button" data-opt="music">음악: ${loud(this.hooks.tune())}</button><button type="button" data-opt="full">전체 화면</button><button type="button" data-opt="out">${this.leaving ? '한 번 더 누르면 오늘 접속을 마칩니다' : '로그아웃'}</button><button type="button" data-opt="who">만든 사람들</button></div><hr><small>${w.clock.day}일째 접속 (${dateOf(w.clock.day).m}월 ${dateOf(w.clock.day).d}일). 5초마다 저절로 저장합니다.</small>`; },
     }[this.tab]!();
   }
   /** 무초검의 기본 공격이 어디까지 자랐는지. 다음 것 하나만 미리 보인다 */
@@ -415,7 +421,7 @@ export class Ui {
   private async people() {
     const c = await loadJson<Credits>('credits.json');
     const item = (x: Credit) => `<h3>${esc(x.title)}</h3><p>${esc(x.authors)}<br>${esc(x.license)} · <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></p>`;
-    $('page').innerHTML = `<div class="credit"><h3>캐릭터 조각</h3><p>${c.lpc.map(esc).join(', ')}</p><p>Universal LPC Spritesheet Character Generator</p>${c.art.map(item).join('')}<h3>소리</h3>${c.sound.map(item).join('')}<h3>글꼴</h3><p>갈무리 (Galmuri), Lee Minseo · SIL Open Font License 1.1</p></div>`;
+    $('page').innerHTML = `<div class="credit"><h3>캐릭터 조각</h3><p>${c.lpc.map(esc).join(', ')}</p><p>Universal LPC Spritesheet Character Generator</p>${c.art.map(item).join('')}<h3>음악</h3>${c.music.map(item).join('')}<h3>소리</h3>${c.sound.map(item).join('')}<h3>글꼴</h3><p>갈무리 (Galmuri), Lee Minseo · SIL Open Font License 1.1</p></div>`;
     $('page').scrollTop = 0;
   }
 }

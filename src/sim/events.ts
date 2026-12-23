@@ -38,6 +38,8 @@ export type SimEvent =
   /** 규칙 쪽에서 먼저 거는 대화 */
   | { t: 'speech'; npc?: string; speech?: Speech }
   | { t: 'dress' }
+  /** 크게 이긴 뒤에 한 번 트는 곡 */
+  | { t: 'sting'; id: string }
   | { t: 'dead' }
   | { t: 'respawn' }
   | { t: 'dayOver' };

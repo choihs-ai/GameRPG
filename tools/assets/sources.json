@@ -353,5 +353,93 @@
   "files": {
    "submission_daneeklu.zip": "4fd2b459b0105bf750dd9766ec36c3d00c54b42b8b67f1a3696341ac8491d0a3"
   }
+ },
+ {
+  "id": "mus_inn",
+  "title": "Medieval: The Old Tower Inn",
+  "url": "https://opengameart.org/content/medieval-the-old-tower-inn",
+  "authors": "RandomMind",
+  "license": "CC0",
+  "use": "린데 음악 1",
+  "files": {
+   "Loop_The_Old_Tower_Inn.wav": "e18b497fb0edde74a745c4b5a0b90b3fc346c44555f33e3a1485411bbcc171bc"
+  }
+ },
+ {
+  "id": "mus_bard",
+  "title": "Medieval: The Bard's Tale",
+  "url": "https://opengameart.org/content/medieval-the-bards-tale",
+  "authors": "RandomMind",
+  "license": "CC0",
+  "use": "린데 음악 2",
+  "files": {
+   "Loop_The_Bards_Tale.wav": "6d0852a758dc41a763cd33b0693fa878e36d7f1d0149f7674bc82241a7a90de1"
+  }
+ },
+ {
+  "id": "mus_harvest",
+  "title": "Medieval: Harvest Season",
+  "url": "https://opengameart.org/content/medieval-harvest-season",
+  "authors": "RandomMind",
+  "license": "CC0",
+  "use": "보리목 음악",
+  "files": {
+   "harvestseason_2.mp3": "f9fc3eab787aa70b035f48a07ec3d3bb2f5733f1d6096c6f2bba62abb6b84718"
+  }
+ },
+ {
+  "id": "mus_moon",
+  "title": "Fantasy: Rising Moon",
+  "url": "https://opengameart.org/content/fantasy-rising-moon",
+  "authors": "RandomMind",
+  "license": "CC0",
+  "use": "밤 음악",
+  "files": {
+   "Rising_Moon_0.mp3": "0e56e864d19ea50cf78851baa2edbeab319fc75527140c7be7ade6ecb4c8f4d2"
+  }
+ },
+ {
+  "id": "mus_battle",
+  "title": "Battle Theme A",
+  "url": "https://opengameart.org/content/battle-theme-a",
+  "authors": "The Cynic Project (cynicmusic)",
+  "license": "CC0",
+  "use": "싸움 음악",
+  "files": {
+   "battleThemeA.mp3": "6042399782e581d753d616bc703e66483d5eccb5fb687a20c9a552d68c49e620"
+  }
+ },
+ {
+  "id": "mus_boss",
+  "title": "Boss Battle Music",
+  "url": "https://opengameart.org/content/boss-battle-music",
+  "authors": "Juhani Junkala (SubspaceAudio)",
+  "license": "CC0",
+  "use": "보스 음악",
+  "files": {
+   "Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav": "35f75b4381dfbb053992876f7dfc567d9fd959d61b73954d5b1cd519753e7df1"
+  }
+ },
+ {
+  "id": "mus_victory",
+  "title": "Medieval: Victory Theme",
+  "url": "https://opengameart.org/content/medieval-victory-theme",
+  "authors": "RandomMind",
+  "license": "CC0",
+  "use": "이긴 뒤에 한 번",
+  "files": {
+   "victory_0.mp3": "2d9efe57361c016ee8c86853abb8a5f58ba30d59dbae222537165c000eb080c4"
+  }
+ },
+ {
+  "id": "icons",
+  "title": "496 pixel art icons for medieval/fantasy RPG",
+  "url": "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg",
+  "authors": "Henrique Lazarini (7Soul1)",
+  "license": "CC0",
+  "use": "장비 그림",
+  "files": {
+   "496_RPG_icons.zip": "82167b463d20fdc2c0cb641e061503bb77816558087270e50eb66ad34cf75658"
+  }
  }
 ]

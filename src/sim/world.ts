@@ -83,6 +83,12 @@ export class World {
   get maxHp() { return Math.round(maxHp(this.player.stats, this.player.level) * (1 + this.fed('hp'))); }
   get maxMp() { return maxMp(this.player.stats, this.player.level); }
   get inCombat() { return this.enemies.some((e) => e.angry); }
+  /** 지금 어울리는 음악 (17장). 잔챙이와 싸우는 동안은 들판의 곡을 끊지 않는다 */
+  get mood() {
+    if (this.enemies.some((e) => e.angry && (e.kind.boss || e.kind.chief))) return 'boss';
+    if (this.story.stage === 'raid' || this.story.stage === 'return') return 'battle';
+    return this.night ? 'night' : this.region === '린데' ? 'town' : 'field';
+  }
   /** 먹은 것들의 효과를 더한 값 */
   fed(what: 'hp' | 'defense' | 'attack' | 'regen') { return this.player.fed.reduce((sum, f) => sum + (ITEMS[f.name]?.food?.[what] ?? 0), 0); }
   heal() { this.player.hp = this.maxHp; this.player.mp = this.maxMp; }

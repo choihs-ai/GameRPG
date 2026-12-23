@@ -14,7 +14,9 @@ CHANGES = {
     "horned_rabbit": "색 교체, 뿔과 죽는 동작 추가",
     "stray_dog": "색 교체",
     "black_boar": "검은 갈기를 칠하고 2배 확대",
+    "icons": "쓰는 것만 골라 한 장으로 모음",
     "sounds": "앞뒤 자르기, 음량 맞추기, 일부는 겹쳐서 합성",
+    "music": "되풀이되게 끝과 처음을 이어 붙임, 음량 맞추기",
 }
 
 
@@ -30,8 +32,9 @@ def main():
                 shutil.copy(f, folder / f.name)
                 p["detail"] = f"credits/{f.name}"
 
-    art = [p for p in packs if not p["id"].startswith(("sfx_", "amb_"))]
-    sound = [p for p in packs if p not in art]
+    music = [p for p in packs if p["id"].startswith("mus_")]
+    sound = [p for p in packs if p["id"].startswith(("sfx_", "amb_"))]
+    art = [p for p in packs if p not in music and p not in sound]
     names = {}
     for c in lpc:
         for a in c["authors"]:
@@ -51,16 +54,17 @@ def main():
     out += ["", "## 캐릭터와 무기", "",
             "[Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator)의 조각으로 만들었다.",
             f"조각 {len(lpc)}개의 파일별 작가, 라이선스, 원본 주소는 `public/assets/lpc_credits.json`에 있다.", "", ", ".join(names), "",
-            "## 소리", "", "모두 CC0라 표기 의무는 없지만 고마움을 적는다.", "", "| 자료 | 만든 사람 |", "|---|---|"]
-    out += [f"| [{p['title']}]({p['url']}) | {p['authors']} |" for p in sound]
+            "## 음악과 소리", "", "모두 CC0라 표기 의무는 없지만 고마움을 적는다.", "", "| 자료 | 만든 사람 |", "|---|---|"]
+    out += [f"| [{p['title']}]({p['url']}) | {p['authors']} |" for p in music + sound]
     out += ["", "## 글꼴", "", "[Galmuri11](https://github.com/quiple/galmuri), Lee Minseo. SIL Open Font License 1.1"]
     out += ["", "## 고친 내용", "", "| 파일 | 고친 것 |", "|---|---|", *(f"| {k} | {v} |" for k, v in CHANGES.items()), ""]
     (ROOT / "CREDITS.md").write_text("\n".join(out))
     keep = ("title", "url", "authors", "license", "detail")
     (OUT / "credits.json").write_text(json.dumps(
-        {"art": [{k: p[k] for k in keep if k in p} for p in art], "sound": [{k: p[k] for k in keep if k in p} for p in sound], "lpc": names},
+        {"art": [{k: p[k] for k in keep if k in p} for p in art], "music": [{k: p[k] for k in keep if k in p} for p in music],
+         "sound": [{k: p[k] for k in keep if k in p} for p in sound], "lpc": names},
         ensure_ascii=False, indent=1) + "\n")
-    print("그림 묶음", len(art), "소리 묶음", len(sound), "LPC 작가", len(names), "명단 원문", len(list(folder.iterdir())))
+    print("그림 묶음", len(art), "음악 묶음", len(music), "소리 묶음", len(sound), "LPC 작가", len(names), "명단 원문", len(list(folder.iterdir())))
 
 
 if __name__ == "__main__":
