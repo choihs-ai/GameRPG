@@ -23,15 +23,17 @@ CC BY-SA 4.0 전문: https://creativecommons.org/licenses/by-sa/4.0/
 | [Reorganised LPC rabbit](https://opengameart.org/content/reorganised-lpc-rabbit) | Stephen Challener (Redshrike), Evert | CC-BY 3.0 |
 | [(LPC) Wolf Animation](https://opengameart.org/content/lpc-wolf-animation) | Stephen Challener (Redshrike), William.Thompsonj | CC-BY 3.0 |
 | [LPC Wild Boar](https://opengameart.org/content/lpc-wild-boar) | BenCreating, Daniel Eddeland (daneeklu), Stephen Challener (Redshrike) | CC-BY-SA 3.0 |
+| [(LPC) Blacksmith](https://opengameart.org/content/lpc-blacksmith) ([원작 명단](public/assets/credits/CREDITS-blacksmith.txt)) | bluecarrot16 | OGA-BY 3.0 |
 | [(LPC) Farming tilesets, magic animations and UI elements](https://opengameart.org/content/lpc-farming-tilesets-magic-animations-and-ui-elements) | Daniel Eddeland (daneeklu) | CC-BY-SA 3.0 |
 | [496 pixel art icons for medieval/fantasy RPG](https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg) | Henrique Lazarini (7Soul1) | CC0 |
+| [Golden UI](https://opengameart.org/content/golden-ui) | Buch | CC0 |
 
 ## 캐릭터와 무기
 
 [Universal LPC Spritesheet Character Generator](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator)의 조각으로 만들었다.
-조각 85개의 파일별 작가, 라이선스, 원본 주소는 `public/assets/lpc_credits.json`에 있다.
+조각 96개의 파일별 작가, 라이선스, 원본 주소는 `public/assets/lpc_credits.json`에 있다.
 
-Ahmad3366, Benjamin K. Smith (BenCreating), bluecarrot16, Carlo Enrico Victoria (Nemisys), DarkwallLKE, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, Evert, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), Joshua Taylor, kcilds/Rocetti/Eredah, laetissima, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Radomir Dopieralski, Skorpio, Stephen Challener (Redshrike), Thane Brimhall (pennomi), thecilekli, TheraHedwig, Tuomo Untinen (reemax)
+Ahmad3366, Benjamin K. Smith (BenCreating), bluecarrot16, Carlo Enrico Victoria (Nemisys), DarkwallLKE, Durrani, Eliza Wyatt (ElizaWy), ElizaWy, Evert, Inboxninja, JaidynReiman, Joe White, Johannes Sjölund (wulax), Joshua Taylor, kcilds/Rocetti/Eredah, laetissima, Mandi Paugh, Manuel Riecke (MrBeast), Marcel van de Steeg (MadMarcel), Matthew Krohn (makrohn), Michael Whitlock (bigbeargames), MuffinElZangano, Napsio (Vitruvian Studio), Nila122, Pierre Vigier (pvigier), Radomir Dopieralski, Sander Frenken (castelonia), Skorpio, Stephen Challener (Redshrike), Thane Brimhall (pennomi), thecilekli, TheraHedwig, Tuomo Untinen (reemax)
 
 ## 음악과 소리
 
@@ -52,6 +54,7 @@ Ahmad3366, Benjamin K. Smith (BenCreating), bluecarrot16, Carlo Enrico Victoria 
 | [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi, qubodup |
 | [Squeaky Rat](https://opengameart.org/content/squeaky-rat) | Iwan 'qubodup' Gabovitch |
 | [Shovel Sound](https://opengameart.org/content/shovel-sound) | themightyglider |
+| [Hammer on Anvil](https://opengameart.org/content/hammer-on-anvil) | themightyglider, Duasun |
 | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | rubberduck |
 | [Door Open, Door Close Set](https://opengameart.org/content/door-open-door-close-set) | qubodup |
 | [10 Book Page Flips](https://opengameart.org/content/10-book-page-flips) | StarNinjas |
@@ -71,12 +74,13 @@ Ahmad3366, Benjamin K. Smith (BenCreating), bluecarrot16, Carlo Enrico Victoria 
 
 | 파일 | 고친 것 |
 |---|---|
-| ground.png, town.png, field.png | 필요한 칸만 골라 다시 배열. 건물은 벽, 지붕, 문을 조립. 보리목 풀색을 연두로 교체. 허수아비 색과 부서진 모습 추가 |
+| ground.png, town.png, field.png | 필요한 칸만 골라 다시 배열. 건물은 벽, 지붕, 문을 조립. 대장간은 화덕, 모루, 연장을 모아 배치. 보리목 풀색을 연두로 교체. 허수아비 색과 부서진 모습 추가 |
 | chars, weapons | 생성기 원본 조각을 색 바꿔 겹침. 빈 동작은 비슷한 프레임의 옷으로 채움. 구르기 6장 추가. 목검은 쇠 색을 나무색으로 바꾸고 궤적을 밝힘 |
 | sewer_rat, field_rat, rat_king | 색 교체, 뒤집힌 죽음 프레임 추가. 쥐왕은 몸을 불리고 왕관을 그린 뒤 2배 확대 |
 | horned_rabbit | 색 교체, 뿔과 죽는 동작 추가 |
 | stray_dog | 색 교체 |
 | black_boar | 검은 갈기를 칠하고 2배 확대 |
-| icons | 쓰는 것만 골라 한 장으로 모음 |
+| icons | 쓰는 것만 골라 한 장으로 모음. 칼은 휘두를 때의 색에 맞춰 물들임 |
+| src/ui/frame | 금테와 금 단추를 떼어 아홉 조각으로 나누고 4배로 키움. 나머지 테두리는 같은 색으로 새로 그림 |
 | sounds | 앞뒤 자르기, 음량 맞추기, 일부는 겹쳐서 합성 |
 | music | 되풀이되게 끝과 처음을 이어 붙임, 음량 맞추기 |

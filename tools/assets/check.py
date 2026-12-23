@@ -3,6 +3,7 @@
     python3 tools/assets/check.py
 """
 import json
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -10,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 
-from packs import OUT
+from packs import OUT, ROOT
 
 bad = []
 
@@ -77,6 +78,46 @@ def tiles():
     return len(t["ground"]), len(t["props"])
 
 
+def icons():
+    m = json.loads((OUT / "icons.json").read_text())
+    a, s, cols = alpha(OUT / "icons.png"), m["size"], m["cols"]
+    for i, name in enumerate(m["ids"]):
+        x, y = i % cols * s, i // cols * s
+        cell = a[y:y + s, x:x + s]
+        expect(cell.shape == (s, s) and cell.any(), f"아이콘 {name} 이 비었거나 시트 밖이다")
+    # 장비 표에 있는 이름은 모두 아이콘이 있어야 한다
+    gear = re.findall(r"^  (?:gear|sword)\('([^']+)'", (ROOT / "src" / "content" / "gear.ts").read_text(), re.M)
+    expect(len(gear) > 20, "장비 표를 못 읽었다")
+    for name in gear:
+        expect(name in m["ids"], f"장비 {name} 의 아이콘이 없다")
+    return len(m["ids"])
+
+
+def frames():
+    """창과 단추의 테두리. 잘라 늘이는 자리가 그림 안에 있고, 스타일이 쓰는 그림이 다 있는지"""
+    folder = ROOT / "src" / "ui" / "frame"
+    css = (folder / "frame.css").read_text()
+    for name, *cut in re.findall(r"url\((\w+)\.png\) (\d+) (\d+) (\d+) (\d+) fill", css):
+        h, w = alpha(folder / f"{name}.png").shape
+        top, right, bottom, left = map(int, cut)
+        expect(top + bottom < h and left + right < w, f"테두리 {name} 의 자르는 자리가 그림보다 크다")
+        expect(h % 4 == 0 and w % 4 == 0, f"테두리 {name} 의 크기가 도트에 안 맞는다")
+    used = set(re.findall(r"url\((\w+)\.png\)", css)) | set(re.findall(r"frame/(\w+)\.png", (ROOT / "src" / "ui" / "style.css").read_text()))
+    have = {p.stem for p in folder.glob("*.png")}
+    expect(used <= have, f"없는 테두리를 쓴다: {sorted(used - have)}")
+    expect(have <= used, f"안 쓰는 테두리가 있다: {sorted(have - used)}")
+    return len(have)
+
+
+def music(job):
+    name, entry = job
+    path = OUT / "music" / entry["file"]
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], capture_output=True, text=True)
+    long = float(r.stdout or 0)
+    # seconds 는 되풀이하는 길이. 0 이면 한 번만 튼다
+    expect(long > 1 and entry.get("start", 0) + entry["seconds"] <= long + 0.05, f"음악 {name} 의 되풀이 자리가 곡보다 길다 ({long:.1f}초)")
+
+
 def sound(job):
     name, entry = job
     path = OUT / "sounds" / entry["file"]
@@ -90,15 +131,19 @@ def main():
     chars, weapons = characters()
     mons = monsters()
     ground, props = tiles()
+    small, edges = icons(), frames()
+    songs = json.loads((OUT / "music.json").read_text())
     table = json.loads((OUT / "sounds.json").read_text())
     jobs = [(n, e) for n, es in table.items() for e in es]
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(sound, jobs))
+        list(pool.map(music, songs.items()))
     listed = {e["file"] for _, e in jobs}
     expect(listed == {p.name for p in (OUT / "sounds").iterdir()}, "sounds 폴더와 목록이 다르다")
+    expect({e["file"] for e in songs.values()} == {p.name for p in (OUT / "music").iterdir()}, "music 폴더와 목록이 다르다")
     for line in bad:
         print("어긋남:", line)
-    print(f"캐릭터 {chars}, 무기 {weapons}, 몬스터 {mons}, 지형 {ground}, 소품 {props}, 소리 {len(jobs)}개 검사, 어긋남 {len(bad)}")
+    print(f"캐릭터 {chars}, 무기 {weapons}, 몬스터 {mons}, 지형 {ground}, 소품 {props}, 아이콘 {small}, 테두리 {edges}, 소리 {len(jobs)}, 음악 {len(songs)}개 검사, 어긋남 {len(bad)}")
     sys.exit(bool(bad))
 
 

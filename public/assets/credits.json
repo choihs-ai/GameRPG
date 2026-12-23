@@ -100,6 +100,13 @@
    "license": "CC-BY-SA 3.0"
   },
   {
+   "title": "[LPC] Blacksmith",
+   "url": "https://opengameart.org/content/lpc-blacksmith",
+   "authors": "bluecarrot16",
+   "license": "OGA-BY 3.0",
+   "detail": "credits/CREDITS-blacksmith.txt"
+  },
+  {
    "title": "[LPC] Farming tilesets, magic animations and UI elements",
    "url": "https://opengameart.org/content/lpc-farming-tilesets-magic-animations-and-ui-elements",
    "authors": "Daniel Eddeland (daneeklu)",
@@ -109,6 +116,12 @@
    "title": "496 pixel art icons for medieval/fantasy RPG",
    "url": "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg",
    "authors": "Henrique Lazarini (7Soul1)",
+   "license": "CC0"
+  },
+  {
+   "title": "Golden UI",
+   "url": "https://opengameart.org/content/golden-ui",
+   "authors": "Buch",
    "license": "CC0"
   }
  ],
@@ -191,6 +204,12 @@
    "title": "Shovel Sound",
    "url": "https://opengameart.org/content/shovel-sound",
    "authors": "themightyglider",
+   "license": "CC0"
+  },
+  {
+   "title": "Hammer on Anvil",
+   "url": "https://opengameart.org/content/hammer-on-anvil",
+   "authors": "themightyglider, Duasun",
    "license": "CC0"
   },
   {
@@ -281,6 +300,7 @@
   "Nila122",
   "Pierre Vigier (pvigier)",
   "Radomir Dopieralski",
+  "Sander Frenken (castelonia)",
   "Skorpio",
   "Stephen Challener (Redshrike)",
   "Thane Brimhall (pennomi)",

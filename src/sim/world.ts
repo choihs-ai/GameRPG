@@ -49,6 +49,8 @@ const RUN = 0.42, RUN_UP = 0.7;
 const BROKEN = 1.7;
 /** 결투하는 이방인이 칼을 막으면 이만큼만 들어간다 */
 const HELD = 0.3;
+/** 말을 걸 수 있는 거리 */
+const TALK = 1.65;
 /** 기세가 차는 양. 벨 때(한 번 휘둘러 셋까지), 쓰러뜨릴 때, 튕겨낼 때, 딱 맞춰 피할 때, 무릎 꿇릴 때 */
 const FURY = { hit: 1.3, kill: 4, big: 25, parry: 16, dodge: 12, broken: 20 };
 interface Wound { angle: number; push?: number; heavy?: boolean; crit?: boolean; how?: 'blade' | 'bolt' | 'fire' | 'cut' }
@@ -806,14 +808,16 @@ export class World {
 
   // ---- 말 걸기 ----
 
-  /** 말을 걸 수 있는 가장 가까운 사람 */
+  /** 가까운 정도. 보고 있는 쪽을 조금 가깝게 친다 */
+  private lean(x: number, y: number) { const p = this.player; return dist(p.x, p.y, x, y) + angleGap(Math.atan2(y - p.y, x - p.x), Math.atan2(DIR_Y[p.face], DIR_X[p.face])) * 0.12; }
+  /** 말을 걸 수 있는 가장 가까운 사람. 등지고 서 있어도 가까우면 말을 걸 수 있다 */
   get nearNpc(): Npc | undefined {
     const p = this.player;
     if (p.state !== 'move' || this.inCombat || this.over) return;
-    let best: Npc | undefined, near = 1.5;
+    let best: Npc | undefined, near = 9;
     for (const n of this.npcs) {
-      if (n.gone) continue;
-      const d = dist(p.x, p.y, n.x, n.y) + angleGap(Math.atan2(n.y - p.y, n.x - p.x), Math.atan2(DIR_Y[p.face], DIR_X[p.face])) * 0.12;
+      if (n.gone || dist(p.x, p.y, n.x, n.y) > TALK) continue;
+      const d = this.lean(n.x, n.y);
       if (d < near) { near = d; best = n; }
     }
     return best;
@@ -823,10 +827,10 @@ export class World {
   get near(): { what: 'talk'; npc: Npc } | { what: 'look'; sight: Sight } | { what: 'hoe'; spot: HoeSpot } | { what: 'sow' | 'reap'; i: number } | undefined {
     const p = this.player, npc = this.nearNpc;
     if (this.story.stage === 'spar') return;
-    if (npc) return { what: 'talk', npc };
     if (p.state !== 'move' || this.inCombat || this.over) return;
-    const spot = this.farm.spot(p.x, p.y), bed = this.farm.bed(p.x, p.y, this.clock.day);
     const sight = SIGHTS.find((o) => dist(o.x, o.y, p.x, p.y) < 1.5);
+    if (npc && !(sight && this.lean(sight.x, sight.y) < this.lean(npc.x, npc.y))) return { what: 'talk', npc };
+    const spot = this.farm.spot(p.x, p.y), bed = this.farm.bed(p.x, p.y, this.clock.day);
     if (sight) return { what: 'look', sight };
     if (bed?.ripe) return { what: 'reap', i: bed.i };
     if (spot) return { what: 'hoe', spot };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DUMMIES, LINDE_START, RAT_NEST } from '../src/content/linde';
+import { SIGHTS } from '../src/content/sights';
 import { hhmm, Clock } from '../src/sim/clock';
 import * as S from '../src/sim/stats';
 import { World } from '../src/sim/world';
@@ -58,6 +59,25 @@ describe('린데 지도', () => {
       });
     }
     expect(bad).toEqual([]);
+  });
+  it('사람 바로 앞이면 등지고 서 있어도 말을 걸 수 있다', () => {
+    const w = quiet(), b = w.npcs.find((n) => n.def.id === 'bram')!; b.hold = true;
+    put(w, b.x, b.y + 1.35);
+    for (const face of [0, 1, 2, 3] as const) { w.player.face = face; const n = w.near; expect(n?.what === 'talk' && n.npc.def.id).toBe('bram'); }
+    put(w, b.x, b.y + 1.9); expect(w.near).toBeUndefined();
+  });
+  it('들여다볼 것이 옆에 선 사람에게 가려지지 않는다', () => {
+    const w = quiet();
+    for (const s of SIGHTS) {
+      let seen = false;
+      for (let i = 0; i < 24 && !seen; i++) {
+        const a = (i / 24) * 6.283, x = s.x + Math.cos(a) * 1.1, y = s.y + Math.sin(a) * 1.1;
+        if (w.map.blocked(x, y, 0.28)) continue;
+        put(w, x, y);
+        for (const face of [0, 1, 2, 3] as const) { w.player.face = face; const n = w.near; seen ||= n?.what === 'look' && n.sight === s; }
+      }
+      expect(seen, s.id).toBe(true);
+    }
   });
   it('사람이 벽 속에 서 있지 않다', () => {
     expect(w.npcs.filter((n) => !n.def.pose && w.map.blocked(n.x, n.y, 0.25)).map((n) => n.def.name)).toEqual([]);
