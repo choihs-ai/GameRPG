@@ -164,7 +164,7 @@ describe('밭 갈기와 만묘농 (8-4)', () => {
     expect(w.farm.level(67, 62)).toBe(3); expect(w.farm.level(62, 62)).toBe(0);
     expect(w.farm.spot(...w.farm.stand({ i: 0, dir: -1 }))).toEqual({ i: 0, dir: -1 });
   });
-  it('서른 이랑이면 히든이 열린다. 하루에 다 할 수도 있다', () => {
+  it('서른 이랑이면 만묘농이 될 수 있다. 하루에 다 할 수도 있다', () => {
     const w = quiet(8); w.farm.taught = true;
     let time = 0;
     const log: SimEvent[] = [];
@@ -177,10 +177,10 @@ describe('밭 갈기와 만묘농 (8-4)', () => {
     console.log(`서른 이랑: 괭이질만 ${(time / 60).toFixed(1)}분, 인내 ${w.player.hidden.인내}`);
     run(w, 3); const e = w.events.find((v) => v.t === 'speech') as { speech: Speech };
     expect(e.speech.system).toBe(true);
-    w.events = []; pick(e.speech, '전직한다');
-    expect([w.player.job, w.farm.mine, w.life.hiddenDay]).toEqual(['만묘농', true, w.clock.day]);
-    expect(texts(w)).toContain('[히든 클래스 「만묘농」으로 전직했습니다.]');
-    expect(w.events.find((v) => v.t === 'notice')).toEqual({ t: 'notice', text: '[월드 공지] 최초의 히든 클래스 플레이어가 탄생했습니다.', after: '[드디어.]' });
+    w.events = []; pick(e.speech, '만묘농이 된다');
+    expect([w.player.job, w.farm.mine, w.life.jobDay]).toEqual(['만묘농', true, w.clock.day]);
+    expect(texts(w)).toContain('[직업 「만묘농」을 얻었습니다.]');
+    expect(w.events.some((v) => v.t === 'notice')).toBe(false);
     // 전직하면 무직 상한이 풀린다
     w.player.level = 20; w.gainExp(1e6); expect(w.player.level).toBeGreaterThan(20);
     // 내 밭이 되면 맡기는 사람 없이도 간다
@@ -191,7 +191,7 @@ describe('밭 갈기와 만묘농 (8-4)', () => {
   it('나중에 정한다고 하면 농가 주인이 다시 물어본다', () => {
     const w = quiet(); w.farm.total = 100; w.farm.strips.forEach((s) => { s.done = STROKES; });
     pick(w.work.offer(), '나중에'); expect(w.player.job).toBe('무직');
-    const { s } = said(w, 'farmer'); pick(s, '전직한다'); expect(w.player.job).toBe('만묘농');
+    const { s } = said(w, 'farmer'); pick(s, '만묘농이 된다'); expect(w.player.job).toBe('만묘농');
   });
   it('경작지 위에서는 15% 세고 10% 덜 아프다. 무직에게는 그냥 흙이다', () => {
     const hit = (job: '무직' | '만묘농') => {

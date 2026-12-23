@@ -1,4 +1,6 @@
 import { GEAR, SLOTS } from '../content/gear';
+import { LORE } from '../content/lore';
+import { TITLE_BOAR } from '../content/titles';
 import type { World } from '../sim/world';
 
 const KEY = 'asteria.save.1';
@@ -19,23 +21,26 @@ export function pack(w: World) {
     },
     loot: { dry: w.loot.dry, plain: w.loot.plain, glut: { ...w.loot.glut }, heat: w.loot.heat, cuts: w.cut.used },
     story: { stage: w.story.stage, told: w.story.told, sold: w.story.sold, lost: w.story.lost },
-    life: { lore: [...l.lore], seed: l.seed, won: l.won, owed: l.owed, arrived: l.arrived, jobToday: l.jobToday, jobsDone: l.jobsDone, hiddenDay: l.hiddenDay, paid: l.paid, lastPay: l.lastPay, today: { ...l.today }, report: l.report && { ...l.report } },
+    life: { lore: [...l.lore], seed: l.seed, won: l.won, owed: l.owed, arrived: l.arrived, jobToday: l.jobToday, jobsDone: l.jobsDone, jobDay: l.jobDay, paid: l.paid, lastPay: l.lastPay, today: { ...l.today }, report: l.report && { ...l.report } },
   };
 }
 
 /** 장비가 무기뿐이던 때의 저장도 읽는다. 없어진 이름은 버리고 맨손이나 맨몸이 되지 않게 채운다 */
 function wardrobe(s: Partial<Save> & { weapon?: string; weapons?: string[] }) {
-  const real = (ids: string[] = []) => [...new Set(ids)].filter((id) => GEAR[id]), own = real(['목검', '처음 입은 옷', ...(s.own ?? s.weapons ?? [])]), worn = { 무기: '목검', 옷: '처음 입은 옷', 장신구: '' };
+  const real = (ids: string[] = []) => [...new Set(ids)].filter((id) => GEAR[id]), own = real(['목검', '초보자의 옷', ...(s.own ?? s.weapons ?? [])]), worn = { 무기: '목검', 옷: '초보자의 옷', 장신구: '' };
   for (const slot of SLOTS) { const id = s.worn?.[slot] ?? (slot === '무기' ? s.weapon : undefined); if (id && own.includes(id) && GEAR[id].slot === slot) worn[slot] = id; }
   const kept = (r: Record<string, number> = {}) => Object.fromEntries(Object.entries(r).filter(([id, n]) => own.includes(id) && n > 0));
   return { own, worn, plus: kept(s.plus), spare: kept(s.spare), seen: real(s.seen), scrap: s.scrap ?? 0, fury: s.fury ?? 0 };
 }
 
+/** 이름이 바뀐 칭호 */
+const title = (t: string) => (t === '멧돼지보다 센 고집' ? TITLE_BOAR : t);
+
 export function unpack(w: World, save: Save | Old) {
   const p = w.player, s = save as Partial<Save> & Old;
   Object.assign(p, {
     name: s.name, look: s.look, level: s.level, exp: s.exp, points: s.points, stats: { ...p.stats, ...s.stats }, dummyHits: s.dummyHits, mastery: s.mastery ?? 0, parries: s.parries ?? 0, kills: s.kills, dodges: s.dodges,
-    hurtSum: s.hurtSum, grown: { ...s.grown }, titles: [...s.titles], shownTitle: s.shownTitle,
+    hurtSum: s.hurtSum, grown: { ...s.grown }, titles: s.titles.map(title), shownTitle: s.shownTitle && title(s.shownTitle),
     gold: s.gold ?? 0, bag: { ...s.bag }, ...wardrobe(s), job: s.job ?? '무직', grade: s.grade ?? 0, hidden: { ...s.hidden }, fed: s.fed ?? [], tillCd: s.tillCd ?? 0,
   });
   const f = w.farm, l = w.life;
@@ -45,7 +50,7 @@ export function unpack(w: World, save: Save | Old) {
     f.patch = new Set(patch);
     for (const [i, [done, day, crop, planted]] of Object.entries(strips)) Object.assign(f.strips[Number(i)], { done: Math.abs(done), dir: done < 0 ? -1 : 1, day, crop, planted });
   }
-  if (s.life) Object.assign(l, s.life, { today: { ...s.life.today }, lore: [...(s.life.lore ?? [])] });
+  if (s.life) Object.assign(l, s.life, { jobDay: s.life.jobDay ?? (s.life as { hiddenDay?: number }).hiddenDay ?? 0, today: { ...s.life.today }, lore: (s.life.lore ?? []).filter((id) => LORE[id]) });
   Object.assign(w.story, s.story);
   if (s.loot) { const { cuts, glut, ...rest } = s.loot; Object.assign(w.loot, rest, { glut: { ...glut } }); w.cut.used = cuts; }
   // 지도가 바뀌어 벽 속이 됐을 수도 있으니 밀어낸 자리에서 시작한다

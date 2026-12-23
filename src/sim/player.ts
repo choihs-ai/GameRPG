@@ -29,16 +29,16 @@ const CHAIN5: Swing[] = [ONE, TWO, { ...ONE, mult: 1.2 }, { ...TWO, mult: 1.3 },
 
 /** 숙련 구간. at 은 살아 있는 것을 벤 횟수. 넘을 때마다 기본 공격 자체가 바뀐다 */
 export const MASTERY: { at: number; name: string; note: string }[] = [
-  { at: 0, name: '튕겨내기', note: '맞기 직전에 베면 튕겨내고 되받아친다' },
-  { at: 60, name: '네 번째 칼', note: '연속 베기가 네 번으로 늘어난다' },
-  { at: 160, name: '긴 칼끝', note: '칼이 닿는 거리와 너비가 늘어난다' },
-  { at: 320, name: '다섯 번째 칼', note: '마지막 칼이 온몸으로 돌며 둘레를 벤다' },
-  { at: 600, name: '검기', note: '되받아치는 칼이 앞으로 뻗어 나간다' },
-  { at: 1000, name: '버티는 칼', note: '베는 동안 앞에서 받는 피해가 30% 줄어든다' },
-  { at: 1600, name: '무거운 되받아치기', note: '되받아치는 칼이 더 세진다' },
-  { at: 2500, name: '뻗는 칼', note: '연속 베기의 마지막 칼에서도 검기가 나간다' },
-  { at: 4000, name: '잇단 튕겨내기', note: '튕겨낼 수 있는 틈이 길어진다' },
-  { at: 6000, name: '검', note: '기본 공격이라는 이름이 없어진다' },
+  { at: 0, name: '튕겨내기', note: '맞기 직전에 공격하면 튕겨내고 반격한다' },
+  { at: 60, name: '4연속 베기', note: '연속 공격이 4타로 늘어난다' },
+  { at: 160, name: '사거리 증가', note: '공격이 닿는 거리와 너비가 늘어난다' },
+  { at: 320, name: '회전 베기', note: '5타째에 한 바퀴 돌며 주변을 모두 벤다' },
+  { at: 600, name: '검기', note: '반격할 때 검기가 앞으로 나간다' },
+  { at: 1000, name: '정면 방어', note: '공격하는 동안 앞에서 받는 피해 -30%' },
+  { at: 1600, name: '반격 강화', note: '반격 피해 +35%' },
+  { at: 2500, name: '검기 강화', note: '연속 공격의 마지막 타격에서도 검기가 나간다' },
+  { at: 4000, name: '튕겨내기 강화', note: '튕겨내기 판정 시간 +40%' },
+  { at: 6000, name: '검', note: '기본 공격이 「검」으로 바뀐다' },
 ];
 export const rankOf = (hits: number) => MASTERY.filter((m) => hits >= m.at).length;
 /** 맞기 전 이 시간 안에 새로 누른 칼만 튕겨낸다 */
@@ -95,8 +95,8 @@ export class Player {
   stats: Stats = newStats();
   hp = 1; mp = 1;
   /** 가진 장비와 지금 낀 것, 강화 수치, 같은 것이 더 있는 수, 여태 본 것 */
-  own = ['목검', '처음 입은 옷'];
-  worn: Record<Slot, string> = { 무기: '목검', 옷: '처음 입은 옷', 장신구: '' };
+  own = ['목검', '초보자의 옷'];
+  worn: Record<Slot, string> = { 무기: '목검', 옷: '초보자의 옷', 장신구: '' };
   plus: Record<string, number> = {};
   spare: Record<string, number> = {};
   seen: string[] = [];

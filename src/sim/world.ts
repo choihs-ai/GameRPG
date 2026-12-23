@@ -15,7 +15,9 @@ import { Life, type Picks } from './life';
 import { Loot } from './loot';
 import { GameMap, type TileSet } from './map';
 import { Npc } from './npc';
+import { BOAR_DOWN } from '../content/chat';
 import { SIGHTS, type Sight } from '../content/sights';
+import { TITLE_BOAR, TITLE_DUMMY } from '../content/titles';
 import type { Speech } from './speech';
 import { Story } from './story';
 import { Work } from './work';
@@ -36,7 +38,6 @@ export interface Wave { x: number; y: number; px: number; py: number; aim: numbe
 const WAVE: Pick<Swing, 'mult' | 'knock'> = { mult: 1.5, knock: 0.7 }, WAVE_LIFE = 0.42, WAVE_SPEED = 13;
 interface Target { x: number; y: number; r: number; enemy?: Enemy; dummy?: Dummy; rival?: boolean }
 
-export const TITLE_DUMMY = '허수아비의 단짝', TITLE_HOE = '괭이질 입문', TITLE_BOAR = '멧돼지보다 센 고집';
 /** 허수아비가 새것으로 바뀌는 횟수 */
 export const FRESH_DUMMY = 180;
 /** 죽었을 때 가방에서 사라지는 비율 (5-10) */
@@ -606,7 +607,7 @@ export class World {
     p.mastery++;
     if (p.rank === was) return;
     const m = MASTERY[p.rank - 1];
-    this.emit({ t: 'card', small: `기본 공격 숙련 ${p.rank}`, big: m.name, note: m.note });
+    this.emit({ t: 'card', small: `기본 공격 숙련 ${p.rank}단계`, big: m.name, note: m.note });
     this.sound('level_up', p.x, p.y, 0.8);
   }
 
@@ -618,7 +619,8 @@ export class World {
     // 최초 달성 보상 (5-9)
     this.gainTitle(TITLE_BOAR);
     p.points += 2; this.message('[최초 달성 보상으로 스탯 포인트 2를 받았습니다.]', 'gain');
-    this.emit({ t: 'notice', text: `[월드 공지] 누군가 최초로 「${e.kind.name}」를 쓰러뜨렸습니다.` });
+    this.emit({ t: 'notice', text: `[월드 공지] 누군가 최초로 「${e.kind.name}」를 쓰러뜨렸습니다.`, after: '[드디어.]' });
+    this.story.chat(BOAR_DOWN, 1.8, 4);
   }
 
   private countDummy(charged: boolean, d: Dummy) {

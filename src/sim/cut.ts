@@ -6,10 +6,9 @@ import type { Input, World } from './world';
 /** 뽑기 전의 숨, 지나가는 시간, 지나간 뒤의 정적, 그 뒤에 하나씩 터지는 사이와 다 터지는 데 걸리는 시간. 길이와 반너비는 타일 */
 export const CUT = { draw: 0.34, dash: 0.1, hush: 0.44, beat: 0.07, burst: 0.5, length: 6.5, half: 1.25, mult: 9 };
 export const FULL = 100;
-const COUNT = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 
 /**
- * 「한 칼」. 싸우면서 모인 기세를 한 번에 쓴다. 세상이 멎고, 앞을 가로질러 가고, 조용해졌다가, 지나온 자리에 있던 것이 한꺼번에 베인다.
+ * 「한칼」. 싸우면서 모인 기세를 한 번에 쓴다. 세상이 멎고, 앞을 가로질러 가고, 조용해졌다가, 지나온 자리에 있던 것이 한꺼번에 베인다.
  * 무초검은 스킬을 못 배우니 이것도 기본 공격이다 (8-1)
  */
 export class Cut {
@@ -83,7 +82,7 @@ export class Cut {
     w.freeze = Math.max(w.freeze, 0.1); w.slow = Math.max(w.slow, 0.35);
     w.emit({ t: 'shake', power: 5 + Math.min(4, hit * 0.6) });
     w.sound('hit_heavy', p.x, p.y, 1.5); w.sound('hurt', p.x, p.y, 0.7);
-    if (felled > 1) w.emit({ t: 'word', x: p.x, y: p.y - 1.9, text: `한 칼에 ${COUNT[felled] ?? `${felled}마리`}`, color: '#ffe27a', big: true });
+    if (felled > 1) w.emit({ t: 'word', x: p.x, y: p.y - 1.9, text: `${felled}마리 처치`, color: '#ffe27a', big: true });
   }
 
   /** 지나가는 길에 있는지 */

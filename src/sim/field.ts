@@ -103,16 +103,16 @@ export class Field {
     const { w } = this, { level } = w.player, one = this.fresh(NAMED.filter((n) => (!n.when || n.when(w)) && ENEMIES[n.type].level[0] <= level + 1));
     const e = this.put(one.type, this.level(one.type, 1), at, 0.5, one.name, one.tint);
     if (!this.done) w.loot.oath = '희귀';
-    this.open({ what: 'named', name: one.name, note: one.note, foes: [e], limit: 80 }, `[이름난 ${ENEMIES[one.type].name} 「${one.name}」${josa(one.name)} 근처에 나타났습니다.]`, one.chat);
+    this.open({ what: 'named', name: one.name, note: one.note, foes: [e], limit: 80 }, `[정예 몬스터 「${one.name}」${josa(one.name)} 근처에 나타났습니다.]`, one.chat);
   }
   private horde(at: [number, number]) {
     const { w } = this, one = this.fresh(HORDES.filter((h) => h.level <= w.player.level + 1)), n = Math.floor(w.rng.range(one.n[0], one.n[1] + 1));
     const foes = Array.from({ length: n }, () => this.put(one.type, this.level(one.type, -1), at, 2.6));
-    this.open({ what: 'horde', name: one.name, note: one.note, foes, limit: 80 }, `[${one.name}가 근처로 몰려옵니다. ${n}마리입니다.]`, one.chat);
+    this.open({ what: 'horde', name: one.name, note: one.note, foes, limit: 80 }, `[${one.name}가 근처에 나타났습니다. ${n}마리입니다.]`, one.chat);
   }
   private gold(at: [number, number]) {
     const e = this.put('gold_rabbit', this.level('gold_rabbit'), at, 0.5);
-    this.open({ what: 'gold', name: GOLD.name, note: GOLD.note, foes: [e], limit: 75 }, '[금뿔토끼가 근처에서 풀을 뜯고 있습니다.]', GOLD.chat);
+    this.open({ what: 'gold', name: GOLD.name, note: GOLD.note, foes: [e], limit: 75 }, '[금뿔토끼가 근처에 나타났습니다.]', GOLD.chat);
   }
   private chased(at: [number, number]) {
     const { w } = this, p = w.player, one = this.fresh(CHASED.filter((c) => c.level <= p.level + 1).map((c) => ({ ...c, name: c.type }))), n = w.npcs.find((o) => o.def.id === 'u_run')!;
@@ -122,14 +122,14 @@ export class Field {
     const foes = Array.from({ length: one.n }, () => this.put(one.type, this.level(one.type, -1), [at[0] + Math.cos(back) * 2.6, at[1] + Math.sin(back) * 2.6], 1.4));
     for (const e of foes) { e.homeX = p.x; e.homeY = p.y; e.to('chase'); e.cool = 1.5 + w.rng.next(); }
     w.story.send(n, p.x - Math.cos(back) * 1.6, p.y - Math.sin(back) * 1.6, 4.4);
-    this.open({ what: 'chased', name: '쫓기는 이방인', note: '이쪽으로 달려온다', foes, limit: 60, user: n, lines: one }, '[누군가 쫓기고 있습니다.]');
+    this.open({ what: 'chased', name: '쫓기는 이방인', note: '몬스터에게 쫓기고 있다', foes, limit: 60, user: n, lines: one }, '[몬스터에게 쫓기는 이방인이 있습니다.]');
     const cry = (i: number) => { if (this.now?.user === n && one.cries[i]) { w.emit({ t: 'bark', npc: n.def.id, text: one.cries[i] }); w.story.soon(2.6, () => cry(i + 1)); } };
     w.story.soon(0.4, () => cry(0));
   }
   private king() {
     const [mx, my] = RAT_NEST.mouth, e = this.put('rat_king', this.level('rat_king', 1), [mx, my + 1.6], 0.2);
     const foes = [e, ...Array.from({ length: 5 }, () => this.put('sewer_rat', this.level('sewer_rat', -2), [mx, my + 2.4], 2))];
-    this.open({ what: 'king', name: KING.name, note: KING.note, foes, limit: 150 }, '[린데 북쪽 하수도에 「살찐 쥐왕」이 올라왔습니다.]', KING.chat);
+    this.open({ what: 'king', name: KING.name, note: KING.note, foes, limit: 150 }, '[보스 「살찐 쥐왕」이 린데 북쪽 하수도에 나타났습니다.]', KING.chat);
   }
 
   // ---- 만나고 끝나기 ----
@@ -141,14 +141,14 @@ export class Field {
     if (a.what === 'horde') for (const o of a.foes) if (o.alive && !o.angry) { o.to('chase'); o.cool = w.rng.range(0.4, 2.4); }
     if (a.what === 'gold') { a.t = Math.max(a.t, a.limit - 42); return; }
     if (a.what !== 'named' && a.what !== 'king') return;
-    w.emit({ t: 'card', small: a.what === 'king' ? `Lv.${e.level} 하수도의 임금` : `Lv.${e.level} 이름난 ${e.kind.name}`, big: e.name, note: a.note });
+    w.emit({ t: 'card', small: a.what === 'king' ? `Lv.${e.level} 보스` : `Lv.${e.level} 정예 ${e.kind.name}`, big: e.name, note: a.note });
     w.sound(e.kind.sound.attack, e.x, e.y, 1.6); w.emit({ t: 'shake', power: 2.5 });
   }
   private finish(a: Affair) {
     const { w } = this, p = w.player, [x, y] = a.last;
     this.now = undefined; this.done++; this.wait = w.rng.range(...GAP);
     if (a.what === 'horde') {
-      w.message(`[${a.name}를 다 잡았습니다.]`, 'gain'); w.emit({ t: 'shake', power: 4 });
+      w.message(`[${a.name}를 모두 처치했습니다.]`, 'gain'); w.emit({ t: 'shake', power: 4 });
       w.loot.prize(a.foes[0], a.all >= 14 ? 0.5 : 0.35, x, y);
       w.gainGold(Math.round(a.all * 14 * (1 + p.level * 0.08)), x, y, 'coins_many');
     } else if (a.what === 'chased' && a.user) {
@@ -174,7 +174,7 @@ export class Field {
   envy(id: string, grade: Grade) {
     if (grade !== '영웅' && grade !== '전설') return;
     const { w } = this;
-    if (grade === '전설') { w.emit({ t: 'notice', text: `[월드 공지] 누군가 전설 등급 「${id}」을 손에 넣었습니다.` }); w.emit({ t: 'sting', id: 'victory' }); }
+    if (grade === '전설') { w.emit({ t: 'notice', text: `[월드 공지] 누군가 전설 장비 「${id}」을 획득했습니다.` }); w.emit({ t: 'sting', id: 'victory' }); }
     if (w.story.stage === 'after') w.story.chat(w.rng.pick(ENVY[grade]).map(([who, text]) => [who, text.replace('{n}', id)]), 1.7, 3);
   }
 
@@ -187,9 +187,9 @@ export class Field {
     if (!now || !e) return;
     const at: [number, number] | undefined = dist(e.x, e.y, p.x, p.y) > 5 ? [e.x, e.y] : undefined, left = now.foes.filter((o) => o.alive).length;
     if (now.what === 'horde') return { text: `${now.name} ${now.all - left} / ${now.all}`, note: now.note, at, done: 1 - left / now.all, hot: true };
-    if (now.what === 'chased') return { text: '쫓기는 사람 구하기', note: `남은 ${e.kind.name} ${left}`, at, done: 1 - left / now.all, hot: true };
+    if (now.what === 'chased') return { text: '쫓기는 이방인 구하기', note: `남은 ${e.kind.name} ${left}`, at, done: 1 - left / now.all, hot: true };
     if (now.what === 'gold') return { text: '금뿔토끼 잡기', note: now.met ? `${Math.max(0, Math.ceil(now.limit - now.t))}초 뒤에 굴로 들어간다` : now.note, at, hot: true };
-    return { text: `「${now.name}」 사냥`, note: now.note, at, hot: true };
+    return { text: `「${now.name}」 처치`, note: now.note, at, hot: true };
   }
   /** 작은 지도에 찍을 자리 */
   get dots(): [number, number][] { return this.now ? this.now.foes.filter((e) => e.alive).map((e) => [e.x, e.y]) : []; }

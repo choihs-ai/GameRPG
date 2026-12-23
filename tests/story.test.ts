@@ -58,7 +58,7 @@ function lose(s: Seat) {
   s.until('구출', () => s.w.story.stage === 'bram', () => NO_INPUT, 10);
 }
 function learn(s: Seat) {
-  s.pick = labels('하겠습니다', '받겠습니다', '전직한다');
+  s.pick = labels('하겠습니다', '배우겠습니다', '배운다');
   s.walk(46.4, 36.1); s.talk('bram'); expect(s.w.story.stage).toBe('train');
   s.walk(44.2, 36.1); s.walk(DUMMIES[1][0] - 1.1, DUMMIES[1][1]); s.w.player.face = 3;
   s.step(press({ attackHit: true, attack: true }));
@@ -76,8 +76,8 @@ describe('시작하는 날', () => {
       const s = fresh(seed), { w } = s, p = w.player, marks: string[] = [], mark = (n: string) => marks.push(`${n} ${Math.floor(s.t / 60)}:${String(Math.floor(s.t % 60)).padStart(2, '0')}(${w.clock.asteria.toFixed(1)}시)`);
       lose(s); mark('구출'); expect(p.hp).toBeGreaterThan(0); expect(w.story.lost).toBe(true);
       learn(s); mark('전직'); s.step();
-      expect([p.job, p.level]).toEqual(['무초검', 1]); expect(w.life.hiddenDay).toBe(1);
-      expect(s.log.some((e) => e.t === 'notice' && e.text.startsWith('[월드 공지]'))).toBe(true);
+      expect([p.job, p.level]).toEqual(['무초검', 1]); expect(w.life.jobDay).toBe(1);
+      expect(s.log.some((e) => e.t === 'notice')).toBe(false);
       spar(s); mark('연습'); expect(p.level).toBe(5); expect(p.weapon.name).toBe('이 빠진 장검');
       expect(w.clock.asteria).toBeGreaterThan(17.5);
       s.walk(30.5, 33.5);
@@ -97,7 +97,7 @@ describe('시작하는 날', () => {
   it('목검으로 다 잡으면 브람의 말이 달라진다', () => {
     const s = fresh(4), { w } = s; w.player.stats.힘 = 300; w.player.stats.체력 = 300; w.heal();
     s.walk(30.5, 34); s.until('사냥', () => w.story.stage === 'bram', hunter(w, DOGS), 60);
-    expect(w.story.lost).toBe(false); expect(s.lines).toContain('그 목검으로 셋을.');
+    expect(w.story.lost).toBe(false); expect(s.lines).toContain('혼자서 세 마리를 다 잡았다고? 목검으로?');
   });
   it('삼백 번을 안 하겠다고 해도 되고, 전직을 미뤄도 된다', () => {
     const s = fresh(6), { w } = s; lose(s); s.pick = labels('안 합니다'); s.walk(46.4, 36.1); s.talk('bram'); expect(w.story.stage).toBe('bram');

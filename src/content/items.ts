@@ -5,16 +5,16 @@ export interface Buff { seconds: number; hp?: number; defense?: number; attack?:
 
 const item = (name: string, price: number, note: string, food?: Buff): Item => ({ name, price, note, food });
 export const ITEMS: Record<string, Item> = Object.fromEntries([
-  item('쥐 꼬리', 3, '하수도 쥐에게서 나왔다.'),
-  item('토끼 뿔', 30, '단추를 만든다고 한다.'),
-  item('밭쥐 꼬리', 16, '농가에서 세어 보고 값을 쳐준다.'),
-  item('들개 가죽', 50, '털이 많이 빠진다.'),
-  item('타다 만 짚', 70, '밤에 움직이던 허수아비의 속.'),
-  item('멧돼지 엄니', 900, '밭을 망치던 멧돼지의 엄니.'),
-  item('볶은 보리', 110, '먹으면 3분 동안 최대 HP가 15% 오른다.', { seconds: 180, hp: 0.15 }),
-  item('삶은 콩', 170, '먹으면 3분 동안 방어력이 15 오른다.', { seconds: 180, defense: 15 }),
-  item('매운 고추', 190, '먹으면 3분 동안 공격력이 12% 오른다.', { seconds: 180, attack: 0.12 }),
-  item('찐 호박', 320, '먹으면 3분 동안 HP가 초마다 1% 찬다.', { seconds: 180, regen: 0.01 }),
+  item('쥐 꼬리', 3, '잡화점에서 아주 싸게 산다.'),
+  item('토끼 뿔', 30, '단추나 장신구를 만드는 데 쓴다.'),
+  item('밭쥐 꼬리', 16, '밭쥐를 잡은 증거로 농가에서 값을 쳐준다.'),
+  item('들개 가죽', 50, '질겨서 장갑이나 가방을 만드는 데 쓴다.'),
+  item('타다 만 짚', 70, '밤에 움직이던 허수아비에서 나왔다. 약초꾼들이 산다.'),
+  item('멧돼지 엄니', 900, '크고 단단하다. 비싸게 팔린다.'),
+  item('볶은 보리', 110, '먹으면 3분 동안 최대 HP +15%.', { seconds: 180, hp: 0.15 }),
+  item('삶은 콩', 170, '먹으면 3분 동안 방어력 +15.', { seconds: 180, defense: 15 }),
+  item('매운 고추', 190, '먹으면 3분 동안 공격력 +12%.', { seconds: 180, attack: 0.12 }),
+  item('찐 호박', 320, '먹으면 3분 동안 HP가 초당 1% 회복.', { seconds: 180, regen: 0.01 }),
 ].map((i) => [i.name, i]));
 
 /** 만묘농이 제 밭에 심는 것 (8-4). days 는 자라는 데 걸리는 현실 날 */

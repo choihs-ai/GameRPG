@@ -32,8 +32,8 @@ export class Life {
   /** 오늘 아침 들어온 환전금 */
   arrived = 0;
   jobToday = false; jobsDone = 0;
-  /** 첫 히든을 얻은 날. 0 이면 아직 */
-  hiddenDay = 0;
+  /** 직업을 얻은 날. 0 이면 아직 */
+  jobDay = 0;
   paid = 0;
   /** 어젯밤 집주인에게 보낸 돈 */
   lastPay = 0;

@@ -2,7 +2,8 @@ import { dist } from '../core/math';
 import { CROPS, SEEDS_A_DAY, YIELD } from '../content/items';
 import { A_DAY, COINS, Farm, FOR_HIDDEN, GRADES, SOIL_POWER, STROKES, TILL_COOL, facing, type HoeSpot } from './farm';
 import type { Speech } from './speech';
-import { TITLE_HOE, type Input, type World } from './world';
+import { TITLE_HOE } from '../content/titles';
+import type { Input, World } from './world';
 
 /** 인내가 열리는 시간과 자라는 속도 (5-4) */
 const ENDURE_AT = 90, ENDURE_EVERY = 60, ENDURE_A_DAY = 2;
@@ -107,7 +108,7 @@ export class Work {
     if (!farm.mine) {
       w.gainGold(COINS, p.x, p.y, 'coins');
       w.message(`[밭 갈기 ${farm.today} / ${A_DAY}]`);
-      if (farm.today >= A_DAY) { farm.quest = false; this.flow = 0; farm.beat = 9; w.emit({ t: 'bark', npc: 'farmer', text: '한 뙈기 다 됐구먼. 더 하려면 또 오게.' }); }
+      if (farm.today >= A_DAY) { farm.quest = false; this.flow = 0; farm.beat = 9; w.emit({ t: 'bark', npc: 'farmer', text: '한 뙈기 다 됐구먼. 수고했네.' }); }
     }
     if (farm.total === 10) { w.gainTitle(TITLE_HOE); p.hidden.인내 = (p.hidden.인내 ?? 0) + 1; }
     if (farm.total === FOR_HIDDEN && p.job === '무직') { w.message(`[밭을 ${FOR_HIDDEN}이랑 갈았습니다.]`); this.answer = 2.2; }
@@ -121,7 +122,7 @@ export class Work {
     p.grade = grade;
     if (grade === 2) { w.message('[밭을 1만 이랑 갈았습니다.]', 'gain'); w.message('[……정말로요?]'); }
     else w.message('[밭을 1천 이랑 갈았습니다.]', 'gain');
-    w.message(`[히든 클래스 「만묘농」의 등급이 ${GRADES[grade]}으로 올랐습니다.]`, 'gain');
+    w.message(`[직업 「만묘농」의 등급이 ${GRADES[grade]}으로 올랐습니다.]`, 'gain');
     w.emit({ t: 'levelUp', x: p.x, y: p.y });
   }
 
@@ -144,8 +145,8 @@ export class Work {
   offer(): Speech {
     return {
       system: true,
-      lines: ['[히든 퀘스트가 발생했습니다.]', '[히든 클래스 「만묘농」으로 전직할 수 있습니다.]', '[전직하면 바꿀 수 없습니다. 기본 직업과 다른 히든 클래스의 길은 닫힙니다.]'],
-      choices: [{ label: '전직한다', pick: () => this.become() }, { label: '나중에 정한다', pick: () => {} }],
+      lines: ['[직업 「만묘농」을 얻을 수 있습니다.]', '[내가 간 땅에서 싸우면 강해집니다. 농작물도 심을 수 있습니다.]', '[직업은 한 번 정하면 바꿀 수 없습니다.]'],
+      choices: [{ label: '만묘농이 된다', pick: () => this.become() }, { label: '나중에 정한다', pick: () => {} }],
     };
   }
   get waiting() { return this.farm.total >= FOR_HIDDEN && this.w.player.job === '무직'; }
@@ -153,8 +154,7 @@ export class Work {
     const { w, farm } = this, p = w.player;
     if (p.job !== '무직') return;
     p.job = '만묘농'; p.grade = 0; farm.mine = true; farm.quest = false;
-    w.message('[히든 클래스 「만묘농」으로 전직했습니다.]', 'gain');
-    w.message('[내가 간 땅은 경작지가 됩니다.]');
+    w.message('[직업 「만묘농」을 얻었습니다.]', 'gain');
     w.message('[스킬 「밭갈이」를 얻었습니다.]', 'gain');
     w.emit({ t: 'soil' });
     w.story.farmer();

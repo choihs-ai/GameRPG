@@ -23,7 +23,7 @@ const show = (el: HTMLElement, on: boolean) => { if (el.hidden === on) el.hidden
 const SWORD = ['..............WW', '.............WLW', '............WLW.', '...........WLW..', '..........WLW...', '.........WLW....', '........WLW.....', '.......WLW......', '..G...WLW.......', '..GG.WLW........', '...GGLW.........', '....GG..........', '...BGGG.........', '..BB..GG........', '.BB.............', 'BB..............'];
 const TUMBLE = ['....WWWWW...', '..WWW...WWW.', '.WW.......WW', '.W.........W', 'WW..........', 'W.......W...', 'W......WWW..', 'WW....WWWWW.', '.W.....WWW..', '.WW...WWW...', '..WWWWWW....', '....WW......'];
 
-/** 한 칼. 가로질러 지나간 자리 */
+/** 한칼. 가로질러 지나간 자리 */
 const SLASH = ['..............W.', '.............WW.', '............WWL.', '...........WWL..', '.........WWWL...', '........WWWL....', '......WWWWL.....', '.....WWWWL......', '...WWWWLL.......', '..WWWWL.........', '.WWWLL....G.....', 'WWLL.....GGG....', 'L.........G.....', '...G............', '..GGG...........', '...G............'];
 const HOE = ['.........BB.', '........BB..', '.WWW...BB...', 'WLLWW.BB....', 'WL.WLBB.....', 'W...BLW.....', '...BB.LW....', '..BB...W....', '.BB.........', 'BB..........'];
 const FURROW = ['............', '..W...W...W.', '.WGW.WGW.WGW', '..G...G...G.', 'BBBBBBBBBBBB', '.b.b.b.b.b.b', 'BBBBBBBBBBBB', 'b.b.b.b.b.b.', 'BBBBBBBBBBBB'];
@@ -142,8 +142,8 @@ export class Ui {
     box.style.setProperty('--c', TINT[g.grade]);
     box.querySelector('.got')!.innerHTML = `${pic(id, 3)}<div><em>${g.grade} ${g.slot}</em><h2>${esc(id)}</h2>${nums ? `<div class="nums">${nums}</div>` : ''}</div>
       <dl>${g.perk ? `<dt>효과</dt><dd>${esc(g.perk)}</dd>` : ''}${g.market ? `<dt>거래소 시세</dt><dd>${w.loot.price(id).toLocaleString()}G <small>팔면 ${this.cost(id)}원</small></dd>` : ''}</dl>
-      <p>${esc(g.note)}</p>${g.market ? '<small>들고 다녀도 되고, 접속을 마친 뒤 거래소에 팔아도 된다.</small>' : ''}`;
-    box.querySelector('.row')!.innerHTML = on ? '<button type="button">확인</button>' : `<button type="button" data-put="${esc(id)}">바로 쓴다</button><button type="button" class="off">넣어 둔다</button>`;
+      <p>${esc(g.note)}</p>${g.market ? '<small>접속을 마친 뒤 거래소에서 팔 수 있다.</small>' : ''}`;
+    box.querySelector('.row')!.innerHTML = on ? '<button type="button">확인</button>' : `<button type="button" data-put="${esc(id)}">장착</button><button type="button" class="off">가방에 넣기</button>`;
     box.hidden = false; this.closed = done;
     this.hooks.sound('window_open'); this.hooks.opened(true);
   }
@@ -162,7 +162,7 @@ export class Ui {
     const { w } = this, p = w.player, g = GEAR[f.id], on = p.worn[g.slot] === f.id;
     box.style.setProperty('--c', TINT[g.grade]);
     box.innerHTML = `${pic(f.id, 2)}<div><small>${g.grade} ${g.slot}</small><b>${esc(called(f.id, w.loot.plus(f.id)))}</b><div class="nums">${this.versus(f.id)}</div></div>${g.perk ? `<p>${esc(g.perk)}</p>` : ''}
-      <div class="row">${on ? `<em>${f.had ? '끼고 있는 것' : '바로 끼었다'}</em>` : f.had ? `<em>${1 + (p.spare[f.id] ?? 0)}개째</em>` : '<button type="button">바로 쓴다</button>'}${g.market ? `<small>팔면 ${this.cost(f.id)}원</small>` : ''}</div>`;
+      <div class="row">${on ? `<em>${f.had ? '장착 중' : '장착했다'}</em>` : f.had ? `<em>${1 + (p.spare[f.id] ?? 0)}개째</em>` : '<button type="button">장착</button>'}${g.market ? `<small>팔면 ${this.cost(f.id)}원</small>` : ''}</div>`;
     // 새 것이 뜰 때마다 튀어나오는 움직임을 다시 튼다
     box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
   }
@@ -232,7 +232,7 @@ export class Ui {
     // 무초검에게는 MP 대신 기세가 있다
     const mp = document.querySelector<HTMLElement>('.bar.mp')!;
     mp.classList.toggle('fury', sword); mp.classList.toggle('full', full);
-    if (sword) { this.bar('.bar.mp', p.fury, FULL, false); this.set2(mp.lastElementChild as HTMLElement, full ? '기세가 다 찼다' : '기세'); } else this.bar('.bar.mp', p.mp, w.maxMp);
+    if (sword) { this.bar('.bar.mp', p.fury, FULL, false); this.set2(mp.lastElementChild as HTMLElement, full ? '한칼 사용 가능' : '기세'); } else this.bar('.bar.mp', p.mp, w.maxMp);
     show($('cut'), sword); $('cut').classList.toggle('full', full);
     if (this.cache.get('fury') !== String(Math.floor(p.fury))) { this.cache.set('fury', String(Math.floor(p.fury))); $('cut').style.setProperty('--k', String(p.fury / FULL)); }
     this.set('lv', `Lv.${p.level}`); this.set('nick', p.name);
@@ -270,7 +270,7 @@ export class Ui {
       const b = $('boss');
       this.set2(b.firstElementChild as HTMLElement, `Lv.${boss.level} ${boss.name}`); this.bar('#boss .bar', boss.hp, boss.maxHp, false);
       // 튕겨낼 때마다 하나씩 깨진다
-      this.set2(b.lastElementChild as HTMLElement, boss.broken ? '무너졌다. 지금 친다' : boss.fullGuard ? '◆'.repeat(Math.max(0, boss.guard)) + '◇'.repeat(boss.fullGuard - Math.max(0, boss.guard)) : '');
+      this.set2(b.lastElementChild as HTMLElement, boss.broken ? '자세가 무너졌다' : boss.fullGuard ? '◆'.repeat(Math.max(0, boss.guard)) + '◇'.repeat(boss.fullGuard - Math.max(0, boss.guard)) : '');
       b.classList.toggle('down', boss.broken);
     }
     if (this.found.length && !this.statusOpen && !this.itemOpen && (this.found[0].left -= dt) <= 0) { this.found.shift(); this.lootCard(); }
@@ -470,7 +470,7 @@ export class Ui {
       title: () => (p.titles.length ? `<ul>${p.titles.map((t) => `<li>${esc(t)} <button type="button" data-wear="${esc(t)}">${p.shownTitle === t ? '내리기' : '내걸기'}</button></li>`).join('')}</ul><hr><small>얻은 칭호의 효과는 내걸지 않아도 전부 적용됩니다.</small>` : '<small>획득한 칭호가 없습니다.</small>'),
       bag: () => { const all = Object.entries(p.bag); return `<dl><dt>골드</dt><dd>${p.gold.toLocaleString()}G</dd><dt>재료 값</dt><dd>${w.bagWorth(false).toLocaleString()}G</dd></dl><hr>${all.length ? `<ul class="bag">${all.map(([k, n]) => `<li><b>${esc(k)}</b> ×${n}${ITEMS[k].food ? `<button type="button" data-eat="${esc(k)}">먹기</button>` : ''}<small>${esc(ITEMS[k].note)}</small></li>`).join('')}</ul>` : '<small>가방이 비었습니다.</small>'}<hr><small>쓰러지면 가방에 든 것의 10~20%가 사라집니다. 재료는 잡화점에서 팔 수 있습니다.</small>`; },
       gear: () => this.wardrobe(),
-      lore: () => { const all = [...w.life.lore].reverse().filter((k) => LORE[k]); const html = all.length ? `<div class="lore">${all.map((k) => `<h3>${esc(LORE[k].title)}${this.unread.has(k) ? ' <em>새로 적힘</em>' : ''}</h3><p>${esc(LORE[k].text)}</p>`).join('')}</div><hr><small>${all.length} / ${Object.keys(LORE).length}. 보고 들은 것이 여기에 적힙니다.</small>` : '<small>아직 적힌 것이 없습니다.</small>'; this.unread.clear(); return html; },
+      lore: () => { const all = [...w.life.lore].reverse().filter((k) => LORE[k]); const html = all.length ? `<div class="lore">${all.map((k) => `<h3>${esc(LORE[k].title)}${this.unread.has(k) ? ' <em>새 기록</em>' : ''}</h3><p>${esc(LORE[k].text)}</p>`).join('')}</div><hr><small>${all.length} / ${Object.keys(LORE).length}. 보고 들은 내용이 여기에 기록됩니다.</small>` : '<small>아직 기록이 없습니다.</small>'; this.unread.clear(); return html; },
       opt: () => { return `<div class="opt"><button type="button" data-opt="sound">소리: ${loud(this.hooks.volume())}</button><button type="button" data-opt="music">음악: ${loud(this.hooks.tune())}</button><button type="button" data-opt="full">전체 화면</button><button type="button" data-opt="out">${this.leaving ? '한 번 더 누르면 오늘 접속을 마칩니다' : '로그아웃'}</button><button type="button" data-opt="who">만든 사람들</button></div><hr><small>${w.clock.day}일째 접속 (${dateOf(w.clock.day).m}월 ${dateOf(w.clock.day).d}일). 5초마다 저절로 저장합니다.</small>`; },
     }[this.tab]!();
   }
@@ -479,20 +479,20 @@ export class Ui {
     const { w } = this, p = w.player, pct = (n: number) => `${(n * 100).toFixed(1)}%`, name = (id: string) => esc(called(id, w.loot.plus(id))), tint = (id: string) => `--c:${id ? TINT[GEAR[id].grade] : '#5d7d95'}`;
     const worn = SLOTS.map((slot) => { const id = p.worn[slot]; return `<li style="${tint(id)}">${id ? pic(id, 2) : '<i class="icon none"></i>'}<div><small>${slot}</small><b>${id ? name(id) : '비어 있음'}</b>${id ? `<p class="nums">${this.versus(id)}</p><p>${esc(GEAR[id].perk ?? GEAR[id].note)}</p>` : ''}</div></li>`; }).join('');
     const rest = p.own.filter((id) => p.worn[GEAR[id].slot] !== id).sort((a, b) => SLOTS.indexOf(GEAR[a].slot) - SLOTS.indexOf(GEAR[b].slot) || gradeOf(b) - gradeOf(a) || GEAR[b].power - GEAR[a].power);
-    const row = (id: string) => `<li style="${tint(id)}">${pic(id)}<div><b>${name(id)}</b>${p.spare[id] ? ` <small>${1 + p.spare[id]}개</small>` : ''}<p class="nums">${this.versus(id)}</p><p>${esc(GEAR[id].perk ?? GEAR[id].note)}</p></div><button type="button" data-put="${esc(id)}">끼기</button></li>`;
-    const from = (id: string) => [...new Set(GEAR[id].from!.map((k) => (k === 'elite' ? '이름난 놈' : ENEMIES[k].name)))].join(', '), { pick } = this, seen = p.seen.includes(pick);
+    const row = (id: string) => `<li style="${tint(id)}">${pic(id)}<div><b>${name(id)}</b>${p.spare[id] ? ` <small>${1 + p.spare[id]}개</small>` : ''}<p class="nums">${this.versus(id)}</p><p>${esc(GEAR[id].perk ?? GEAR[id].note)}</p></div><button type="button" data-put="${esc(id)}">장착</button></li>`;
+    const from = (id: string) => [...new Set(GEAR[id].from!.map((k) => (k === 'elite' ? '정예 몬스터' : ENEMIES[k].name)))].join(', '), { pick } = this, seen = p.seen.includes(pick);
     return `<ul class="worn">${worn}</ul>
       <dl><dt>공격력</dt><dd>${attackPower(p.stats, w.loot.force).toFixed(1)}</dd><dt>방어력</dt><dd>${Math.round(defense(p.stats) + w.loot.armor + w.fed('defense'))}</dd><dt>치명타</dt><dd>${pct(Math.min(0.75, critRate(p.stats) + w.loot.perk('crit')))}</dd><dt>쇳조각</dt><dd>${p.scrap}개</dd></dl>
       ${rest.length ? `<hr><ul class="rest">${rest.map(row).join('')}</ul>` : ''}<hr>
       <h3>도감 ${FOUND.filter((id) => p.seen.includes(id)).length} / ${FOUND.length}</h3>
       <div class="dex">${FOUND.map((id) => `<button type="button" data-dex="${esc(id)}" style="${tint(id)}" class="${p.seen.includes(id) ? '' : 'no'}" aria-pressed="${pick === id}" aria-label="${p.seen.includes(id) ? esc(id) : '아직 못 본 것'}">${pic(id)}</button>`).join('')}</div>
-      <p class="tell">${!pick ? '그림자로 보이는 것은 아직 못 본 것이다. 누르면 어디서 나오는지 알 수 있다.' : `<b style="${tint(pick)}">${seen ? esc(pick) : `${GEAR[pick].grade} ${GEAR[pick].slot}`}</b> ${seen ? esc(GEAR[pick].note) : ''} <small>${from(pick)}에게서 나온다.${seen ? ` 팔면 ${this.cost(pick)}원.` : ''}</small>`}</p>`;
+      <p class="tell">${!pick ? '아직 얻지 못한 장비는 그림자로 보인다. 누르면 어디서 나오는지 볼 수 있다.' : `<b style="${tint(pick)}">${seen ? esc(pick) : `${GEAR[pick].grade} ${GEAR[pick].slot}`}</b> ${seen ? esc(GEAR[pick].note) : ''} <small>드롭: ${from(pick)}${seen ? `. 팔면 ${this.cost(pick)}원` : ''}</small>`}</p>`;
   }
   /** 무초검의 기본 공격이 어디까지 자랐는지. 다음 것 하나만 미리 보인다 */
   private sword() {
     const p = this.w.player, next = MASTERY[p.rank];
-    return `<ul><li>[기본 공격] 숙련 ${p.rank}<br><small>공격력 +${Math.round((this.w.edge - 1) * 100)}%. 벤 횟수 ${p.mastery.toLocaleString()}. 튕겨낸 횟수 ${p.parries.toLocaleString()}</small></li><li>[기본 공격: 한 칼]<br><small>기세가 다 차면 쓴다. 앞을 가로질러, 지나온 자리에 있던 것을 공격력의 ${(CUT.mult * (1 + this.w.loot.perk('cut'))).toFixed(1)}배로 한꺼번에 벤다. 여태 ${this.w.cut.used.toLocaleString()}번</small></li></ul><hr>
-      <ul class="bag">${MASTERY.slice(0, p.rank).map((m) => `<li><b>${m.name}</b><small>${m.note}</small></li>`).join('')}${next ? `<li class="next"><b>${next.name}</b><small>${next.note}. ${(next.at - p.mastery).toLocaleString()}번 더 베면 열린다</small></li>` : ''}</ul><hr><small>스킬은 배울 수 없습니다.</small>`;
+    return `<ul><li>[기본 공격] 숙련 ${p.rank}단계<br><small>공격력 +${Math.round((this.w.edge - 1) * 100)}%. 적중 ${p.mastery.toLocaleString()}회. 튕겨내기 ${p.parries.toLocaleString()}회</small></li><li>[한칼]<br><small>기세가 가득 차면 쓸 수 있다. 앞으로 돌진하며 지나온 자리의 적을 모두 베어 공격력의 ${Math.round(CUT.mult * (1 + this.w.loot.perk('cut')) * 100)}% 피해를 준다. 사용 ${this.w.cut.used.toLocaleString()}회</small></li></ul><hr>
+      <ul class="bag">${MASTERY.slice(0, p.rank).map((m) => `<li><b>${m.name}</b><small>${m.note}</small></li>`).join('')}${next ? `<li class="next"><b>${next.name}</b><small>${next.note}. ${(next.at - p.mastery).toLocaleString()}회 더 적중하면 열린다</small></li>` : ''}</ul><hr><small>스킬은 배울 수 없습니다.</small>`;
   }
   private async people() {
     const c = await loadJson<Credits>('credits.json');

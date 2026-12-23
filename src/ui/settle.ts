@@ -67,8 +67,8 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
     <p class="next">내일 아침 잔액 <b id="after"></b></p>
     <div class="foot"><button type="button" id="code">백업 코드 복사</button><button type="button" id="again">다음 날 접속</button></div>
     <textarea id="codetext" readonly hidden rows="3" aria-label="백업 코드"></textarea>
-    <small id="codesaid">다른 기기로 옮기거나 저장이 지워졌을 때 이 코드로 되살린다.</small>
-    ${r.day === 3 && canAddHome() ? '<p class="home">사파리는 7일 동안 안 열면 저장을 지운다. 공유 버튼에서 "홈 화면에 추가"를 누르면 안 지워진다. 옮길 때는 백업 코드를 쓴다.</p>' : ''}
+    <small id="codesaid">다른 기기로 옮기거나 저장이 지워졌을 때 쓰는 코드입니다.</small>
+    ${r.day === 3 && canAddHome() ? '<p class="home">사파리는 7일 동안 안 열면 저장을 지웁니다. 공유 버튼에서 "홈 화면에 추가"를 누르면 지워지지 않습니다.</p>' : ''}
   </div>`;
   root.hidden = false;
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`);
@@ -79,10 +79,10 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
     for (const b of root.querySelectorAll<HTMLElement>('[data-sell]')) {
       const id = b.dataset.sell!, n = put[id] ?? 0, all = have(id), plus = w.loot.plus(id), worn = Object.values(p.worn).includes(id);
       b.setAttribute('aria-pressed', String(n > 0));
-      b.querySelector('i:not(.icon)')!.textContent = `${n ? `${all > 1 ? `${all}개 가운데 ${n}개` : ''}` : all > 1 ? `${all}개` : ''}${n === all && plus ? ` +${plus} 포함` : ''}${worn && (n === all || all === 1) ? ' 끼고 있음' : ''}`.trim();
+      b.querySelector('i:not(.icon)')!.textContent = `${n ? `${all > 1 ? `${all}개 가운데 ${n}개` : ''}` : all > 1 ? `${all}개` : ''}${n === all && plus ? ` +${plus} 포함` : ''}${worn && (n === all || all === 1) ? ' 장착 중' : ''}`.trim();
       b.querySelector('span')!.textContent = won(life.worth(cost(id, Math.max(1, n)), r.day));
     }
-    if ($('goods')) $('goods')!.textContent = gear ? `팔면 수수료를 떼고 ${won(life.worth(gear, r.day))}` : '누르면 내놓는다. 많이 풀린 물건은 값이 내린다';
+    if ($('goods')) $('goods')!.textContent = gear ? `팔면 수수료를 떼고 ${won(life.worth(gear, r.day))}` : '팔 장비를 고른다. 같은 장비를 많이 팔면 값이 내려간다';
     if ($('sold')) $('sold')!.textContent = sold ? `${num(sold)}G를 팔면 수수료 12%를 떼고 내일 오전에 ${won(life.worth(sold, r.day))}` : '';
     if ($('owed')) $('owed')!.textContent = won(life.owed - picks.pay);
     $('after')!.textContent = won(life.won - picks.pay + get);
@@ -102,7 +102,7 @@ export function settle(w: World, tap: () => void): Promise<Picks> {
       if (b.dataset.sell) { const id = b.dataset.sell; put[id] = ((put[id] ?? 0) + 1) % (have(id) + 1); }
       if (b.dataset.job) picks.job = b.dataset.job === '1';
       if (b.id === 'code') {
-        const said = $('codesaid')!, go = () => copy(code, $<HTMLTextAreaElement>('codetext')!).then((ok) => { said.textContent = ok ? '복사했다. 메모장 같은 데 붙여 두면 된다.' : '복사가 막혀 있다. 위의 글자를 길게 눌러 복사하면 된다.'; });
+        const said = $('codesaid')!, go = () => copy(code, $<HTMLTextAreaElement>('codetext')!).then((ok) => { said.textContent = ok ? '복사했습니다. 메모장에 붙여 넣어 두세요.' : '자동 복사가 안 됩니다. 위의 글자를 길게 눌러 복사해 주세요.'; });
         if (code) void go(); else void ready.then(go);
         return;
       }

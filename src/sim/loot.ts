@@ -116,7 +116,7 @@ export class Loot {
     const { w } = this, p = w.player, { slot, grade } = GEAR[id], had = p.own.includes(id), first = !p.seen.includes(id);
     if (had) p.spare[id] = (p.spare[id] ?? 0) + 1; else p.own.push(id);
     if (first) p.seen.push(id);
-    if (!p.worn[slot] || (slot === '옷' && p.worn.옷 === '처음 입은 옷')) this.wear(id);
+    if (!p.worn[slot] || (slot === '옷' && p.worn.옷 === '초보자의 옷')) this.wear(id);
     w.emit({ t: 'gear', id, had, first });
     if (first) w.field.envy(id, grade);
   }

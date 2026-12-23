@@ -1,7 +1,8 @@
 import { NESTS } from '../content/borimok';
-import { CHAT, UPROAR, UPROAR_FARM, type Talk } from '../content/chat';
+import { CHAT, type Talk } from '../content/chat';
 import { ANSWERS, CURIOUS, GUARD, LINES, NEED, TRAINING, WATCH } from '../content/opening';
 import type { Act } from '../content/enemies';
+import { TITLE_BOAR, TITLE_DUMMY } from '../content/titles';
 import { dirOf, dist } from '../core/math';
 import { SESSION } from './clock';
 import { Enemy } from './enemy';
@@ -10,7 +11,7 @@ import type { Npc } from './npc';
 import { MASTERY } from './player';
 import type { Line, Speech } from './speech';
 import { needExp } from './stats';
-import { TITLE_BOAR, TITLE_DUMMY, type Dummy, type World } from './world';
+import type { Dummy, World } from './world';
 
 /**
  * 시작 이야기의 마디. none 은 이야기가 없는 판(규칙 시험), after 는 다 지난 판.
@@ -154,7 +155,7 @@ export class Story {
     this.loose(3, 46.6, 0, 'stray_dog', 6);
     w.message('[돌발 퀘스트 「남문으로 들어온 들개 떼」]', 'warn');
     w.sound('dog_bark', 30.5, 40, 1.6);
-    this.bark('guard_e', '들개다! 문 닫아!'); this.bark('u_walk2', '튀어튀어'); this.soon(1.1, () => this.bark('u_walk1', '저 포션 두 개밖에 없어요!!'));
+    this.bark('guard_e', '들개다! 문 닫아!'); this.bark('u_walk2', '뛰어요 뛰어'); this.soon(1.1, () => this.bark('u_walk1', '으악 저 포션 없는데!'));
     this.flee('u_walk1', 27.5, 23.4); this.flee('u_walk2', 33.4, 22.4);
   }
   private flee(id: string, x: number, y: number, pace = 4.6) { const n = this.npc(id); n.hold = true; this.send(n, x, y, pace); }
@@ -203,11 +204,11 @@ export class Story {
     this.focus = undefined; this.to('bram');
     p.hp = Math.max(p.hp, Math.round(w.maxHp * 0.6));
     b.blade = undefined; b.hold = false; this.send(b, ...b.def.at, 3.2, () => { b.face = b.def.face; });
-    if (won) w.message('[돌발 퀘스트를 완료했습니다. 브람이 이름을 물어봅니다.]', 'gain'); else w.message('[돌발 퀘스트에 실패했습니다.]', 'warn');
+    if (won) w.message('[돌발 퀘스트를 완료했습니다.]', 'gain'); else w.message('[돌발 퀘스트에 실패했습니다.]', 'warn');
     this.soon(6, () => { for (const id of ['u_walk1', 'u_walk2']) this.release(this.npc(id)); });
-    this.soon(0.8, () => this.bark('u_walk2', won ? '방금 목검 아니었음?' : '무직이 왜 덤벼'));
-    this.soon(2.6, () => this.bark('u_walk1', won ? '저분 뭐 하는 사람이에요' : '살아 있어요? 포션 하나 드릴까요. 아 두 개밖에 없네'));
-    this.chat([['무과금전사', won ? '남문 들개 누가 잡음?' : '남문에 들개 들어왔다가 나갔다 함'], ['길치', won ? '목검 든 사람이' : '나간 게 아니라 할아버지가 한 칼에 셋 잡음'], ['무과금전사', '?']], 2, 5);
+    this.soon(0.8, () => this.bark('u_walk2', won ? '방금 목검 아니었어요?' : '와 죽는 줄'));
+    this.soon(2.6, () => this.bark('u_walk1', won ? '대박. 저도 저렇게 하고 싶다' : '괜찮으세요? 포션 드릴까요?'));
+    this.chat([['무과금전사', '남문에 들개 들어왔다면서요'], ['새벽반장', won ? '목검 든 분이 혼자 다 잡았어요' : '훈련장 할아버지가 한 번에 다 잡음'], ['무과금전사', '헐']], 2, 5);
     this.learn('bram');
   }
 
@@ -252,33 +253,30 @@ export class Story {
   }
 
   private offer(lines: Line[]): Speech {
-    return { lines, choices: [{ label: '받겠습니다', pick: (): Speech => ({
+    return { lines, choices: [{ label: '배우겠습니다', pick: (): Speech => ({
       system: true,
-      lines: ['[히든 클래스 「무초검」으로 전직할 수 있습니다. 등급은 희귀입니다.]', '[스킬을 하나도 배울 수 없습니다. 대신 기본 공격이 끝없이 자랍니다.]', '[전직하면 바꿀 수 없습니다. 다른 히든 클래스의 길은 닫힙니다.]'],
-      choices: [{ label: '전직한다', pick: () => this.become() }, { label: '나중에 정한다', pick: () => {} }],
+      lines: ['[직업 「무초검」을 배울 수 있습니다.]', '[따로 배우는 스킬이 없습니다. 대신 싸울수록 기본 공격이 강해집니다.]', '[직업은 한 번 정하면 바꿀 수 없습니다.]'],
+      choices: [{ label: '배운다', pick: () => this.become() }, { label: '나중에 정한다', pick: () => {} }],
     }) }, { label: '생각해 보겠습니다', pick: () => {} }] };
   }
-  /** 공지가 뜨고 온 세상이 떠들썩해진다. 만묘농이 될 때도 같이 쓴다 */
-  announce(name: string, note: string, uproar = UPROAR) {
+  /** 직업이 생긴 날. 요란하게 알리지 않는다. 배운 사람과 가르친 사람만 안다 */
+  private settle(lore: string) {
     const { w } = this, p = w.player;
-    w.life.hiddenDay = w.clock.day;
-    w.emit({ t: 'card', small: '히든 클래스', big: name, note });
+    w.life.jobDay = w.clock.day;
     w.emit({ t: 'levelUp', x: p.x, y: p.y }); w.sound('level_up', p.x, p.y, 1.2);
-    w.emit({ t: 'notice', text: '[월드 공지] 최초의 히든 클래스 플레이어가 탄생했습니다.', after: '[드디어.]' });
-    this.chat(uproar, 1.5, 5); this.learn('hidden');
-    this.soon(14, () => this.learn('kaizer'));
+    this.learn(lore);
   }
-  farmer() { this.announce('만묘농', '내가 간 땅은 경작지가 된다', UPROAR_FARM); this.learn('manmyo'); if (this.stage !== 'none') this.to('after'); }
+  farmer() { this.settle('manmyo'); if (this.stage !== 'none') this.to('after'); }
   private become() {
     const { w } = this, p = w.player;
     if (p.job !== '무직') return;
     p.job = '무초검'; p.grade = 0; p.mastery = 0; p.hp = w.maxHp;
-    this.announce('무초검', '초식이 없는 검'); this.learn('muchogeom');
-    w.message('[히든 클래스 「무초검」으로 전직했습니다.]', 'gain');
+    this.settle('muchogeom');
+    w.message('[직업 「무초검」을 얻었습니다.]', 'gain');
     this.to('gift');
     // 밀린 경험치가 한꺼번에 들어온다
     if (p.level < 5) { let n = -p.exp; for (let lv = p.level; lv < 5; lv++) n += needExp(lv); this.soon(1.6, () => w.gainExp(n)); }
-    this.soon(5.2, () => { if (this.stage === 'gift') w.emit({ t: 'speech', npc: 'bram' }); });
+    this.soon(3.6, () => { if (this.stage === 'gift') w.emit({ t: 'speech', npc: 'bram' }); });
   }
 
   // ---- 튕겨내기 연습 ----
@@ -293,7 +291,7 @@ export class Story {
     this.now = false;
     if (this.round >= SPAR_NEED) return;
     if (!v) {
-      if (d > 7) { if (this.t > 5) { this.t = 0; this.bark('bram', '어디 가나. 이리 와.'); } return; }
+      if (d > 7) { if (this.t > 5) { this.t = 0; this.bark('bram', '어디 가. 이리 와.'); } return; }
       if (d > 1.9) { if (!b.errand && p.state === 'move') this.send(b, ...this.beside(b), 3); return; }
       if (this.t > 1.1 && !b.errand && (p.state === 'move' || p.state === 'attack')) {
         this.rounds++; this.warn = { x: b.x, y: b.y, t: 0, aim: Math.atan2(p.y - b.y, p.x - b.x), act: SPAR };
@@ -312,7 +310,7 @@ export class Story {
     if (left <= 0) {
       const hit = w.strikePlayer({ damage: 6, level: p.level, aim: v.aim }, (x, y) => dist(x, y, b.x, b.y) < 2.2);
       if (hit || v.t >= SPAR.windup + SPAR.strike) {
-        if (this.warn) { this.bark('bram', p.pressGap < 0.3 && p.sincePress < 0.6 ? '마구 누르지 마. 기다렸다가 한 번.' : p.sincePress < 0.7 ? '빨랐다. 더 기다려.' : '늦었다.'); p.hp = Math.max(p.hp, 20); }
+        if (this.warn) { this.bark('bram', p.pressGap < 0.3 && p.sincePress < 0.6 ? '마구 누르지 마라. 기다렸다가 한 번.' : p.sincePress < 0.7 ? '너무 빨라. 더 기다려.' : '늦었다. 다시.'); p.hp = Math.max(p.hp, 20); }
         this.warn = undefined; this.now = false; this.t = 0; b.swing = -1;
       }
     }
@@ -326,7 +324,7 @@ export class Story {
     if (this.stage !== 'spar' || !this.warn) return;
     this.warn = undefined; this.now = false; this.t = -0.5; this.npc('bram').swing = -1; this.round++;
     w.message(`[튕겨내기 ${this.round} / ${SPAR_NEED}]`, 'gain');
-    if (this.round < SPAR_NEED) { this.soon(0.6, () => this.bark('bram', this.round === 1 ? '그거다. 이번엔 안 봐준다.' : '한 번 더.')); return; }
+    if (this.round < SPAR_NEED) { this.soon(0.6, () => this.bark('bram', this.round === 1 ? '좋아. 이번엔 제대로 친다.' : '한 번 더.')); return; }
     this.soon(1.2, () => { if (this.stage === 'spar') w.emit({ t: 'speech', npc: 'bram' }); });
   }
 
@@ -337,7 +335,7 @@ export class Story {
     this.to('return'); this.wave = 0; this.pack = []; this.fell = 0; this.npc('bram').hold = false; this.npc('bram').blade = undefined;
     w.message('[돌발 퀘스트 「돌아온 들개 떼」]', 'warn');
     w.sound('dog_bark', w.player.x, w.player.y, 1.2);
-    this.bark('guard_e', '또 온다! 아침보다 많아!');
+    this.bark('guard_e', '들개다! 아침보다 많다!');
     for (const [id, x, y] of [['u_walk1', 27.3, 34.4], ['u_walk2', 33.8, 34.6], ['u_board', 33.2, 33.5]] as const) this.flee(id, x, y, 4.6);
     const b = this.npc('bram'); b.hold = true; this.soon(2, () => this.send(b, 34.8, 35.6, 3));
   }
@@ -356,7 +354,7 @@ export class Story {
       chief.homeX = 30.5; chief.homeY = 40.4; chief.to('return', 9);
       if (p.state !== 'down') w.enter('talk');
       this.focus = [30.5, 39.4]; w.sound('dog_bark', 30.5, 41, 1.8); w.sound('rat_king_roar', 30.5, 41, 0.7); w.emit({ t: 'shake', power: 5 });
-      w.emit({ t: 'card', small: 'Lv.6 들개 우두머리', big: '회색 목덜미', note: '칼을 물고 있다' });
+      w.emit({ t: 'card', small: 'Lv.6 들개 우두머리', big: '회색 목덜미', note: '' });
       this.soon(1.9, () => { this.focus = undefined; if (p.state === 'talk') w.enter('move'); chief.to('chase'); this.loose(2, 46, 62); line(4); });
       this.soon(9, () => line(5));
     });
@@ -371,7 +369,7 @@ export class Story {
     for (const o of this.live) { o.homeX = 30.5; o.homeY = 52; o.to('return', 5); }
     this.soon(3, () => { w.enemies = w.enemies.filter((o) => !this.pack.includes(o) || !o.alive); });
     w.message('[돌발 퀘스트를 완료했습니다.]', 'gain');
-    for (const id of ['u_walk1', 'u_walk2', 'u_board']) this.soon(1 + w.rng.next(), () => this.bark(id, w.rng.pick(['와', '????', '미쳤다', '무직이라며', '뭐야 방금'])));
+    for (const id of ['u_walk1', 'u_walk2', 'u_board']) this.soon(1 + w.rng.next(), () => this.bark(id, w.rng.pick(['와', '와 잡았다', '대박', '헐', 'ㄷㄷ'])));
     this.soon(1.8, () => { w.give(FANG); w.emit({ t: 'item', id: FANG }); });
     this.soon(2.4, () => {
       const g = this.npc('guard_w'); p.hp = Math.max(p.hp, w.maxHp * 0.5);
@@ -390,7 +388,7 @@ export class Story {
     this.fell++;
     this.soon(1.5, () => {
       if (p.state !== 'down') return;
-      this.bark('bram', this.fell === 1 ? '일어나. 기본은 안 끝났다.' : this.fell === 2 ? '삼백 번 친 놈이 두 번 누웠다고 끝나나.' : '또 일어나.');
+      this.bark('bram', this.fell === 1 ? '일어나! 아직 안 끝났다!' : this.fell === 2 ? '괜찮다. 다시 해 봐!' : '튕겨내기를 써라!');
       w.enter('move'); p.hp = Math.round(w.maxHp * 0.7); p.safe = 2;
       w.emit({ t: 'charged', x: p.x, y: p.y });
     });
@@ -413,7 +411,7 @@ export class Story {
     if (n.def.id === 'u_walk1' && this.stage === 'won') return { lines: CURIOUS, choices: ANSWERS.map((a) => ({ label: a.label, pick: (): Speech => ({ lines: a.reply, end: () => {
       this.told = a.tag; this.to('after');
       for (const o of w.npcs) if (o.def.id !== 'bram' && o.hold) this.release(o);
-      const b = this.npc('bram'); b.hold = false; this.bark('bram', '…발은 아직 멀었다.'); this.soon(1.5, () => this.send(b, ...b.def.at, 2.6, () => { b.face = b.def.face; }));
+      const b = this.npc('bram'); b.hold = false; this.bark('bram', '잘했다. 내일도 나와라.'); this.soon(1.5, () => this.send(b, ...b.def.at, 2.6, () => { b.face = b.def.face; }));
     } }) })) };
     if (n.def.id !== 'bram') return;
     switch (this.stage) {
@@ -422,18 +420,18 @@ export class Story {
         if (p.job !== '무직') return;
         if (p.dummyHits >= NEED) { this.to('offer'); return this.offer(LINES.done); }
         if (this.stage === 'none') return;
-        return { lines: LINES.ask, choices: [{ label: '삼백 번이요?', pick: (): Speech => ({ lines: LINES.why, choices: this.yesno() }) }, ...this.yesno()] };
+        return { lines: LINES.ask, choices: [{ label: '300번이나요?', pick: (): Speech => ({ lines: LINES.why, choices: this.yesno() }) }, ...this.yesno()] };
       case 'offer': return p.job === '무직' ? this.offer(n.tags.has('물어봄') ? LINES.again : (n.tags.add('물어봄'), LINES.done)) : undefined;
       case 'gift': return { lines: LINES.gift, end: () => this.spar() };
       case 'spar': return this.round >= SPAR_NEED ? { lines: LINES.enough, end: () => this.comeBack() } : { lines: LINES.spar, end: () => { this.t = 0; } };
-      case 'return': case 'won': return { lines: ['내 얼굴 볼 때가 아닐 텐데.'] };
+      case 'return': case 'won': return { lines: ['지금 나랑 얘기할 때냐! 저쪽부터 막아!'] };
     }
   }
   private yesno() {
     const { w } = this;
     return [{ label: '하겠습니다', pick: (): Speech => {
-      this.to('train'); this.noon = { t: w.clock.t, n: w.player.dummyHits }; w.message('[퀘스트 「허수아비 삼백 번」을 받았습니다. 보상: 없음]', 'gain');
-      this.soon(1.5, () => w.message('[누르고 있으면 계속 칩니다. 박자에 맞춰 누르면 두 번으로 칩니다.]'));
+      this.to('train'); this.noon = { t: w.clock.t, n: w.player.dummyHits }; w.message('[퀘스트 「허수아비 300번 치기」를 받았습니다.]', 'gain');
+      this.soon(1.5, () => w.message('[공격을 누르고 있으면 계속 칩니다. 박자에 맞춰 누르면 2번으로 셉니다.]'));
       return { lines: LINES.go };
     } }, { label: '안 합니다', pick: (): Speech => ({ lines: LINES.no }) }];
   }
@@ -444,10 +442,10 @@ export class Story {
     const { w } = this, p = w.player, { farm } = w, where = (id: string): [number, number] => { const n = this.npc(id); return [n.x, n.y]; };
     switch (this.stage) {
       case 'land': return { text: '남문으로 내려가 보기', at: [30.5, 37] };
-      case 'raid': return { text: '들개 떼를 막기', note: '공격으로 베고 구르기로 피한다' };
+      case 'raid': return { text: '들개 막기', note: '공격으로 베고 구르기로 피한다' };
       case 'saved': case 'won': return undefined;
       case 'bram': return { text: '브람에게 말 걸기', note: '남문 옆 훈련장', at: where('bram') };
-      case 'train': { const d = w.dummies.reduce((a, b) => (dist(a.x, a.y, p.x, p.y) < dist(b.x, b.y, p.x, p.y) ? a : b)); return { text: `허수아비 ${Math.min(NEED, p.dummyHits)} / ${NEED}`, note: '보상: 없음', at: [d.x, d.y], done: p.dummyHits / NEED }; }
+      case 'train': { const d = w.dummies.reduce((a, b) => (dist(a.x, a.y, p.x, p.y) < dist(b.x, b.y, p.x, p.y) ? a : b)); return { text: `허수아비 ${Math.min(NEED, p.dummyHits)} / ${NEED}`, note: '남문 옆 훈련장', at: [d.x, d.y], done: p.dummyHits / NEED }; }
       case 'offer': return p.state === 'talk' ? undefined : { text: '브람에게 대답하기', at: where('bram') };
       case 'gift': return { text: '브람과 이야기하기', at: where('bram') };
       case 'spar': return { text: `튕겨내기 ${this.round} / ${SPAR_NEED}`, note: '붉은 자리가 다 찰 때 공격', at: this.warn ? undefined : where('bram'), done: this.round / SPAR_NEED };
@@ -458,13 +456,13 @@ export class Story {
     if (affair) return affair;
     if (farm.quest) { const s = farm.strips.findIndex((q, i) => q.done < 12 && i >= farm.plot); return { text: `밭 갈기 ${farm.today} / ${A_DAY}`, note: '풀이 난 줄 끝에서 시작', at: s < 0 ? undefined : [farm.strips[s].x, farm.strips[s].y + 0.5], done: farm.today / A_DAY }; }
     const worth = w.bagWorth(false), m = MASTERY[p.rank], prey = this.prey;
-    const grow = (): Goal => ({ text: `${m.name}까지 ${(m.at - p.mastery).toLocaleString()}번`, note: `${prey.name}처럼 살아 있는 것을 벤다`, at: prey.at, done: (p.mastery - MASTERY[p.rank - 1].at) / (m.at - MASTERY[p.rank - 1].at) });
+    const grow = (): Goal => ({ text: `「${m.name}」까지 ${(m.at - p.mastery).toLocaleString()}타`, note: `몬스터를 공격하면 오른다. 지금은 ${prey.name}가 알맞다`, at: prey.at, done: (p.mastery - MASTERY[p.rank - 1].at) / (m.at - MASTERY[p.rank - 1].at) });
     if (p.job === '무초검' && p.rank < 2) return grow();
-    if (!this.sold && worth > 0) return { text: '잡화점에서 재료 팔기', note: `가방에 ${worth.toLocaleString()}G어치가 있다`, at: where('shopkeeper') };
+    if (!this.sold && worth > 0) return { text: '잡화점에서 재료 팔기', note: `${worth.toLocaleString()}G를 받을 수 있다`, at: where('shopkeeper') };
     if (p.job === '무직') return { text: '브람에게 말 걸기', note: '남문 옆 훈련장', at: where('bram') };
-    if (p.level >= 9 && !p.titles.includes(TITLE_BOAR)) return { text: '검은 갈기 멧돼지 잡기', note: '개울 건너 남쪽 밭. 들개가 올라오는 까닭', at: [53, 109] };
+    if (p.level >= 9 && !p.titles.includes(TITLE_BOAR)) return { text: '검은 갈기 멧돼지 잡기', note: '개울 건너 남쪽 밭', at: [53, 109] };
     if (p.job === '무초검' && m) return grow();
-    if (p.level < 9) return { text: `레벨 9까지 사냥하기`, note: `지금 알맞은 것은 ${prey.name}`, at: prey.at, done: p.level / 9 };
+    if (p.level < 9) return { text: '레벨 9까지 사냥하기', note: `지금은 ${prey.name}가 알맞다`, at: prey.at, done: p.level / 9 };
     return w.life.owed > 0 ? { text: `밀린 월세 ${w.life.owed.toLocaleString()}원`, note: '접속을 마치면 갚을 수 있다' } : undefined;
   }
   /** 가장 가까운 들개. 물러났을 때 어디로 돌아가야 하는지 알려 준다 */
