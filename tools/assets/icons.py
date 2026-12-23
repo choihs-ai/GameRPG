@@ -1,4 +1,4 @@
-"""장비 아이콘. 7Soul1 의 RPG 아이콘(CC0)에서 쓸 것만 골라 한 장으로 모은다.
+"""장비와 단추의 아이콘. 7Soul1 의 RPG 아이콘(CC0)에서 쓸 것만 골라 한 장으로 모은다.
 
     python3 tools/assets/icons.py
 
@@ -65,6 +65,9 @@ PICK = {
     "쥐왕의 앞니": ("I_Fang", None, ""),
     "검은 엄니": ("Ac_Necklace04", BLACK, "all"),
     "쇳조각": ("I_SilverBar", None, ""),
+    "구르기": ("A_Shoes01", None, ""),
+    "한칼": ("S_Sword07", None, ""),
+    "괭이": ("W_Mace003", None, ""),
 }
 
 
@@ -98,6 +101,30 @@ def dye(img, ramp, how):
     return Image.fromarray(a.round().astype(np.uint8), "RGBA")
 
 
+def hoe(img):
+    """팩에 괭이가 없다. 망치 자루에 한쪽으로 꺾인 날을 달아 만든다"""
+    src = np.array(img)
+    out = np.zeros_like(src)
+    wood = src[24:26, 20:28]
+    metal = {k: list(rgb(h).astype(int)) + [255] for k, h in {"l": "#f4f4f4", "m": "#cdcdcd", "d": "#9d9d9d", "k": "#7b7b7b"}.items()}
+    for y in range(SIZE):
+        for x in range(SIZE):
+            along, across = x + y, y - x  # 자루는 오른쪽 아래로, 날은 왼쪽 아래로 뻗는다
+            if 20 <= along <= 61 and abs(across) <= 3:
+                r = 24 + (y % 2)
+                out[y, x] = src[r, min(33, max(0, r - across))]
+            wide = 2 + max(0, across) // 5
+            if -4 <= across <= 14 and abs(along - 20) <= wide:
+                k = along - 20
+                out[y, x] = metal["l" if k <= -wide + 1 or across >= 13 else "m" if k < 1 else "d" if k < wide - 1 else "k"]
+    seen = out[..., 3] > 0
+    edge = np.zeros_like(seen)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        edge |= np.roll(seen, (dy, dx), (0, 1))
+    out[edge & ~seen] = [0, 0, 0, 255]
+    return Image.fromarray(out, "RGBA")
+
+
 def main():
     ids = list(PICK)
     rows = -(-len(ids) // COLS)
@@ -107,6 +134,8 @@ def main():
         img = Image.open(SRC / f"{src}.png").convert("RGBA")
         if ramp:
             img = dye(img, ramp, how)
+        if name == "괭이":
+            img = hoe(img)
         assert img.size[0] <= SIZE and img.size[1] <= SIZE, (src, img.size)
         sheet.paste(img, (n % COLS * SIZE + (SIZE - img.width) // 2, n // COLS * SIZE + (SIZE - img.height) // 2))
     sheet.save(OUT / "icons.png", optimize=True)

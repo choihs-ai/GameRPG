@@ -1,5 +1,5 @@
 import { clamp } from '../core/math';
-import { loadJson, pixels } from '../core/assets';
+import { loadJson } from '../core/assets';
 import { hhmm } from '../sim/clock';
 import type { SimEvent } from '../sim/events';
 import { ENEMIES } from '../content/enemies';
@@ -14,21 +14,17 @@ import { MASTERY } from '../sim/player';
 import type { Choice, Speech } from '../sim/speech';
 import { attackPower, critRate, defense, needExp, STATS } from '../sim/stats';
 import type { World } from '../sim/world';
-import { icon as pic } from './icons';
+import { boxed, icon as pic } from './icons';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const show = (el: HTMLElement, on: boolean) => { if (el.hidden === on) el.hidden = !on; };
 
-const SWORD = ['..............WW', '.............WLW', '............WLW.', '...........WLW..', '..........WLW...', '.........WLW....', '........WLW.....', '.......WLW......', '..G...WLW.......', '..GG.WLW........', '...GGLW.........', '....GG..........', '...BGGG.........', '..BB..GG........', '.BB.............', 'BB..............'];
-const TUMBLE = ['....WWWWW...', '..WWW...WWW.', '.WW.......WW', '.W.........W', 'WW..........', 'W.......W...', 'W......WWW..', 'WW....WWWWW.', '.W.....WWW..', '.WW...WWW...', '..WWWWWW....', '....WW......'];
-
-/** 한칼. 가로질러 지나간 자리 */
-const SLASH = ['..............W.', '.............WW.', '............WWL.', '...........WWL..', '.........WWWL...', '........WWWL....', '......WWWWL.....', '.....WWWWL......', '...WWWWLL.......', '..WWWWL.........', '.WWWLL....G.....', 'WWLL.....GGG....', 'L.........G.....', '...G............', '..GGG...........', '...G............'];
-const HOE = ['.........BB.', '........BB..', '.WWW...BB...', 'WLLWW.BB....', 'WL.WLBB.....', 'W...BLW.....', '...BB.LW....', '..BB...W....', '.BB.........', 'BB..........'];
-const FURROW = ['............', '..W...W...W.', '.WGW.WGW.WGW', '..G...G...G.', 'BBBBBBBBBBBB', '.b.b.b.b.b.b', 'BBBBBBBBBBBB', 'b.b.b.b.b.b.', 'BBBBBBBBBBBB'];
 /** 작은 지도의 바닥 색 */
 const MAP: Record<string, string> = { path: '#c8a06a', path_dark: '#a8845a', field_path: '#c8a06a', cobble: '#a9a29a', cobble_worn: '#a9a29a', stones: '#9a948e', soil: '#7a5030', field_soil: '#7a5030', water: '#3f86b8', deep_water: '#3f86b8', field_water: '#3f86b8', wheat: '#e0c04a', wheat_young: '#a8b84a', tallgrass: '#4f8f3a', grass_dark: '#4a7a3a' };
+
+/** 작은 지도에 보이는 너비(칸) */
+const NEAR = 60;
 
 /** 크게, 작게, 끔을 돌아가며 고른다 */
 const louder = (v: number) => (v > 0.6 ? 0.5 : v > 0 ? 0 : 1), loud = (v: number) => (v > 0.6 ? '크게' : v > 0 ? '작게' : '끔');
@@ -44,6 +40,8 @@ export interface UiHooks {
   /** 음악만 따로 */
   tune: (v?: number) => number;
   opened: (on: boolean) => void;
+  /** 말하는 사람의 얼굴 */
+  face: (char: string) => Promise<HTMLCanvasElement>;
   logout: () => void;
 }
 
@@ -72,12 +70,7 @@ export class Ui {
   private credits = false;
 
   constructor(private w: World, private hooks: UiHooks) {
-    const icon = (id: string, art: string[]) => {
-      const c = $(id).querySelector('canvas')!, p = pixels(art, { W: '#ffffff', L: '#bfe6f7', G: '#e7c75a', B: '#b07a45', b: '#7a5030' });
-      c.width = p.width; c.height = p.height; c.getContext('2d')!.drawImage(p, 0, 0);
-    };
-    icon('attack', SWORD); icon('roll', TUMBLE); icon('till', FURROW); icon('cut', SLASH);
-    this.icon = icon;
+    this.stamp('roll', '구르기'); this.stamp('till', '괭이'); this.stamp('cut', '한칼');
     $('dialog').addEventListener('pointerdown', (e) => { if (!(e.target as HTMLElement).closest('button')) this.next(); });
     $('dialog').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) this.choose(Number(b.dataset.n)); });
     this.drawMap();
@@ -89,7 +82,8 @@ export class Ui {
     $('page').addEventListener('click', (e) => this.act((e.target as HTMLElement).closest('button')?.dataset ?? {}));
   }
 
-  private icon: (id: string, art: string[]) => void;
+  /** 둥근 단추에 그림을 박는다. 공격 단추에는 지금 든 무기가 들어간다 */
+  private stamp(id: string, art: string, scale = 1) { $(id).querySelector('.icon')?.remove(); $(id).querySelector('span')!.insertAdjacentHTML('beforebegin', pic(art, scale)); }
   private mapBase!: HTMLCanvasElement;
 
   get talking() { return !!this.said; }
@@ -140,10 +134,10 @@ export class Ui {
   item(id: string, done: () => void) {
     const { w } = this, g = GEAR[id], on = w.player.worn[g.slot] === id, box = $('item'), nums = this.versus(id);
     box.style.setProperty('--c', TINT[g.grade]);
-    box.querySelector('.got')!.innerHTML = `${pic(id, 3)}<div><em>${g.grade} ${g.slot}</em><h2>${esc(id)}</h2>${nums ? `<div class="nums">${nums}</div>` : ''}</div>
+    box.querySelector('.got')!.innerHTML = `${boxed(id, 3)}<div><em>${g.grade} ${g.slot}</em><h2>${esc(id)}</h2>${nums ? `<div class="nums">${nums}</div>` : ''}</div>
       <dl>${g.perk ? `<dt>효과</dt><dd>${esc(g.perk)}</dd>` : ''}${g.market ? `<dt>거래소 시세</dt><dd>${w.loot.price(id).toLocaleString()}G <small>팔면 ${this.cost(id)}원</small></dd>` : ''}</dl>
       <p>${esc(g.note)}</p>${g.market ? '<small>접속을 마친 뒤 거래소에서 팔 수 있다.</small>' : ''}`;
-    box.querySelector('.row')!.innerHTML = on ? '<button type="button">확인</button>' : `<button type="button" data-put="${esc(id)}">장착</button><button type="button" class="off">가방에 넣기</button>`;
+    box.querySelector('.row')!.innerHTML = on ? '<button type="button" class="key">확인</button>' : `<button type="button" class="key" data-put="${esc(id)}">장착</button><button type="button" class="key off">가방에 넣기</button>`;
     box.hidden = false; this.closed = done;
     this.hooks.sound('window_open'); this.hooks.opened(true);
   }
@@ -161,8 +155,8 @@ export class Ui {
     if (!f) return;
     const { w } = this, p = w.player, g = GEAR[f.id], on = p.worn[g.slot] === f.id;
     box.style.setProperty('--c', TINT[g.grade]);
-    box.innerHTML = `${pic(f.id, 2)}<div><small>${g.grade} ${g.slot}</small><b>${esc(called(f.id, w.loot.plus(f.id)))}</b><div class="nums">${this.versus(f.id)}</div></div>${g.perk ? `<p>${esc(g.perk)}</p>` : ''}
-      <div class="row">${on ? `<em>${f.had ? '장착 중' : '장착했다'}</em>` : f.had ? `<em>${1 + (p.spare[f.id] ?? 0)}개째</em>` : '<button type="button">장착</button>'}${g.market ? `<small>팔면 ${this.cost(f.id)}원</small>` : ''}</div>`;
+    box.innerHTML = `${boxed(f.id, 2)}<div><small>${g.grade} ${g.slot}</small><b>${esc(called(f.id, w.loot.plus(f.id)))}</b><div class="nums">${this.versus(f.id)}</div></div>${g.perk ? `<p>${esc(g.perk)}</p>` : ''}
+      <div class="row">${on ? `<em>${f.had ? '장착 중' : '장착했다'}</em>` : f.had ? `<em>${1 + (p.spare[f.id] ?? 0)}개째</em>` : '<button type="button" class="key">장착</button>'}${g.market ? `<small>팔면 ${this.cost(f.id)}원</small>` : ''}</div>`;
     // 새 것이 뜰 때마다 튀어나오는 움직임을 다시 튼다
     box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
   }
@@ -180,7 +174,7 @@ export class Ui {
 
   region(name: string) { this.set('region', name); this.regionT = 0; }
 
-  /** 바닥 색과 지붕만 찍은 작은 지도. 한 칸이 한 도트 */
+  /** 바닥 색과 지붕만 찍은 작은 지도. 한 칸이 한 도트이고 주인공 둘레만 보인다 */
   private drawMap() {
     const { map } = this.w, { w, h } = map.area, c = document.createElement('canvas'), g = c.getContext('2d')!;
     c.width = w; c.height = h;
@@ -193,15 +187,17 @@ export class Ui {
       else if (p.name === 'city_wall') { g.fillStyle = '#d8d2cc'; g.fillRect(Math.floor(p.x), Math.floor(p.y - 1), 1, 1); }
     }
     this.mapBase = c;
-    const out = $<HTMLCanvasElement>('map'); out.width = w; out.height = h;
+    const out = $<HTMLCanvasElement>('map'); out.width = out.height = NEAR;
   }
   private mapT = 0; private blink = false;
   private plot(dt: number) {
     if ((this.mapT -= dt) > 0) return;
     this.mapT = 0.15;
-    const g = $<HTMLCanvasElement>('map').getContext('2d')!, { w } = this, p = w.player;
-    g.drawImage(this.mapBase, 0, 0);
-    const dot = (x: number, y: number, color: string, r = 1) => { g.fillStyle = '#1a1420'; g.fillRect(Math.floor(x) - r - 1, Math.floor(y) - r - 1, r * 2 + 3, r * 2 + 3); g.fillStyle = color; g.fillRect(Math.floor(x) - r, Math.floor(y) - r, r * 2 + 1, r * 2 + 1); };
+    const g = $<HTMLCanvasElement>('map').getContext('2d')!, { w } = this, p = w.player, { mapBase } = this;
+    const left = clamp(Math.floor(p.x) - NEAR / 2, 0, mapBase.width - NEAR), top = clamp(Math.floor(p.y) - NEAR / 2, 0, mapBase.height - NEAR);
+    g.drawImage(mapBase, -left, -top);
+    // 지도 밖에 있는 것은 가장자리에 걸어 어느 쪽인지 알게 한다
+    const dot = (px: number, py: number, color: string, r = 1) => { const x = clamp(Math.floor(px) - left, r + 1, NEAR - r - 2), y = clamp(Math.floor(py) - top, r + 1, NEAR - r - 2); g.fillStyle = '#140c1c'; g.fillRect(x - r - 1, y - r - 1, r * 2 + 3, r * 2 + 3); g.fillStyle = color; g.fillRect(x - r, y - r, r * 2 + 1, r * 2 + 1); };
     const f = w.npcs.find((n) => n.def.id === 'farmer');
     if (f && !w.farm.mine && w.region !== '린데') dot(f.x, f.y, '#ffffff');
     const at = w.story.goal?.at;
@@ -247,14 +243,15 @@ export class Ui {
     show($('talk'), !!near || digging);
     if (near || digging) this.set('talk', digging ? '그만' : { talk: '대화', hoe: '밭 갈기', sow: '심기', reap: '거두기', look: '살펴보기' }[near!.what]);
     this.set('attack-label', digging ? '괭이질' : '공격');
-    if (this.cache.get('hand') !== String(digging)) { this.cache.set('hand', String(digging)); this.icon('attack', digging ? HOE : SWORD); }
+    const hand = digging ? '괭이' : p.worn.무기;
+    if (this.cache.get('hand') !== hand) { this.cache.set('hand', hand); this.stamp('attack', hand, innerHeight < 460 ? 1 : 2); }
     show($('till'), p.job === '만묘농');
     $('till').classList.toggle('wait', p.tillCd > 0);
     this.set('till-label', p.tillCd > 0 ? `${Math.ceil(p.tillCd)}` : '밭갈이');
 
     const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
     const state = [...(w.isTilled(p.x, p.y) ? ['경작지'] : []), ...p.fed.map((f) => `${f.name} ${mmss(f.left)}`)].join('\n');
-    if (this.cache.get('state') !== state) { this.cache.set('state', state); $('state').innerHTML = state.split('\n').filter(Boolean).map((t) => `<li class="glass">${esc(t)}</li>`).join(''); }
+    if (this.cache.get('state') !== state) { this.cache.set('state', state); $('state').innerHTML = state.split('\n').filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join(''); }
     this.set('gold', `${p.gold.toLocaleString()}G`);
     this.set('worth', p.gold ? `팔면 ${w.life.worth(p.gold, w.clock.day).toLocaleString()}원` : '');
     this.goal(toScreen);
@@ -342,7 +339,7 @@ export class Ui {
       const s = this.said, [who, line] = this.lineOf(s), all = s.n >= line.length;
       s.n = Math.min(line.length, s.n + dt * 42);
       this.set('line', line.slice(0, Math.floor(s.n)));
-      this.set('who', who);
+      this.set('who', who); this.portrait(who);
       const last = s.i === s.speech.lines.length - 1, ask = all && last && !!s.speech.choices, box = $('dialog');
       if (ask && !s.asked) box.querySelector('.choices')!.innerHTML = s.speech.choices!.map((c, i) => `<button type="button" data-n="${i}">${esc(c.label)}</button>`).join('');
       if (ask) s.asked += dt;
@@ -376,11 +373,21 @@ export class Ui {
       if (sx < left.right + 20) sy = Math.max(sy, left.bottom + 26);
       if (sx > innerWidth - 150) sy = Math.max(sy, map.bottom + 26);
       if (!document.body.classList.contains('keys')) { if (sx < 230) sy = Math.min(sy, innerHeight - 220); if (sx > innerWidth - 240) sy = Math.min(sy, innerHeight - 250); }
+      const chat = $('chat').getBoundingClientRect();
+      if (this.chats.length && sx > chat.left - 20 && sx < chat.right + 20) sy = Math.min(sy, chat.top - 44);
     }
     mark.style.transform = `translate(${Math.round(sx)}px,${Math.round(sy)}px)`;
     (mark.firstElementChild as HTMLElement).style.transform = inside ? '' : `rotate(${Math.atan2(y - my, x - mx) - Math.PI / 2}rad)`;
     mark.classList.toggle('edge', !inside);
     this.set2(mark.lastElementChild as HTMLElement, inside ? '' : `${Math.round(far)}m`);
+  }
+  /** 사람이 하는 말이면 얼굴을 같이 띄운다 */
+  private portrait(who: string) {
+    if (this.cache.get('face') === who) return;
+    this.cache.set('face', who);
+    const { w } = this, box = $<HTMLCanvasElement>('face'), char = !who ? '' : who === w.player.name ? w.player.look : w.npcs.find((n) => n.def.name === who)?.def.char ?? '';
+    show(box, !!char);
+    if (char) void this.hooks.face(char).then((f) => { if (this.cache.get('face') !== who) return; box.width = f.width; box.height = f.height; box.getContext('2d')!.drawImage(f, 0, 0); });
   }
   private set2(el: HTMLElement, text: string) { if (el.textContent !== text) el.textContent = text; }
 
@@ -477,9 +484,9 @@ export class Ui {
   /** 낀 것, 가진 것, 도감. 아직 못 본 것은 그림자로만 보인다 */
   private wardrobe() {
     const { w } = this, p = w.player, pct = (n: number) => `${(n * 100).toFixed(1)}%`, name = (id: string) => esc(called(id, w.loot.plus(id))), tint = (id: string) => `--c:${id ? TINT[GEAR[id].grade] : '#5d7d95'}`;
-    const worn = SLOTS.map((slot) => { const id = p.worn[slot]; return `<li style="${tint(id)}">${id ? pic(id, 2) : '<i class="icon none"></i>'}<div><small>${slot}</small><b>${id ? name(id) : '비어 있음'}</b>${id ? `<p class="nums">${this.versus(id)}</p><p>${esc(GEAR[id].perk ?? GEAR[id].note)}</p>` : ''}</div></li>`; }).join('');
+    const worn = SLOTS.map((slot) => { const id = p.worn[slot]; return `<li style="${tint(id)}">${id ? boxed(id, 2) : '<span class="slot none"></span>'}<div><small>${slot}</small><b>${id ? name(id) : '비어 있음'}</b>${id ? `<p class="nums">${this.versus(id)}</p><p>${esc(GEAR[id].perk ?? GEAR[id].note)}</p>` : ''}</div></li>`; }).join('');
     const rest = p.own.filter((id) => p.worn[GEAR[id].slot] !== id).sort((a, b) => SLOTS.indexOf(GEAR[a].slot) - SLOTS.indexOf(GEAR[b].slot) || gradeOf(b) - gradeOf(a) || GEAR[b].power - GEAR[a].power);
-    const row = (id: string) => `<li style="${tint(id)}">${pic(id)}<div><b>${name(id)}</b>${p.spare[id] ? ` <small>${1 + p.spare[id]}개</small>` : ''}<p class="nums">${this.versus(id)}</p><p>${esc(GEAR[id].perk ?? GEAR[id].note)}</p></div><button type="button" data-put="${esc(id)}">장착</button></li>`;
+    const row = (id: string) => `<li style="${tint(id)}">${boxed(id)}<div><b>${name(id)}</b>${p.spare[id] ? ` <small>${1 + p.spare[id]}개</small>` : ''}<p class="nums">${this.versus(id)}</p><p>${esc(GEAR[id].perk ?? GEAR[id].note)}</p></div><button type="button" data-put="${esc(id)}">장착</button></li>`;
     const from = (id: string) => [...new Set(GEAR[id].from!.map((k) => (k === 'elite' ? '정예 몬스터' : ENEMIES[k].name)))].join(', '), { pick } = this, seen = p.seen.includes(pick);
     return `<ul class="worn">${worn}</ul>
       <dl><dt>공격력</dt><dd>${attackPower(p.stats, w.loot.force).toFixed(1)}</dd><dt>방어력</dt><dd>${Math.round(defense(p.stats) + w.loot.armor + w.fed('defense'))}</dd><dt>치명타</dt><dd>${pct(Math.min(0.75, critRate(p.stats) + w.loot.perk('crit')))}</dd><dt>쇳조각</dt><dd>${p.scrap}개</dd></dl>

@@ -7,6 +7,7 @@ import type { TileSet } from './sim/map';
 import { dateOf } from './sim/life';
 import type { Speech } from './sim/speech';
 import { NO_INPUT, World } from './sim/world';
+import { face } from './ui/face';
 import { loadIcons } from './ui/icons';
 import { Controls } from './ui/input';
 import { settle } from './ui/settle';
@@ -32,6 +33,7 @@ async function boot(kept?: Save) {
     volume: (v) => { if (v !== undefined) { audio.setVolume(v); writeOption('volume', String(v)); } return audio.volume; },
     tune: (v) => { if (v !== undefined) { audio.setTune(v); writeOption('music', String(v)); } return audio.tune; },
     opened: (on) => { world.menu = on; controls.release(); },
+    face: (char) => face(lpc, char),
     logout: () => { world.logout(); },
   });
   await view.init($('game'));

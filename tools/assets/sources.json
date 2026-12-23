@@ -441,5 +441,16 @@
   "files": {
    "496_RPG_icons.zip": "82167b463d20fdc2c0cb641e061503bb77816558087270e50eb66ad34cf75658"
   }
+ },
+ {
+  "id": "ui",
+  "title": "Golden UI",
+  "url": "https://opengameart.org/content/golden-ui",
+  "authors": "Buch",
+  "license": "CC0",
+  "use": "창과 단추의 금테",
+  "files": {
+   "ui_split.png": "1b5422a4d66121f6727be855055fa23f0b21fe620bc52da0a117d480f8c7dd75"
+  }
  }
 ]

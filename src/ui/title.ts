@@ -16,7 +16,7 @@ export function titleScreen(lpc: LpcFile, saved: Save | undefined, tap: () => vo
     if (canAddHome()) { $('home').hidden = false; $('home').textContent = '공유 버튼에서 "홈 화면에 추가"를 누르고 거기서 시작하면 저장이 안 지워집니다.'; }
     if (saved) {
       $('resume').hidden = false;
-      $('resume').textContent = `이어하기 (${saved.day}일째 Lv.${saved.level})`;
+      $('resume').innerHTML = `이어하기<small>${saved.day}일째, Lv.${saved.level}</small>`;
       $('resume').addEventListener('click', () => leave({ save: saved, name: saved.name, look: saved.look }));
     }
     $('fresh').addEventListener('click', () => { tap(); $('menu').hidden = true; void prologue(tap).then(() => { $('make').hidden = false; }); });

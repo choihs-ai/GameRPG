@@ -10,7 +10,9 @@ export async function loadIcons() {
 }
 export const iconAt = (id: string): [number, number] => { const i = Math.max(0, map.ids.indexOf(id)); return [(i % map.cols) * map.size, Math.floor(i / map.cols) * map.size]; };
 /** 글 사이에 넣는 아이콘. 배율은 정수만 쓴다 */
-export function icon(id: string, scale = 1, more = '') {
+export function icon(id: string, scale = 1) {
   const [x, y] = iconAt(id), s = map.size * scale;
-  return `<i class="icon ${more}" style="width:${s}px;height:${s}px;background-size:${map.cols * s}px auto;background-position:${-x * scale}px ${-y * scale}px"></i>`;
+  return `<i class="icon" style="width:${s}px;height:${s}px;background-size:${map.cols * s}px auto;background-position:${-x * scale}px ${-y * scale}px"></i>`;
 }
+/** 가방 칸에 담긴 모양 */
+export const boxed = (id: string, scale = 1) => `<span class="slot">${icon(id, scale)}</span>`;

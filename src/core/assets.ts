@@ -70,12 +70,3 @@ export function loadSheet(path: string) {
   if (!s) sheets.set(path, (s = loadImage(path).then((i) => new Sheet(i))));
   return s;
 }
-
-/** 글자 그림으로 작은 도트를 만든다. 색표에 없는 글자는 투명 */
-export function pixels(rows: string[], colors: Record<string, string>) {
-  const c = document.createElement('canvas');
-  c.width = Math.max(...rows.map((r) => r.length)); c.height = rows.length;
-  const g = c.getContext('2d')!;
-  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (colors[ch]) { g.fillStyle = colors[ch]; g.fillRect(x, y, 1, 1); } }));
-  return c;
-}

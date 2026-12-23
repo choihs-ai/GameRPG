@@ -1,0 +1,11 @@
+/* tools/assets/ui.py 가 만든다 */
+:root{--gold-frame:url(gold.png) 52 48 36 96 fill/26px 24px 18px 48px stretch;
+  --button:url(button.png) 28 20 24 56 fill/14px 10px 12px 28px stretch;
+  --pressed:url(pressed.png) 20 20 20 24 fill/10px 10px 10px 12px stretch;
+  --plain:url(plain.png) 28 20 24 56 fill/14px 10px 12px 28px stretch;
+  --plate:url(plate.png) 24 40 24 56 fill/12px 20px 12px 28px stretch;
+  --panel:url(panel.png) 12 12 12 12 fill/6px 6px 6px 6px stretch;
+  --well:url(well.png) 8 8 8 8 fill/4px 4px 4px 4px stretch;
+  --bubble:url(bubble.png) 12 12 12 12 fill/6px 6px 6px 6px stretch;
+  --system:url(system.png) 20 20 20 20 fill/10px 10px 10px 10px stretch;
+  --tab:url(tab.png) 8 8 8 8 fill/4px 4px 4px 4px stretch}

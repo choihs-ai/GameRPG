@@ -16,32 +16,32 @@
 <div id="fade"></div>
 
 <section id="hud" hidden>
-  <div id="vital" class="glass">
-    <div class="who"><b id="lv"></b><span id="nick"></span></div>
+  <div id="vital" class="panel">
+    <div class="name"><b id="lv"></b><span id="nick"></span></div>
     <div class="bar hp"><i></i><em></em></div>
     <div class="bar mp"><i></i><em></em></div>
     <div class="bar xp"><i></i></div>
     <div class="purse"><span id="gold"></span><span id="worth"></span></div>
   </div>
-  <div id="side"><div id="todo" class="glass" hidden><b></b><small></small><div class="bar"><i></i></div></div><ul id="state"></ul></div>
+  <div id="side"><div id="todo" class="panel" hidden><b></b><small></small><div class="bar"><i></i></div></div><ul id="state"></ul></div>
   <ol id="chat"></ol>
   <div id="mark" hidden><i></i><span></span></div>
-  <canvas id="map" class="glass" aria-hidden="true"></canvas>
+  <canvas id="map" class="panel" aria-hidden="true"></canvas>
   <div id="boss" hidden><b></b><div class="bar hp"><i></i></div><small></small></div>
-  <div id="clock" class="glass"><b id="real"></b><span id="phase"></span></div>
-  <button id="open" class="glass" type="button">상태창</button>
+  <div id="clock" class="panel"><b id="real"></b><span id="phase"></span></div>
+  <button id="open" class="key off" type="button">상태창</button>
   <ol id="log" aria-live="polite"></ol>
-  <div id="loot" class="glass" role="status" hidden></div>
+  <div id="loot" class="panel" role="status" hidden></div>
   <p id="region"></p>
   <div id="card"><small></small><b></b><span></span></div>
   <div id="stickzone"></div>
   <div id="stick"><i></i></div>
   <div id="pads">
     <button id="talk" type="button" hidden>대화</button>
-    <button id="cut" type="button" hidden><i></i><canvas></canvas><span>한칼</span></button>
-    <button id="till" type="button" hidden><canvas></canvas><span id="till-label">밭갈이</span></button>
-    <button id="roll" type="button"><canvas></canvas><span>구르기</span></button>
-    <button id="attack" type="button"><canvas></canvas><span id="attack-label">공격</span></button>
+    <button id="cut" type="button" hidden><i></i><span>한칼</span></button>
+    <button id="till" type="button" hidden><span id="till-label">밭갈이</span></button>
+    <button id="roll" type="button"><span>구르기</span></button>
+    <button id="attack" type="button"><span id="attack-label">공격</span></button>
   </div>
 </section>
 <div id="notice" hidden><span></span></div>
@@ -49,7 +49,7 @@
 <p id="now" hidden>지금</p>
 <section id="tour" hidden><p></p><button type="button">건너뛰기</button></section>
 
-<section id="dialog" hidden><div class="box"><b id="who"></b><p id="line"></p><div class="choices"></div><i></i></div></section>
+<section id="dialog" hidden><div class="box"><canvas id="face" class="slot" hidden></canvas><b id="who"></b><p id="line"></p><div class="choices"></div><i></i></div></section>
 
 <section id="settle" hidden></section>
 
@@ -67,18 +67,18 @@
 
 <section id="title">
   <div class="mast"><h1>아스테리아</h1><p>오스윈 남작령</p></div>
-  <div id="menu"><button id="resume" type="button" hidden>이어하기</button><button id="fresh" type="button">새로 시작</button><button id="restore" type="button" class="plain">백업 코드로 불러오기</button><p id="home" hidden></p></div>
-  <div id="paste" hidden>
+  <div id="menu"><button id="resume" type="button" class="key" hidden>이어하기</button><button id="fresh" type="button" class="key">새로 시작</button><button id="restore" type="button" class="plain">백업 코드로 불러오기</button><p id="home" hidden></p></div>
+  <div id="paste" class="sheet" hidden>
     <label for="codein">백업 코드</label>
     <textarea id="codein" rows="4" placeholder="AST로 시작하는 글자를 붙여 넣는다" autocomplete="off" spellcheck="false"></textarea>
     <p id="codebad"></p>
-    <div class="row"><button id="unpaste" type="button" class="off">뒤로</button><button id="load-code" type="button">불러오기</button></div>
+    <div class="row"><button id="unpaste" type="button" class="key off">뒤로</button><button id="load-code" type="button" class="key">불러오기</button></div>
   </div>
-  <div id="make" hidden>
+  <div id="make" class="sheet" hidden>
     <div id="looks"></div>
     <label for="name">닉네임</label>
     <input id="name" maxlength="10" placeholder="열 글자까지" enterkeyhint="done" autocomplete="off">
-    <div class="row"><button id="back" type="button" class="off">뒤로</button><button id="go" type="button">접속하기</button></div>
+    <div class="row"><button id="back" type="button" class="key off">뒤로</button><button id="go" type="button" class="key">접속하기</button></div>
   </div>
   <p id="load">불러오는 중</p>
 </section>
